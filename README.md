@@ -38,6 +38,14 @@ The `detail` demo has nine fins from 0.20 to 0.60 mm wide. The comparison below 
 
 The 0.42 mm footprint flags five fins. At 0.32 mm it flags three. Growing the outline also changes clearances. These are geometric estimates. Inspect actual G-code before deciding what will print. [Reproduce this image](docs/previews.md) or inspect the [measurements](examples/detail/comparison.json).
 
+### What survived slicing?
+
+![Middle layer from eight Studio slices of the nine-fin gauge, with G-code paths over the STL](examples/detail/toolpaths.png)
+
+With a P2S profile, a 0.4 mm nozzle and 0.20 mm layers, Classic retained four or six fins as predicted. Arachne retained all nine at three probe positions across all ten layers. At 65% minimum bead width, Studio annotated a 0.303 mm path for the 0.200 mm fin. That extra width could narrow gaps in lettering. These are slicer results. No physical widths were measured.
+
+[Run the experiment or compare saved slices](docs/experiments.md). The report keeps warnings visible, including the T65535 processor error observed in these slices. It never grants print approval.
+
 ## Use your own design
 
 > Make a working copy of this design. Check its dimensions and compare thin features at two line widths. Show me the differences before changing the model. Stop before printing.
@@ -57,7 +65,7 @@ Run Git commands only from the development checkout. Commit workflow improvement
 
 ## Scope
 
-This is an original workflow for the two MCPs. No third-party project code is bundled. Reference projects for future comparison include [print3d](https://github.com/mfranzon/print3d), [3d-printing-skill](https://github.com/TrillyD13/3d-printing-skill), [3d-printing](https://github.com/wilsonwaters/3d-printing) and [bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai). Actual toolpath preview access and printer-specific calibration require a live trial.
+This is an original workflow for the two MCPs. No third-party project code is bundled. Reference projects for future comparison include [print3d](https://github.com/mfranzon/print3d), [3d-printing-skill](https://github.com/TrillyD13/3d-printing-skill), [3d-printing](https://github.com/wilsonwaters/3d-printing) and [bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai). Studio GUI review and physical calibration remain separate steps.
 
 ## Offline setup and calibration
 

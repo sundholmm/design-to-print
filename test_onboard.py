@@ -123,7 +123,7 @@ class Onboarding(unittest.TestCase):
                               cwd=self.root, timeout=10)
         results = [json.loads(row)['result'] for row in proc.stdout.splitlines()]
         self.assertEqual(results[0]['protocolVersion'], '2025-03-26')
-        self.assertEqual(len(results[1]['tools']), 4)
+        self.assertIn('dtp_experiment', {t['name'] for t in results[1]['tools']})
         self.assertIn('Design to print', results[2]['content'][0]['text'])
         self.assertTrue(results[3]['isError'])
         self.assertTrue(results[4]['isError'])

@@ -10,6 +10,10 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 | Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
 | Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
 
+## Experiment evidence
+
+A summary job references distinct plate jobs. The studio module checks template geometry, presets, embedded G-code and inspection digests. The toolpaths module parses modal extrusion moves. The experiment module compares layer sections and actual crossings and writes a report with annotated images. The summary cannot authorize a plate. Replaying a study reads existing evidence into a fresh summary without invoking Studio.
+
 ## Invalidation
 
 A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.
@@ -20,6 +24,6 @@ Keep pending or failed results with reasons. A missing preset stops slicing. A m
 
 ## Client adapters
 
-Codex and Claude Code can run the Python utilities in the daily workspace. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers fixed demos, the shared guide, a redacted doctor and a job-specific section comparison. These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
+Codex and Claude Code can run the Python utilities in the daily workspace. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers fixed demos, the shared guide, a redacted doctor a job-specific section comparison and controlled [Studio experiments](experiments.md). These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
 
 The optional Bambu launcher reads private LAN settings only when starting the vendor server, checks file permissions and compares the saved model to the active profile. It passes settings through the child process environment. Never share local/, jobs/ or generated client configuration. The setup wizard writes only missing entries and leaves existing server definitions unchanged.

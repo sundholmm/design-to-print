@@ -25,6 +25,16 @@ TOOLS = [
                       'properties':{'job':{'type':'string'}, 'file':{'type':'string'},
                                     'z':{'type':'number'}, 'variants':{'type':'array','minItems':1,'maxItems':8,
                                     'items':{'type':'array','minItems':2,'maxItems':2,'items':{'type':'number'}}}}}),
+    dict(name='dtp_experiment', description='Compare existing single-plate Studio jobs, or use one trusted '
+         'editable source job to slice local Classic and Arachne variants. No upload or dispatch. '
+         'Run only when the user requests this experiment. Requires the preview environment.',
+         inputSchema={'type':'object','required':['name','jobs','probe_y'],'additionalProperties':False,
+                      'properties':{'name':{'type':'string'},'jobs':{'type':'array','items':{'type':'string'}},
+                                    'probe_y':{'type':'array','items':{'type':'number'}},
+                                    'widths':{'type':'array','items':{'type':'number'},
+                                              'description':'Supplying widths requests new slices. Omit for comparison only.'},
+                                    'heights':{'type':'array','items':{'type':'number'}},
+                                    'minimums':{'type':'array','items':{'type':'integer'}}}}),
     dict(name='dtp_guide', description='Read the shared design-to-print workflow and review rules.',
          inputSchema={'type': 'object', 'properties': {}, 'additionalProperties': False}),
 ]
@@ -58,7 +68,51 @@ def comparison(job, file, z, variants):
              'data':base64.b64encode((out/'comparison.png').read_bytes()).decode()}]
 
 
+def experiment(name, jobs, probe_y, widths=None, heights=None, minimums=None):
+    if not isinstance(jobs,list) or not 1 <= len(jobs) <= 24:
+        raise ValueError
+    for value in [name,*jobs]:
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', value):
+            raise ValueError
+    python = ROOT / 'local/preview315/bin/python'
+    if not python.is_file():
+        return [text('Run ./install.sh --previews in the project terminal first.')]
+    def numbers(values):
+        if not isinstance(values,list) or not 1 <= len(values) <= 24:
+            raise ValueError
+        return [str(float(value)) for value in values]
+    command = [python,'-m','dtp.experiment']
+    if widths is None:
+        if heights is not None or minimums is not None:
+            raise ValueError
+        command.extend(['compare', name, '--jobs', *jobs])
+    else:
+        source, = jobs
+        folder = ROOT/'jobs'/source
+        project, mesh = folder/(source+'.3mf'), folder/'model.stl'
+        if any(p.is_symlink() for p in (project,mesh,folder,folder.parent)):
+            raise ValueError
+        command.extend(['run',name,'--template',project,'--mesh',mesh,
+                        '--widths',*numbers(widths),'--heights',*numbers(heights)])
+        if minimums is not None:
+            if not isinstance(minimums,list) or not all(type(v) is int for v in minimums):
+                raise ValueError
+            command.extend(['--minimums',*map(str,minimums)])
+    command.extend(['--probe-y',*numbers(probe_y)])
+    try:
+        subprocess.run(command,cwd=ROOT,timeout=600,check=True,capture_output=True)
+    except subprocess.SubprocessError:
+        raise ValueError from None
+    out = ROOT/'jobs'/name
+    return [text((out/'report.md').read_text())] + [
+        {'type':'image','mimeType':'image/png',
+         'data':base64.b64encode((out/(layer+'.png')).read_bytes()).decode()}
+        for layer in ('first','middle','top')]
+
+
 def call(name, args):
+    if name == 'dtp_experiment':
+        return experiment(**args)
     if name == 'dtp_compare':
         return comparison(**args)
     if not isinstance(args, dict) or set(args) - ({'name'} if name == 'dtp_demo' else set()):
@@ -66,7 +120,7 @@ def call(name, args):
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
-        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md')]
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/experiments.md')]
     if name == 'dtp_demo':
         result = demo.run(ROOT, args.get('name', 'organizer'))
         job = ROOT / 'jobs' / result['job']

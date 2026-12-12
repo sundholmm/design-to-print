@@ -9,7 +9,8 @@
 | Mesh | Offline verifier | Binary STL checks only. Self-intersections, minimum wall and STEP equivalence pending |
 | Fit and FDM | design_guidance + reviewer | Fit and flexure guidance reachable. Coupon, loads and motion review pending |
 | Machine | Studio + get_printer_status | Installed preset and live nozzle observed. Plate, material choice, process and mapping require confirmation |
-| Projects | Studio, get_slice_settings, slice_stl | Tools available. Editable round trip and real slice untested |
+| Projects | Studio, get_slice_settings, slice_stl | Eight single-plate detail projects sliced via local Studio CLI. GUI round trip pending |
+| [Experiments](experiments.md) | dtp.experiment and dtp_experiment | Classic and Arachne gauge compared across 80 layers. Only translated single-part gauges with linear paths and constant feature ordering |
 | Toolpaths | inspect_print_file + Studio Preview | Digest-bound top and underside supported by MCP. Layer inspection requires separate evidence |
 | Review | workflow.py | Local checks cannot establish physical readiness |
 | Monitoring | Bambu MCP on request | Status tested. No physical trial or camera assessment |
