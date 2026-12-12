@@ -2,10 +2,8 @@
 
 <p align="center">
   <img width="200" src="docs/logo.png" alt="Design to Print logo">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/tagline-dark.svg">
-    <img width="420" src="docs/tagline-light.svg" alt="You bring the idea. Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.">
-  </picture>
+  <img width="420" src="docs/tagline-light.svg#gh-light-mode-only" alt="You bring the idea. Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.">
+  <img width="420" src="docs/tagline-dark.svg#gh-dark-mode-only" alt="You bring the idea. Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.">
 </p>
 
 <p align="center">
