@@ -8,7 +8,7 @@ import workflow
 from dtp import design, profiles, mesh, quality
 from dtp.intersections import contact
 from dtp.vessel import Cup
-from test_mesh import binary, FACES, O,X,Y
+from tests.test_mesh import binary, FACES, O,X,Y
 
 
 class Planning(unittest.TestCase):

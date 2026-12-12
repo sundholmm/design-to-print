@@ -9,7 +9,7 @@ from unittest.mock import patch
 import client_bridge
 from dtp import redesign
 from dtp.organizer import Brief, measure
-from test_mesh import binary
+from tests.test_mesh import binary
 import workflow
 
 try:

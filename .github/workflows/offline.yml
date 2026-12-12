@@ -16,7 +16,7 @@ jobs:
       - run: ./install.sh --previews
       - run: local/preview315/bin/python -m unittest -v
       - run: ./install.sh --engineering
-      - run: local/preview315/bin/python -m unittest -v test_crosscheck
+      - run: local/preview315/bin/python -m unittest -v tests.test_crosscheck
       - run: git check-ignore .mcp.json && git check-ignore local/connection.json && git check-ignore local/profile.json && git check-ignore jobs/example/brief.md
       - run: |
           ./install.sh --workspace "$RUNNER_TEMP/Daily work" --offline

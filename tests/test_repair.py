@@ -9,7 +9,7 @@ import zipfile
 import workflow
 from dtp import redesign,profiles,studio,mesh,demo
 from dtp.organizer import DividerBrief,measure
-from test_redesign import tray
+from tests.test_redesign import tray
 
 try:
     from dtp import dividers,repair,layers,screen

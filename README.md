@@ -54,6 +54,10 @@ To connect **Codex, Claude Code or Claude Desktop**, run `./install.sh` in `~/De
 
 > **Try asking** “I have a sketch of something I want to make. Help me turn it into a design that fits, looks good and prints cleanly. Show me what you would change and why.”
 
+## Development
+
+Run `python3 -m unittest` from the repository root to discover the [tests](tests/). See [workspace verification](docs/workspace.md) for the full suite with optional dependencies.
+
 <p align="center">
   <a href="docs/workspace.md">Updates &amp; privacy</a> · <a href="docs/reference.md">Technical reference</a> · <a href="docs/detail-study.md">Print experiments</a> · <a href="docs/audit.md">Credits</a>
 </p>

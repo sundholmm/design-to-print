@@ -10,13 +10,13 @@ except ModuleNotFoundError as e:
         raise
     section = None
 
-EXAMPLES = Path(__file__).parent / 'examples'
+EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 
 
 @unittest.skipIf(section is None, 'optional preview environment')
 class PreviewTests(unittest.TestCase):
     def test_reject_bad_facets(self):
-        from test_mesh import binary, FACES
+        from tests.test_mesh import binary, FACES
         from struct import pack_into
         raw = bytearray(binary(FACES))
         with self.assertRaises(ValueError):

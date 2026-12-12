@@ -8,7 +8,7 @@ import client_bridge
 from dtp import quality
 
 
-EXAMPLE = Path(__file__).parent / 'docs/quality-example.json'
+EXAMPLE = Path(__file__).resolve().parents[1] / 'docs/quality-example.json'
 
 
 class QualityTests(unittest.TestCase):

@@ -8,10 +8,10 @@ import zipfile
 import workflow
 from dtp import quality
 from dtp.toolpaths import parse
-from test_mesh import binary
-from test_screen import box
-from test_redesign import tray
-from test_experiment import SAMPLE
+from tests.test_mesh import binary
+from tests.test_screen import box
+from tests.test_redesign import tray
+from tests.test_experiment import SAMPLE
 
 try:
     from dtp import layers,screen

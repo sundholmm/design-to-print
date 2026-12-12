@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import client_bridge
 import workflow
-from test_mesh import binary, FACES
-from test_redesign import tray
+from tests.test_mesh import binary, FACES
+from tests.test_redesign import tray
 
 try:
     import numpy as np
@@ -18,7 +18,7 @@ except ModuleNotFoundError as e:
         raise
     screen = None
 
-EXAMPLES = Path(__file__).parent/'examples'
+EXAMPLES = Path(__file__).resolve().parents[1]/'examples'
 
 
 def box(x=10,y=10,z=10):

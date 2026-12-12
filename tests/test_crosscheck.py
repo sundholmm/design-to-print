@@ -4,7 +4,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from test_mesh import binary, FACES
+from tests.test_mesh import binary, FACES
 
 BASE = all(find_spec(p) for p in ('numpy','PIL','shapely'))
 EXTRAS = all(find_spec(p) for p in ('trimesh','scipy','manifold3d'))
@@ -22,7 +22,7 @@ class CrossChecks(unittest.TestCase):
     @unittest.skipUnless(EXTRAS, 'optional engineering environment')
     def test_checked_screen(self):
         from dtp.screen import analyze
-        raw = (Path(__file__).parent/'examples/bracket/model.stl').read_bytes()
+        raw = (Path(__file__).resolve().parents[1]/'examples/bracket/model.stl').read_bytes()
         original = analyze(raw)[0]
         checked = analyze(raw,crosscheck=True)[0]
         secondary = checked.pop('crosscheck')

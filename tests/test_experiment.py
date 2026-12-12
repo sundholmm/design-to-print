@@ -88,7 +88,7 @@ class StudioTests(unittest.TestCase):
             if e.name not in ('shapely','PIL','numpy'):
                 raise
             self.skipTest('Optional visual dependencies')
-        data = (Path(__file__).parent/'examples/detail/model.stl').read_bytes()
+        data = (Path(__file__).resolve().parents[1]/'examples/detail/model.stl').read_bytes()
         row = dict(width=.42,warnings=[])
         settings = {'initial_layer_line_width':.42,'machine_end_gcode':SAMPLE}
         # Only the thinnest fin has a centreline on both layers.

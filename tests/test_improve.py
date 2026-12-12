@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import workflow
 import client_bridge
-from test_mesh import binary
-from test_screen import box, EXAMPLES
+from tests.test_mesh import binary
+from tests.test_screen import box, EXAMPLES
 
 try:
     from dtp import improve, bracket, screen, support
