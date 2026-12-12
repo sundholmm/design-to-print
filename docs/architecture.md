@@ -22,6 +22,8 @@ For a verified standalone tray, [dtp_repair](repair.md) checks the source mesh a
 
 The [guide trial](slot.md) consumes a matched blade and guide pair. A measured baseline drives three separate guide revisions. Each keeps its own CAD and slice. Both correction loops resolve inherited system profiles and included templates, then compare the bed polygon and machine program hashes. The slot result records commanded gaps. Physical retention remains a separate observation.
 
+Layer reports retain the raw bed-face comparison alongside an optional compensated rectangular reference. The terminal command window is checked against the embedded project end program. Neither diagnostic authorizes dispatch.
+
 ## Invalidation
 
 A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.

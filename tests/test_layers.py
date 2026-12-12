@@ -144,3 +144,21 @@ G1 Y1.5 E1
                 self.assertIn(stale,errors(1))
                 (out/'layer-2.png').unlink()
                 self.assertIn(stale,errors(2))
+
+
+@unittest.skipUnless(layers,'preview environment')
+class CompensationTests(unittest.TestCase):
+    def test_corner_model_preserves_internal_voids(self):
+        from dtp.toolpaths import Layer
+        bed = geo.box(0,0,10,5)
+        settings = dict(elefant_foot_compensation='0.15',initial_layer_line_width='0.5')
+        outline = list(geo.box(.4,.4,9.6,4.6).exterior.coords)
+        layer = Layer(.2,[(a,b,.5,'Outer wall') for a,b in zip(outline,outline[1:])])
+        def measure():
+            return layers.rectangular_base(bed,layer,settings,.05)['residual']['missing_mm2']
+        self.assertGreater(measure(),20)
+        layer.segments.extend([((.4,y/10),(9.6,y/10),.5,'Bottom surface') for y in range(8,46,4)])
+        self.assertAlmostEqual(measure(),0)
+        self.assertGreater(layers.differences(bed,layers.paths(layer,layers.MODEL),.05)['missing_mm2'],2)
+        self.assertIsNone(layers.rectangular_base(bed,layer,{},.05))
+        self.assertIsNone(layers.rectangular_base(bed-geo.box(2,2,3,3),layer,settings,.05))

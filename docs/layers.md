@@ -50,3 +50,9 @@ A probe measures each material interval intersecting its segment and how much is
 Optional `claims` entries carry decision, value, unit, source, edition, reviewed and expires (ISO dates) and conditions keyed by the profile fields. Only in-scope, in-date, consistent claims remain applicable. The reviewer verifies source authenticity and selects the review interval.
 
 Run `local/preview315/bin/python -m dtp.compare_layers PATH_A/layers.json PATH_B/layers.json` to compare matching process trials. The command checks inputs and images, excludes unresolved cases and ranks remaining options by unsupported path length after support, support area and outer wall starts on selected layers. Ties remain visible. Set project-specific priorities through [dtp_rank](quality.md) when these proxies do not reflect the intended outcome. Verify time, waste and physical results separately.
+
+## First-layer and end-program diagnostics
+
+On a solid rectangular bed face with a numeric first-layer width and matching outer-wall annotations, the first layer in layers.json includes `rectangular_base`. Its reference moves the outer centreline inward by the configured elephant foot compensation plus half a line width, then buffers it by half a width to account for round corners. Compare the residual missing and excess areas against the raw CAD difference using the same allowance. Zero residual within that allowance still leaves smaller gaps and physical adhesion unverified. The nominal comparison remains active.
+
+The `terminal` record lists T65535 command lines. A single occurrence after modeled extrusion is compared with a five-line window in the project end program. A mismatch or unexpected location requires review. A match establishes provenance only. Check the installed preset, slicer log and printer compatibility separately.

@@ -29,6 +29,8 @@ The assistant can compare divider layouts, explain which constraints rule out a 
 
 The [design study](docs/studies.md) also supports round and square desk cups. It works from the first idea, with no print history required. Other shapes still need assistant-led modeling. The [layer review](docs/layers.md) shows where a supported Studio slice commands extrusion and flags potential problems on important surfaces.
 
+For rectangular bases, layer review separates planned first-layer compensation from unexplained gaps. It also checks the position and surrounding lines of T65535 against the project end program.
+
 ## How it works
 
 ![Codex or Claude coordinates SolidCraft, independent geometry checks and Bambu Studio. For supported trays, a missing divider path can trigger a CAD revision, a fresh slice and another layer check before your review.](docs/architecture.svg)

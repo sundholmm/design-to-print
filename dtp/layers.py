@@ -97,6 +97,29 @@ def differences(expected,actual,allowance):
                 excess_bounds=None if excess.is_empty else excess.bounds)
 
 
+def rectangular_base(target, layer, settings, allowance):
+    """Explain edge compensation separately from unaccounted footprint differences."""
+    if not target.equals(target.envelope):
+        return None
+    try:
+        inset = float(settings['elefant_foot_compensation'])
+        width = float(settings['initial_layer_line_width'])
+    except (KeyError,TypeError,ValueError):
+        return None
+    walls = [w for _,_,w,role in layer.segments if role=='Outer wall']
+    if (not 0<=inset<=1 or not 0<width<=3 or not walls
+            or any(abs(w-width)>.001 for w in walls)):
+        return None
+    centres = target.buffer(-inset-width/2)
+    if centres.is_empty:
+        return None
+    # Match the round line ends used by paths(). Infer no contact beyond them.
+    reference = centres.buffer(width/2,quad_segs=4)
+    model = paths(layer,MODEL)
+    return dict(inset_mm=inset,outer_width_mm=width,expected_bounds=reference.bounds,
+                observed_bounds=model.bounds,residual=differences(reference,model,allowance))
+
+
 def probes(target,model,features,layer):
     """Compare specified thin sections along measured bed lines, in mm."""
     rows = []
@@ -201,7 +224,7 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
     profile = context(ROOT)
     editable = read(root/files[1])
     settings,gcode = read(root/files[2],plate)
-    parsed,_ = parse(gcode,(0,0),review=True)
+    parsed,terminal = parse(gcode,(0,0),review=True)
     selected = sorted({1,*layers})
     if selected[0]<1 or selected[-1]>len(parsed):
         raise ValueError('Layer outside slice')
@@ -212,6 +235,14 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
                              sliced=profiles.effective(settings))
     match['catalog_version'] = installed.get('catalog_version')
     pending = []
+    if terminal['command_lines']:
+        lines = gcode.splitlines()
+        n = terminal['command_lines'][0]
+        stock = settings.get('machine_end_gcode') or ''
+        terminal['matches_project_window'] = (len(terminal['command_lines'])==1 and
+            3<=n<=len(lines)-2 and '\n'.join(lines[n-3:n+2]) in stock)
+        if not (terminal['after_model'] and terminal['matches_project_window']):
+            pending.append('Unexpected T65535 location or sequence')
     if not match['matched']:
         pending.append('Profile conflict or missing installed evidence')
     if editable!=settings:
@@ -251,7 +282,7 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
                         ('mass_g',r'total filament weight \[g\] : ([\d.]+)')]:
         found = re.search(pattern,gcode)
         estimates[key] = found[1].strip() if found else None
-    report = dict(estimates=estimates,method='layers-v1',job=job,plate=plate,member=f'Metadata/plate_{plate}.gcode',
+    report = dict(estimates=estimates,terminal=terminal,method='layers-v1',job=job,plate=plate,member=f'Metadata/plate_{plate}.gcode',
                   studio=version[1] if version else None,files=hashes,profile=match,
                   settings={k:settings.get(k) for k in (*studio.VARIABLES,'seam_position','wall_loops',
                             'enable_support','support_type','top_shell_layers','sparse_infill_density')},
@@ -272,6 +303,10 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
             if probe['missing_mm']>allowance+1e-6:
                 pending.append('Uncovered section at '+probe['name'])
         row.update(plate=plate)
+        if i==1:
+            diagnostic = rectangular_base(target,parsed[0],settings,allowance)
+            if diagnostic:
+                row['rectangular_base'] = diagnostic
         if i==1 and not row['face_distinct']:
             row['orientation_note'] = 'Top and bottom sections indistinguishable. Check a second datum.'
         if i==1 and max(row['difference'][k] for k in ('missing_mm2','excess_mm2'))>1e-5:
