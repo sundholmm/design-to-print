@@ -1,15 +1,45 @@
 # Design to print
 
-Open this checkout as the project in Codex. AGENTS.md guides the agent through the job. The Python helper tracks evidence offline. It cannot assess report quality, run a slicer, authorize printing or guarantee fit.
+Turn a sketch, photo or description into an editable SolidCraft design, check the exported geometry and review the slice with **Codex, Claude Code or Claude Desktop**. Try the examples without a printer. The setup and demo commands never start a print.
 
-## First use
+[Quickstart](QUICKSTART.md) · [Visual comparisons](docs/previews.md) · [Capability matrix](docs/capabilities.md) · [Roadmap](ROADMAP.md)
 
-1. Clone the repository or run `git clone design-to-print.bundle design-to-print` beside the shared bundle. Enter the checkout with `cd design-to-print`.
-2. Install Python 3.11+, Git, Node with npx, SolidCraft with MCP support and Bambu Studio with your printer presets. The example uses macOS paths and the Bambu MCP version found locally. Review third-party packages before running them. No vendor software is included.
-3. For a new machine, adapt mcp.example.toml in your private Codex setup. Merge only missing entries into ~/.codex/config.toml. Replace placeholders locally and restrict access to that file. Existing configured users can skip this. Verify both tools appear, capture a SolidCraft model and check printer status. If default credentials fail, correct the local MCP environment before live operations.
-4. Run `python3 -m unittest`. Open the repo in Codex, attach photos and ask for a design. Example prompt follows.
+## Try it in a fresh clone
 
-> Start job radio-v1. Use these photos and the measured mounting dimensions. Show any missing critical measurements. Prepare a P2S project, check toolpaths and stop before printing.
+```sh
+git clone https://github.com/sundholmm/design-to-print.git
+cd design-to-print
+./install.sh --offline
+python3 -m dtp demo organizer
+```
+
+Git and Python 3.11+ are enough for the offline example. Run `./install.sh` for the optional macOS wizard, including client setup and private printer settings. For Claude Desktop add the **design-to-print** server. Then ask your assistant to **run the getting-started demo and show the results**.
+
+## What a run produces
+
+These are actual SolidCraft renders from the included parametric scripts. The example reports use the corresponding exported STL files. Rebuild any example with `python3 -m dtp demo NAME --rebuild` when SolidCraft is installed. Each run creates a separate private job.
+
+| [Desk organizer](examples/organizer/brief.md) | [Pin and bore coupon](examples/coupon/brief.md) | [Replacement bracket](examples/bracket/brief.md) |
+|---|---|---|
+| ![Organizer with three blind pockets](examples/organizer/model.png) | ![Full-scale gauge plate with three bores](examples/coupon/model.png) | ![Angle bracket with a mounting flange](examples/bracket/model.png) |
+| `organizer` · [Mesh report](examples/organizer/example-report.md) | `coupon` · [Mesh report](examples/coupon/example-report.md) | `bracket` · [Mesh report](examples/bracket/example-report.md) |
+| 72 × 30 × 48 mm, one connected shell | Separate 6 mm pin and three bore sizes | 48 × 24 × 24 mm, mounting dimensions pending |
+
+The organizer mesh measured 77,150.46 mm³ against a calculated 77,139.83 mm³. That difference is about 0.014%, within the demo’s 0.1% volume tolerance. The report still leaves physical fit and slicing open.
+
+## See what changes before printing
+
+The `detail` demo has nine fins from 0.20 to 0.60 mm wide. The comparison below comes from an actual XY section of its exported mesh. Red marks material a circular line footprint cannot cover while staying inside the outline.
+
+![Three geometric comparisons of thin fins at two line widths and a positive outline offset](examples/detail/comparison.png)
+
+The 0.42 mm footprint flags five fins. At 0.32 mm it flags three. Growing the outline also changes clearances. These are geometric estimates. Inspect actual G-code before deciding what will print. [Reproduce this image](docs/previews.md) or inspect the [measurements](examples/detail/comparison.json).
+
+## Use your own design
+
+> Make a working copy of this design. Check its dimensions and compare thin features at two line widths. Show me the differences before changing the model. Stop before printing.
+
+The [engineering workflow](AGENTS.md) keeps measured, derived and estimated values separate. Use the [quickstart](QUICKSTART.md) to enable live SolidCraft, select printer presets and configure Bambu MCP. Keep access codes out of chat and Git.
 
 ## Manual commands
 
@@ -28,7 +58,7 @@ This is an original workflow for the two MCPs. No third-party project code is bu
 
 ## Offline setup and calibration
 
-Run from the checkout with Python 3.11+ including SQLite. There are no pip dependencies, global installs or changes to Codex configuration.
+Run from the checkout with Python 3.11+ including SQLite. These offline commands use only the standard library. The optional visual preview has a separate environment.
 
 ```sh
 python3 -m dtp setup
@@ -36,7 +66,7 @@ python3 -m dtp doctor
 python3 -m unittest -v
 ```
 
-Setup creates missing directories and copies the example only when absent. Existing users can add process_preset to local/profile.json manually. Doctor reports availability at standard macOS paths, missing profile fields and a bundled BBL machine match. Custom presets and other platforms need manual verification. Doctor is informational and does not connect to either server. In Codex check version, documents and authorized read-only printer status separately. The repository skills are solidcraft-review and bambu-slice-review.
+Setup creates missing directories and copies the example only when absent. Existing users can add process_preset to local/profile.json manually. Doctor reports availability at standard macOS paths, missing profile fields and a bundled BBL machine match. Custom presets and other platforms need manual verification. Doctor is informational and does not connect to either server. In Codex check version, documents and authorized read-only printer status separately. The repository skills are getting-started, solidcraft-review and bambu-slice-review.
 
 After a physical trial run `python3 -m dtp record JOB FEATURE ORIENTATION NOMINAL_MM MEASURED_MM` with the matching active profile. Use quoted labels for feature and orientation. Run `python3 -m dtp history` to see private SQLite records and signed deviations. Each observation snapshots the six preset fields at entry time. Verify these match the actual trial. Earlier profile calibration arrays remain untouched. Back up local/ and jobs/ privately.
 
