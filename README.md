@@ -16,6 +16,10 @@
   <a href="docs/engineering-v1.md"><img width="32%" src="examples/coupon/model.png" alt="Small test piece for checking real-world fit"></a>
 </p>
 
+<p align="center">
+  <sub>Bundled examples, left to right: <a href="docs/quality.md">a desktop organizer planned for finish and function</a> · <a href="docs/screen.md">an angle bracket checked for thin walls and build direction</a> · <a href="docs/engineering-v1.md">a small test piece for checking real-world fit</a>. Click a picture to see how.</sub>
+</p>
+
 <p align="center"><strong>From a sketch, photo or description to an editable design you can inspect before printing.</strong></p>
 
 ## Features
