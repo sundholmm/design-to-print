@@ -1,0 +1,104 @@
+{
+  "commands": [
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "L",
+        "expression": "52 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "W",
+        "expression": "18 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "H",
+        "expression": "5 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "pinDia",
+        "expression": "6 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "stepDia",
+        "expression": "0.2 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "pitch",
+        "expression": "16 mm"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": "L",
+        "width": "W",
+        "height": "H",
+        "corner": [
+          0,
+          0,
+          0
+        ],
+        "operation": "new",
+        "name": "Blank",
+        "body_name": "Gauge"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "L/2-pitch",
+          "W/2",
+          -1
+        ],
+        "diameter": "pinDia+1*stepDia",
+        "height": "H+2",
+        "operation": "cut",
+        "name": "Bore 1"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "L/2",
+          "W/2",
+          -1
+        ],
+        "diameter": "pinDia+2*stepDia",
+        "height": "H+2",
+        "operation": "cut",
+        "name": "Bore 2"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "L/2+pitch",
+          "W/2",
+          -1
+        ],
+        "diameter": "pinDia+3*stepDia",
+        "height": "H+2",
+        "operation": "cut",
+        "name": "Bore 3"
+      }
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "commands": [
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "L",
+        "expression": "48 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "W",
+        "expression": "24 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "H",
+        "expression": "24 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "wall",
+        "expression": "4 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "bore",
+        "expression": "5 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "pitch",
+        "expression": "32 mm"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": "L",
+        "width": "W",
+        "height": "H",
+        "corner": [
+          0,
+          0,
+          0
+        ],
+        "operation": "new",
+        "name": "Blank",
+        "body_name": "Bracket"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": "L+2",
+        "width": "W-wall+1",
+        "height": "H-wall+1",
+        "corner": [
+          -1,
+          "wall",
+          "wall"
+        ],
+        "operation": "cut",
+        "name": "Clear inside corner"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "(L-pitch)/2",
+          "(wall+W)/2",
+          -1
+        ],
+        "diameter": "bore",
+        "height": "wall+2",
+        "operation": "cut",
+        "name": "Mount 1"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "(L+pitch)/2",
+          "(wall+W)/2",
+          -1
+        ],
+        "diameter": "bore",
+        "height": "wall+2",
+        "operation": "cut",
+        "name": "Mount 2"
+      }
+    }
+  ]
+}

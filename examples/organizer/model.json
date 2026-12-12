@@ -1,0 +1,104 @@
+{
+  "commands": [
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "L",
+        "expression": "72 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "W",
+        "expression": "30 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "H",
+        "expression": "48 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "bottom",
+        "expression": "4 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "bore",
+        "expression": "16 mm"
+      }
+    },
+    {
+      "command": "parameters.add",
+      "params": {
+        "name": "pitch",
+        "expression": "22 mm"
+      }
+    },
+    {
+      "command": "solid.box",
+      "params": {
+        "length": "L",
+        "width": "W",
+        "height": "H",
+        "corner": [
+          0,
+          0,
+          0
+        ],
+        "operation": "new",
+        "name": "Blank",
+        "body_name": "Organizer"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "L/2-pitch",
+          "W/2",
+          "bottom"
+        ],
+        "diameter": "bore",
+        "height": "H-bottom+1",
+        "operation": "cut",
+        "name": "Pocket 1"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "L/2",
+          "W/2",
+          "bottom"
+        ],
+        "diameter": "bore",
+        "height": "H-bottom+1",
+        "operation": "cut",
+        "name": "Pocket 2"
+      }
+    },
+    {
+      "command": "solid.cylinder",
+      "params": {
+        "base": [
+          "L/2+pitch",
+          "W/2",
+          "bottom"
+        ],
+        "diameter": "bore",
+        "height": "H-bottom+1",
+        "operation": "cut",
+        "name": "Pocket 3"
+      }
+    }
+  ]
+}

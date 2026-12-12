@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
+from . import demo
 
 from .cad import compare
 from .mesh import inspect
@@ -17,6 +19,9 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     for name in ('setup', 'doctor', 'history'):
         commands.add_parser(name)
+    example = commands.add_parser('demo', help='Create a fresh private demonstration job')
+    example.add_argument('name', nargs='?', choices=demo.NAMES, default='organizer')
+    example.add_argument('--rebuild', action='store_true', help='Rebuild native CAD with SolidCraft on macOS')
     record = commands.add_parser('record')
     for field in ('job', 'feature', 'orientation'):
         record.add_argument(field)
@@ -37,6 +42,10 @@ def main():
     cad.add_argument('--tolerance', type=float, required=True)
     args = parser.parse_args()
     try:
+        if args.action == 'demo':
+            result = demo.run(ROOT, args.name, demo.SOLIDCRAFT if args.rebuild else None)
+            print(json.dumps(result, indent=2))
+            return int(not result['mesh_pass'])
         if args.action == 'setup':
             setup(ROOT)
             print('Private directories and profile available. Run python3 -m dtp doctor.')
@@ -58,6 +67,8 @@ def main():
         else:
             result = history(ROOT)
         print(json.dumps(result, indent=2))
+    except subprocess.SubprocessError:
+        parser.error('External command failed. Check installation and the last saved stage.')
     except (OSError, ValueError, sqlite3.Error) as exc:
         parser.error(str(exc))
 
