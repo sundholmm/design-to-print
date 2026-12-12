@@ -81,6 +81,19 @@ def check(job):
                     raise ValueError
         except (ValueError, KeyError, TypeError, OSError):
             errors.append('missing, mismatched or changed geometry screen')
+    if 'correction_record' in data:
+        record = data['correction_record']
+        try:
+            files = record['files']
+            if (record['revision'] != job.name or data['revision'] != job.name
+                    or not isinstance(files, dict) or not {'model.stl','sections.json'} <= set(files)):
+                raise ValueError
+            for name, signature in files.items():
+                target = artifact(name)
+                if not target or digest(target) != signature:
+                    raise ValueError
+        except (ValueError, KeyError, TypeError, OSError):
+            errors.append('missing, mismatched or changed correction evidence')
     if 'geometry_record' in data:
         from dtp.organizer import record_errors
         errors.extend(record_errors(data['geometry_record'], data.get('revision'), job.name, artifact, digest))

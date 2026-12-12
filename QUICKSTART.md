@@ -26,7 +26,7 @@ Run `./install.sh` in your own Terminal for interactive setup. Press Return to s
 | Claude Code | Run `claude` from ~/DesignToPrint, then `/getting-started`. Review any project MCP approval prompts. |
 | Claude Desktop | In the wizard choose claude-desktop and add **design-to-print**. Quit and reopen Claude, check the local tools, then ask “Read dtp_guide, run dtp_demo for organizer and show the image and measurements.” |
 
-The design-to-print server is optional for clients with shell access. It offers dtp_guide, dtp_doctor, dtp_demo, [dtp_quality and dtp_rank](docs/quality.md), [dtp_redesign](docs/redesign.md), [dtp_screen](docs/screen.md), dtp_compare and [dtp_experiment](docs/experiments.md). The last tool can run local Studio slices when explicitly requested. It does not expose a shell or print commands. Only approve sharing outputs you intend the client to see.
+The design-to-print server is optional for clients with shell access. It offers dtp_guide, dtp_doctor, dtp_demo, [dtp_quality and dtp_rank](docs/quality.md), [dtp_redesign](docs/redesign.md), [dtp_screen](docs/screen.md), [dtp_improve](docs/improve.md), dtp_compare and [dtp_experiment](docs/experiments.md). The last tool can run local Studio slices when explicitly requested. It does not expose a shell or print commands. Only approve sharing outputs you intend the client to see.
 
 For a single addition, preview the command below, then repeat with `--apply`. Client choices are codex, claude-code and claude-desktop. Server choices are design-to-print, solidcraft and bambu-printer.
 

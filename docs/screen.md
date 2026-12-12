@@ -38,6 +38,10 @@ Record the source of any process limits or load assumptions in the job brief. No
 - **Files.** `screen.json` includes the STL digest, results, placement transforms and evidence hashes. Use rotation times the input point plus translation. `screen.png` shows the minimum known sample per original triangle and marks fully unknown faces separately. Shading provides depth. `samples.npz` stores zero-based face IDs, points, patch weights, distances (NaN for unknown), per-face angles and bed masks. `roots.json` gives edge endpoints and face IDs. `report.md` summarizes the findings.
 - **Freshness.** To bind a reviewed screen to its job add a relative `screen_report` path to `review.json`, for example `"screen_report": "screen-abc123/screen.json"`. The existing checker validates the job name, source digest and three supporting artifacts. This leaves reviewer decisions separate. Re-run after changes to the mesh, intended orientation or assumptions.
 
+## Acting on findings
+
+Use the [correction study](improve.md) for reorientation on a new copy or to explore reinforcement in the trusted bracket exercise. The screen also lists local changes to investigate and how to verify them.
+
 ## Limits
 
 The preliminary check rejects broken edges, winding or normal conflicts, multiple shells and nonpositive volume. Self-intersections and non-manifold vertices remain unchecked and can invalidate results. Use verified exports and keep questionable geometry pending. The limits are 200,000 triangles, 300,000 sampled patches and bounded traversal and image work. If the screen stops, report the gap. A split or simplified mesh needs its own review. The report remains a geometric estimate until checked against CAD, slices and physical trials.

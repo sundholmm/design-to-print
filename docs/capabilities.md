@@ -4,6 +4,7 @@
 |---|---|---|
 | [Print quality](quality.md) | dtp_quality and dtp_rank | Offline design suggestions, defect trials and comparison of reviewer inputs. No automatic surface inspection or physical validation |
 | [Automatic revision](redesign.md) | dtp_redesign and SolidCraft CLI | Symmetric rectangular tray only. Measured CAD cuts, STL sections, reversible trial, infeasible stop and revision evidence checks. No generic CAD repair |
+| [Correction studies](improve.md) | dtp_improve | Rigid reorientation and adjacent section checks for single-shell meshes. Fillet and brace trials for the fixed bracket example only. No generic reinforcement or strength certification |
 | Photo or sketch intake | Codex + brief | Manual provenance. No automatic scale recovery |
 | Parametric modeling | SolidCraft | Live copy opened, measured, varied and restored. Native copy and STEP exported or retained |
 | Feature geometry | SolidCraft measure, body_topology | Closed bodies and cylinder data observed. Manufacturing tolerances and fit unproven |

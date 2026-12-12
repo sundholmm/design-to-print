@@ -51,6 +51,7 @@ def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=No
                           'No load magnitude, supports, bridges, adhesion, finish or physical strength verified.',
                           'Only listed orientations were evaluated. No printer or build volume assumed.'])
     report['advice'] = quality.screen_review(report)
+    report['proposals'] = quality.corrections(report)
     return report, tree, samples, maps, edges
 
 
@@ -69,11 +70,16 @@ def markdown(report):
             n = p['neck']
             lines.append(f"{name} = {n['at_mm']:.3f} mm has {n['area_mm2']:.3f} mm² of material, "
                          f"{100*n['reduction_fraction']:.1f}% below the smaller neighboring peak.")
+    if report['proposals']:
+        lines.append('## Changes to investigate')
+        for proposal in report['proposals']:
+            lines.append('- '+proposal['action'].replace('_',' ').capitalize()+' '
+                         +proposal.get('up','')+' — '+proposal['check'])
     lines.extend(['','## Limits','',*report['limits'],'','Input SHA-256 `'+report['sha256']+'`'])
     return '\n\n'.join(line for line in lines if line)+'\n'
 
 
-def run(job, file='model.stl', **options):
+def source_path(job, file):
     if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job)
             or not re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
         raise ValueError('Use a job name and a local STL filename')
@@ -82,6 +88,11 @@ def run(job, file='model.stl', **options):
         raise ValueError('Use a regular file inside the job')
     if path.stat().st_size > 84+50*MAX_FACES:
         raise ValueError('File exceeds the 200,000 triangle budget')
+    return path
+
+
+def run(job, file='model.stl', **options):
+    path = source_path(job, file)
     data = path.read_bytes()
     report, tree, samples, maps, edges = analyze(data,**options)
     report.update(job=job, file=file)

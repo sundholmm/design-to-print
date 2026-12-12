@@ -15,6 +15,13 @@ from dtp.organizer import Brief
 from dtp import demo, local, onboard, quality
 
 TOOLS = [
+    dict(name='dtp_improve', description='Compare isolated geometric corrections. For mode orientation, '
+         'supply a source job with a closed binary STL in mm. Mode bracket builds the bundled fictional '
+         'SolidCraft fixture only. Never executes supplied CAD scripts or sends a print.',
+         inputSchema={'type':'object','required':['name','mode'],'additionalProperties':False,
+                      'properties':{'name':{'type':'string'},'mode':{'type':'string','enum':['orientation','bracket']},
+                                    'source':{'type':'string'},'file':{'type':'string'},
+                                    **{k:{'type':'number'} for k in ('layer','minimum','min_gain','access_radius','max_added')}}}),
     dict(name='dtp_screen', description='Inspect a single closed binary job STL in mm. Compare six build '
          'directions, wall samples, overhangs and potential weak points. Optional minimum and line '
          'in mm, angle from vertical in degrees, tension axis and custom up in model coordinates. '
@@ -205,7 +212,45 @@ def screen(job, file='model.stl', **options):
             'data':base64.b64encode((out/'screen.png').read_bytes()).decode()}]
 
 
+def improve(name, mode, source=None, file='model.stl', **options):
+    if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,60}',name):
+        raise ValueError
+    python = ROOT/'local/preview315/bin/python'
+    command = [python,'-m','dtp.improve',name]
+    if mode == 'bracket' and source is None and file == 'model.stl':
+        allowed = {'layer','min_gain','access_radius','max_added'}
+        command.append('--bracket')
+    elif (mode == 'orientation' and isinstance(source,str)
+          and re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',source)
+          and re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
+        allowed = {'layer','minimum'}
+        command.extend(['--source',source,'--file='+file])
+    else:
+        raise ValueError
+    for key,v in options.items():
+        if key not in allowed or type(v) not in (int,float) or not 0 <= v <= 1e6:
+            raise ValueError
+        command.extend(['--'+key.replace('_','-'),str(v)])
+    if not python.is_file():
+        return [text('Run ./install.sh --previews in the project terminal first.')]
+    try:
+        proc = subprocess.run(command,cwd=ROOT,timeout=600,capture_output=True,text=True)
+    except subprocess.SubprocessError:
+        raise ValueError from None
+    if proc.returncode not in (0,1):
+        raise ValueError
+    result = json.loads(proc.stdout)
+    content = [text(proc.stdout)]
+    if result.get('comparison'):
+        path = ROOT/'jobs'/name/'comparison.png'
+        content.append({'type':'image', 'mimeType':'image/png',
+                        'data':base64.b64encode(path.read_bytes()).decode()})
+    return content
+
+
 def call(name, args):
+    if name == 'dtp_improve':
+        return improve(**args)
     if name == 'dtp_screen':
         return screen(**args)
     if name == 'dtp_redesign':

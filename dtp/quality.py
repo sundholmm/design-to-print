@@ -295,3 +295,34 @@ def screen_review(report):
         notes.append('Review flagged inside corners and reduced sections against the actual load path. '
                      + EXTRA['load']['choice'])
     return notes
+
+
+def corrections(report):
+    """Propose bounded changes from measured findings, with a way to reject each."""
+    proposals = []
+    poses = report['orientations']
+    initial = poses['candidates'][0]
+    for label in poses['shortlist']:
+        if label == '+Z' or '+Z' in poses['shortlist']:
+            continue
+        row = next(r for r in poses['candidates'] if r['up'] == label)
+        proposals.append(dict(action='reorient', up=label,
+                              projected_reduction_mm2=initial['projected_down_mm2']-row['projected_down_mm2'],
+                              check='Preserve geometry. Compare contact, downward faces and adjacent sections.'))
+    wall = report['thickness']
+    if wall.get('design', {}).get('below_samples'):
+        proposals.append(dict(action='thicken', at_mm=wall['point_mm'],
+                              sampled_deficit_mm=wall['design']['limit_mm']-wall['minimum_mm'],
+                              check='Section the local wall. Grow only into confirmed free space and recheck all fits.'))
+    if report['longest_root']:
+        edge = report['longest_root']
+        proposals.append(dict(action='blend', edge=edge,
+                              check='Compare a radius and a straight brace. Protect seating faces and tool access.'))
+    for axis, profile in report['profiles'].items():
+        if profile['neck']:
+            proposals.append(dict(action='inspect_section', axis=axis, **profile['neck'],
+                                  check='Identify the load path before adding ribs. Preserve intentional openings.'))
+    if all(r['warnings'] or r['review_area_mm2'] > 0 for r in poses['candidates']):
+        proposals.append(dict(action='review_underside',
+                              check='Inspect anchors. Compare a local bevel or a split with the best stable pose.'))
+    return proposals

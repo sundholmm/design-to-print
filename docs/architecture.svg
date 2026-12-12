@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="264" viewBox="0 0 1040 264" role="img" aria-labelledby="title description">
+  <title id="title">From an idea to a reviewed design</title>
+  <desc id="description">Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. Findings can send a design back for revision. You review the results before printing.</desc>
+  <rect width="1040" height="264" rx="20" fill="#102c36"/>
+  <g fill="none" stroke="#70969b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M197 110h40m-7-7 7 7-7 7M395 110h40m-7-7 7 7-7 7M600 110h40m-7-7 7 7-7 7M810 110h40m-7-7 7 7-7 7"/>
+    <path stroke="#f1bc64" d="M725 177v24q0 12-12 12H625m-210 0h-88q-12 0-12-12v-24m-7 7 7-7 7 7M520 175v16"/>
+  </g>
+  <g stroke="#77e0ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M91 32h38a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7h-17l-15 11V67h-6a7 7 0 0 1-7-7V39a7 7 0 0 1 7-7zM97 46h25M97 55h15"/>
+    <path d="M315 27l24 13v26l-24 13-24-13V40zM291 40l24 13 24-13m-24 13v26M303 34l24 13v12"/>
+    <circle cx="516" cy="48" r="20"/>
+    <path d="M530 63l15 15M506 48l7 7 13-15"/>
+    <path d="M700 43l25-13 25 13-25 13zM700 54l25 13 25-13M700 65l25 13 25-13"/>
+    <circle cx="931" cy="53" r="25" fill="#77e0ce"/>
+    <path stroke="#102c36" stroke-width="4" d="M919 53l8 8 16-17"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <g fill="#f3f8f6" font-size="21" font-weight="bold">
+      <text x="110" y="116">Codex or Claude</text>
+      <text x="315" y="116">SolidCraft</text>
+      <text x="520" y="116">Python checks</text>
+      <text x="725" y="116">Bambu Studio</text>
+      <text x="931" y="116">Your review</text>
+    </g>
+    <g fill="#bedaDC" font-size="18">
+      <text x="110" y="148">Your idea</text>
+      <text x="315" y="148">Editable CAD</text>
+      <text x="520" y="148">Geometry &amp; fit</text>
+      <text x="725" y="148">Layers &amp; settings</text>
+      <text x="931" y="148">Files &amp; evidence</text>
+    </g>
+    <text x="520" y="220" font-size="18" font-weight="bold" fill="#f1bc64">Revise and recheck</text>
+  </g>
+</svg>
