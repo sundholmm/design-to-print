@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from dtp.local import doctor, history, setup
+from dtp.local import camera_ffmpeg, doctor, history, setup
 
 
 class LocalTests(unittest.TestCase):
@@ -24,6 +24,16 @@ class LocalTests(unittest.TestCase):
         self.assertIn('nozzle_mm', result['missing_fields'])
         self.profile.write_text('[')
         self.assertIn('profile_error', doctor(self.root))
+
+    def test_camera_ffmpeg(self):
+        self.assertEqual(camera_ffmpeg(b'ffmpeg version 9.1 Copyright'), ('9.1', 'ok'))
+        self.assertEqual(camera_ffmpeg(b'ffmpeg version n8.0-3-gabc')[1], 'ok')
+        version, state = camera_ffmpeg(b'ffmpeg version 6.1.1 Copyright')
+        self.assertEqual(version, '6.1')
+        self.assertTrue(state.startswith('too old'))
+        self.assertTrue(camera_ffmpeg(None)[1].startswith('missing'))
+        self.assertTrue(camera_ffmpeg(b'ffmpeg version N-1-gabc')[1].startswith('unrecognised'))
+        self.assertIn('camera_ffmpeg', doctor(self.root))
 
     def test_log(self):
         job = self.root / 'jobs/sample'

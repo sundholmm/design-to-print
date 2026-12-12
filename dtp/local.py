@@ -42,6 +42,19 @@ def missing(profile):
         positive(v) if k == 'nozzle_mm' else isinstance(v, str) and v.strip())]
 
 
+def camera_ffmpeg(banner):
+    """Bambu MCP passes -tls_verify to the RTSP reader, which FFmpeg accepts from 8.0."""
+    found = re.match(rb'ffmpeg version n?([0-9]+)[.]([0-9]+)', banner or b'')
+    if banner is None:
+        return None, 'missing — X1, P2S, H2 and X2D cameras need FFmpeg 8.0 or newer'
+    if not found:
+        return None, 'unrecognised version — X1, P2S, H2 and X2D cameras need FFmpeg 8.0 or newer'
+    version = '%d.%d' % (int(found[1]), int(found[2]))
+    if int(found[1]) < 8:
+        return version, 'too old — X1, P2S, H2 and X2D cameras need FFmpeg 8.0 or newer'
+    return version, 'ok'
+
+
 def doctor(root):
     result = {'python': sys.version.split()[0], 'sqlite': sqlite3.sqlite_version,
               'mcp': 'requires live Codex checks'}
@@ -56,6 +69,13 @@ def doctor(root):
                 result['node_version'] = version.decode('ascii')
         except (OSError, subprocess.SubprocessError):
             pass
+    banner = None
+    try:
+        banner = subprocess.run(['ffmpeg', '-version'], capture_output=True,
+                                timeout=3, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        pass
+    result['ffmpeg_version'], result['camera_ffmpeg'] = camera_ffmpeg(banner)
     for app, binary in [('SolidCraft', 'solidcraft-cli'), ('BambuStudio', 'BambuStudio')]:
         contents = Path('/Applications') / (app + '.app') / 'Contents'
         result[app] = os.access(contents / 'MacOS' / binary, os.X_OK)
