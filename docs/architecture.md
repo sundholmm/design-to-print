@@ -17,3 +17,9 @@ A changed datum, model or export requires new downstream measurement, slice and 
 ## Failure handling
 
 Keep pending or failed results with reasons. A missing preset stops slicing. A missing image stops visual approval. Never infer extrusion from progress counters. An authorized monitoring session records visual uncertainty when the bed is obscured. It cannot pause, cancel or start another job implicitly.
+
+## Client adapters
+
+Codex and Claude Code can run the Python utilities in the checkout. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers fixed demos, the shared guide, a redacted doctor and a job-specific section comparison. These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
+
+The optional Bambu launcher reads private LAN settings only when starting the vendor server, checks file permissions and compares the saved model to the active profile. It passes settings through the child process environment. Never share local/, jobs/ or generated client configuration. The setup wizard writes only missing entries and leaves existing server definitions unchanged.

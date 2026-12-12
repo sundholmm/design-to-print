@@ -207,7 +207,8 @@ def diagnostics(root):
             states[client] = [s for s in SERVERS if s in servers]
         except (OSError, ValueError):
             states[client] = 'unreadable'
-    return dict(node_recommendation='Node 24 for Bambu MCP',
+    return dict(preview_environment=(root / 'local/preview/bin/python').is_file(),
+                node_recommendation='Node 24 for Bambu MCP',
                 solidcraft_live_hint='Open SolidCraft, enable Let agents connect and run doctor --solidcraft-port PORT',
                 codex=bool(shutil.which('codex') or Path('/Applications/Codex.app').exists()),
                 claude_code=bool(shutil.which('claude')),

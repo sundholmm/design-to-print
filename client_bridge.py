@@ -1,5 +1,8 @@
 """Client entry point. The offline MCP never starts a printer server."""
 import json
+import re
+import subprocess
+import base64
 import os
 from pathlib import Path
 import sys
@@ -16,6 +19,12 @@ TOOLS = [
          'Return the report and reference image. No printing or printer connection.',
          inputSchema={'type': 'object', 'properties': {'name': {'type': 'string', 'enum': list(demo.NAMES)}},
                       'additionalProperties': False}),
+    dict(name='dtp_compare', description='Show a geometric line-width and outline comparison for a local job. '
+         'Requires ./install.sh --previews. Supply offset and width pairs in mm.',
+         inputSchema={'type':'object', 'required':['job','file','z','variants'], 'additionalProperties':False,
+                      'properties':{'job':{'type':'string'}, 'file':{'type':'string'},
+                                    'z':{'type':'number'}, 'variants':{'type':'array','minItems':1,'maxItems':8,
+                                    'items':{'type':'array','minItems':2,'maxItems':2,'items':{'type':'number'}}}}}),
     dict(name='dtp_guide', description='Read the shared design-to-print workflow and review rules.',
          inputSchema={'type': 'object', 'properties': {}, 'additionalProperties': False}),
 ]
@@ -25,7 +34,33 @@ def text(value):
     return {'type': 'text', 'text': value}
 
 
+def comparison(job, file, z, variants):
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', job) or not re.fullmatch(r'[\w.-]+\.stl', file):
+        raise ValueError
+    path = ROOT / 'jobs' / job / file
+    if any(p.is_symlink() for p in (path, path.parent, path.parent.parent)) or not path.is_file():
+        raise ValueError
+    python = ROOT / 'local/preview/bin/python'
+    if not python.is_file():
+        return [text('Run ./install.sh --previews in the project terminal first.')]
+    if not isinstance(variants, list) or not 1 <= len(variants) <= 8:
+        raise ValueError
+    command = [python, '-m', 'dtp.preview', path, '--z', str(float(z))]
+    for offset, width in variants:
+        command.extend(['--variant', str(float(offset)), str(float(width))])
+    try:
+        proc = subprocess.run(command, cwd=ROOT, timeout=60, capture_output=True, text=True, check=True)
+    except subprocess.SubprocessError:
+        raise ValueError from None
+    out = Path(proc.stdout.strip())
+    return [text((out/'comparison.json').read_text()),
+            {'type':'image', 'mimeType':'image/png',
+             'data':base64.b64encode((out/'comparison.png').read_bytes()).decode()}]
+
+
 def call(name, args):
+    if name == 'dtp_compare':
+        return comparison(**args)
     if not isinstance(args, dict) or set(args) - ({'name'} if name == 'dtp_demo' else set()):
         raise ValueError
     if name == 'dtp_doctor':
@@ -33,7 +68,6 @@ def call(name, args):
     if name == 'dtp_guide':
         return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md')]
     if name == 'dtp_demo':
-        import base64
         result = demo.run(ROOT, args.get('name', 'organizer'))
         job = ROOT / 'jobs' / result['job']
         return [text(json.dumps(result)), text((job / 'report.md').read_text()),

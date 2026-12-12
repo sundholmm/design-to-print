@@ -19,3 +19,7 @@ jobs:
       - run: python -m dtp demo organizer
       - run: python -m unittest -v
       - run: git check-ignore .mcp.json && git check-ignore local/connection.json && git check-ignore local/profile.json && git check-ignore jobs/example/brief.md
+      - if: matrix.python == '3.13'
+        run: |
+          ./install.sh --previews
+          local/preview/bin/python -m unittest -v test_preview

@@ -25,6 +25,6 @@ class DemoTests(unittest.TestCase):
                         self.assertIn('missing or changed slice', workflow.check(job))
                         self.assertEqual(len(json.loads((job / 'mesh.json').read_text())),
                                          2 if name == 'coupon' else 1)
-                self.assertEqual(len(list((root / 'jobs').iterdir())), 4)
+                self.assertEqual(len(list((root / 'jobs').iterdir())), len(demo.NAMES) + 1)
                 with self.assertRaises(ValueError):
                     demo.run(root, '../elsewhere')

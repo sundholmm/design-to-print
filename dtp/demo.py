@@ -8,7 +8,7 @@ from .mesh import inspect
 
 SOLIDCRAFT = "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
 
-NAMES = ('organizer', 'coupon', 'bracket')
+NAMES = ('organizer', 'coupon', 'bracket', 'detail')
 
 
 def rebuild(cli, folder, stem, expected):
@@ -53,8 +53,8 @@ def run(root, name, cli=None):
     review['revision'] = job.name
     review['limitations'] = ['Demo only. Slicing, physical fit and human review remain pending.']
     plan = review['fit_plan']
-    plan['kind'] = {'organizer': 'standalone', 'coupon': 'coupon', 'bracket': 'assembly'}[name]
-    if name != 'organizer':
+    plan['kind'] = {'organizer': 'standalone', 'coupon': 'coupon', 'bracket': 'assembly', 'detail': 'standalone'}[name]
+    if name in ('coupon','bracket'):
         plan['interfaces'].append(dict(name='pin' if name == 'coupon' else 'mount',
                                        scale=1, spec='brief.md', dimensions='pending'))
     (job / 'review.json').write_text(json.dumps(review, indent=2) + '\n')

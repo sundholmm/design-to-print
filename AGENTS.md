@@ -13,3 +13,5 @@ Use this workflow for physical design jobs in this checkout. Keep private data i
 For new reviews use the schema 2 fit plan in README.md and the interface procedure in docs/engineering-v1.md. Check the working document path before each edit batch. Hold full parts with unresolved mating dimensions for a 1:1 parametric coupon. Record physical observations separately from estimates and prior chat summaries. Compare the actual sliced first-layer footprint and orientation to the expected bed face.
 
 For a getting-started demo follow .agents/skills/getting-started/SKILL.md. Use the user's client for live checks. Never read or echo local/connection.json or request credentials in chat. Leave LAN Only, Developer Mode and SolidCraft's Let agents connect permission to the user.
+
+When comparing lettering, thin details or outline changes, use the actual job mesh and docs/previews.md. Show the common-scale PNG and describe topology changes before proposing edits. Label the image as a geometric estimate. Keep actual sliced toolpaths and physical evidence separate.
