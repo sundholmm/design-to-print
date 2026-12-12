@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -52,6 +53,56 @@ class StudioRegression(unittest.TestCase):
         self.assertEqual(plan['selected']['parameters']['wall'],2.499)
 
 
+def project(name, faces):
+    """A reduced single-part project in the layout Bambu Studio writes."""
+    return {
+        studio.SETTINGS: b'{}',
+        'Metadata/plate_1.png': b'',
+        '3D/3dmodel.model': b"""<model xmlns="urn:core" xmlns:p="urn:production">
+ <resources>
+  <object id="2" p:UUID="00000001-61cb" type="model">
+   <components>
+    <component p:path="/3D/Objects/object_1.model" objectid="1" p:UUID="00010000-b206" transform="1 0 0 0 1 0 0 0 1 10 6 6"/>
+   </components>
+  </object>
+ </resources>
+ <build p:UUID="2c7c17d8">
+  <item objectid="2" p:UUID="00000002-b1ec" transform="1 0 0 0 1 0 0 0 1 118 122 0" printable="1"/>
+ </build>
+</model>""",
+        '3D/Objects/object_1.model': f"""<model xmlns="urn:core" xmlns:p="urn:production">
+ <resources>
+  <object id="1" p:UUID="00010000-81cb" type="model"><mesh face_count="{faces}"/></object>
+ </resources>
+</model>""".encode(),
+        '3D/_rels/3dmodel.model.rels': b"""<Relationships>
+ <Relationship Target="/3D/Objects/object_1.model" Id="rel-1" Type="model"/>
+</Relationships>""",
+        'Metadata/cut_information.xml': b"""<objects>
+ <object id="1">
+  <cut_id id="0" check_sum="1" connectors_cnt="0"/>
+ </object>
+</objects>""",
+        'Metadata/model_settings.config': f"""<config>
+  <object id="2">
+    <metadata key="name" value="{name}"/>
+    <part id="1" subtype="normal_part" uuid="64f6f390">
+      <metadata key="name" value="{name}"/>
+      <metadata key="source_file" value="{name}"/>
+    </part>
+  </object>
+  <plate>
+    <metadata key="plater_id" value="1"/>
+    <metadata key="thumbnail_file" value="Metadata/plate_1.png"/>
+    <model_instance>
+      <metadata key="object_id" value="2"/>
+      <metadata key="instance_id" value="0"/>
+      <metadata key="identify_id" value="15"/>
+    </model_instance>
+  </plate>
+</config>""".encode()}
+
+
 class GuideTests(unittest.TestCase):
     @unittest.skipUnless(repair,'preview environment')
     def test_tighter_edge_and_interrupted_face(self):
@@ -63,12 +114,48 @@ class GuideTests(unittest.TestCase):
                 slot.guide_clearance(bad)
 
     def test_correction(self):
-        self.assertEqual(slot.offsets(.02),[.08,.18,.28])
+        self.assertEqual(slot.offsets(.02),[.03,.08,.13])
+        self.assertEqual(slot.offsets(.05)[0],0)
         for bad in (.051,-.1,float('nan')):
             with self.assertRaises(ValueError):
                 slot.offsets(bad)
         self.assertEqual(slot.fixture(False,.2)[1]['volumes'],[2880,2592])
         self.assertEqual(slot.fixture(True,0)[1]['size'],[16,12,2])
+
+    def test_shared_plate_layout(self):
+        bed = [0,0,256,256]
+        self.assertEqual(slot.layout([0,.05],bed),[(1,(103,122)),(0,(133,122))])
+        self.assertEqual([i for i,_ in slot.layout([.1,.15,.05],bed)],[1,0,2])
+        for bad,area in [([.1],bed),([.1,.1],bed),([0,.05,.1,.15,.2,.25,.3],bed),([0,.05,.1],[0,0,90,256])]:
+            with self.assertRaises(ValueError):
+                slot.layout(bad,area)
+
+    def test_combined_project(self):
+        from xml.etree import ElementTree as ET
+        a,b = project('a.stl',238),project('b.stl',240)
+        files = studio.combine([a,b],['wide.stl','tight.stl'],[(103,122),(133,122)])
+        model = ET.fromstring(files['3D/3dmodel.model'])
+        items = model.findall('.//{*}item')
+        self.assertEqual([i.get('transform').split()[9:] for i in items],[['103','122','0'],['133','122','0']])
+        wrappers = {o.get('id'):o for o in model.findall('.//{*}object')}
+        self.assertEqual([i.get('objectid') for i in items],list(wrappers))
+        paths = [[v for k,v in o.find('.//{*}component').attrib.items() if k.endswith('path')][0]
+                 for o in wrappers.values()]
+        self.assertEqual(paths,['/3D/Objects/object_1.model','/3D/Objects/object_2.model'])
+        self.assertIn(b'face_count="240"',files['3D/Objects/object_2.model'])
+        config = ET.fromstring(files['Metadata/model_settings.config'])
+        self.assertEqual([o.find("metadata[@key='name']").get('value') for o in config.findall('object')],
+                         ['wide.stl','tight.stl'])
+        self.assertEqual([m.find("metadata[@key='object_id']").get('value')
+                          for m in config.findall('.//model_instance')],list(wrappers))
+        ids = re.findall('UUID="([^"]*)"',files['3D/3dmodel.model'].decode())
+        self.assertEqual((len(ids),len(set(ids))),(7,7))
+        self.assertNotIn('Metadata/plate_1.png',files)
+        self.assertNotIn(b'thumbnail_file',files['Metadata/model_settings.config'])
+        for bad in [[a],[a,b|{studio.SETTINGS:b'{"x":1}'}],
+                    [a,b|{'3D/3dmodel.model':b['3D/3dmodel.model'].replace(b'1 0 0 0 1 0 0 0 1 118',b'0 1 0 1 0 0 0 0 1 118')}]]:
+            with self.assertRaises(ValueError):
+                studio.combine(bad,['x','y'][:len(bad)],[(0,0),(30,0)][:len(bad)])
 
     @unittest.skipUnless(repair and Path(demo.SOLIDCRAFT).is_file(),'SolidCraft and previews')
     def test_native_sweep(self):

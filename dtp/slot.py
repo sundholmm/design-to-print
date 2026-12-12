@@ -145,12 +145,21 @@ def measure_paths(job, blade, gap, settings):
         raise ValueError('Expected one coupon per plate')
     if len(stack)!=(10 if blade else 60) or any(abs(row.z-i*.2)>.001 for i,row in enumerate(stack,1)):
         raise ValueError('Expected complete 0.20 mm coupon layers')
+    clearances = coupon_layers(stack,target['size'],blade)
+    return dict(job=job.name,sha256=digest,project_sha256=project_hash,
+                layers=len(stack),per_side_mm=clearances,origin=origin)
+
+
+def coupon_layers(stack, size, blade):
+    """Envelope, bed face, perimeter and guide gaps of one coupon in its own frame."""
+    from . import layers
+    import shapely as geo
     clearances = []
+    bed = geo.box(0,0,*size[:2])
     for i,row in enumerate(stack,1):
         if any(layers.group(role)=='support' for *_,role in row.segments):
             raise ValueError('Unexpected support')
         material = layers.paths(row,layers.MODEL)
-        bed = geo.box(0,0,*target['size'][:2])
         if not bed.buffer(.05).covers(material):
             raise ValueError('Paths leave the coupon envelope')
         if i==1:
@@ -161,8 +170,7 @@ def measure_paths(job, blade, gap, settings):
                 raise ValueError('Missing perimeter on blade or guide base')
             continue
         clearances.append(guide_clearance(material))
-    return dict(job=job.name,sha256=digest,project_sha256=project_hash,
-                layers=len(stack),per_side_mm=clearances,origin=origin)
+    return clearances
 
 
 def guide_clearance(material):
@@ -177,11 +185,150 @@ def guide_clearance(material):
     return round(min(9-x,y-11),5)
 
 
+# A first physical trial held only at the tightest of 0.10, 0.20 and 0.30 mm.
+# Start closer to contact and step by one typical FDM repeatability interval.
+TARGETS = (.05,.1,.15)
+PITCH = 30
+
+
 def offsets(measured):
-    # Fixed demo brief. Target 0.20 mm per side with two neighbouring trials.
     if not math.isfinite(measured) or abs(measured)>.05:
         raise ValueError('Investigate unexpected baseline bias before correction')
-    return [round(x-measured,3) for x in (.1,.2,.3)]
+    return [round(x-measured,3) for x in TARGETS]
+
+
+def layout(gaps, area):
+    """One row centred on the bed, widest slot on the left. Returns (index, XY origin)."""
+    if not 2<=len(gaps)<=6 or len(set(gaps))!=len(gaps):
+        raise ValueError('Use two to six guides with distinct clearances')
+    x0,y0,x1,y1 = area
+    start = (x0+x1)/2-(PITCH*(len(gaps)-1)+20)/2
+    y = (y0+y1)/2-6
+    if start<x0+10 or y<y0+10 or y+12>y1-10:
+        raise ValueError('Guides leave the bed')
+    order = sorted(range(len(gaps)),key=lambda i:-gaps[i])
+    return [(i,(round(start+PITCH*n,3),round(y,3))) for n,i in enumerate(order)]
+
+
+def measure_plate(job, parts, settings):
+    """Check every guide of a shared slice against its own reviewed single slice."""
+    from . import studio, layers, toolpaths
+    import shapely as geo
+    editable,original,project_hash = studio.archive(job/(job.name+'.3mf'),False)
+    sliced,actual,digest = studio.archive(job/(job.name+'.gcode.3mf'),True)
+    if original!=settings or actual!=settings:
+        raise ValueError('Plate settings changed')
+    result = json.loads((job/'result.json').read_text())
+    plate, = result['sliced_plates']
+    placed = {o['name']:[o['bbox'][k] for k in ('x','y','z','width','depth','height')]
+              for o in plate['objects']}
+    expected = {name+'.stl':[*spot,0,20,12,12] for name,_,spot in parts}
+    if (result['return_code']!=0 or int(plate['id'])!=1 or placed.keys()!=expected.keys()
+            or any(math.dist(placed[k],expected[k])>.001 for k in expected)):
+        raise ValueError('Studio placed different objects')
+    gcode = sliced[studio.PLATE].decode()
+    lines = set(gcode.splitlines())
+    for key in ('layer_height','initial_layer_print_height','outer_wall_line_width','wall_generator'):
+        if f'; {key} = {settings[key]}' not in lines:
+            raise ValueError('G-code setting mismatch for '+key)
+    stack,terminal = toolpaths.parse(gcode,(0,0),review=True)
+    if len(stack)!=60 or any(abs(row.z-i*.2)>.001 for i,row in enumerate(stack,1)):
+        raise ValueError('Expected complete 0.20 mm coupon layers')
+    rows,used = [],0
+    for name,gap,(x,y) in parts:
+        window = geo.box(x-2,y-2,x+22,y+14)
+        own,ids = [],set()
+        for row in stack:
+            layer = toolpaths.Layer(row.z)
+            for (a,b,width,role),note in zip(row.segments,row.annotations):
+                if layers.group(role) in layers.MODEL|{'support'} and window.covers(geo.LineString([a,b])):
+                    layer.segments.append(((a[0]-x,a[1]-y),(b[0]-x,b[1]-y),width,role))
+                    ids.add(note['object'])
+            used += len(layer.segments)
+            own.append(layer)
+        if len(ids)!=1:
+            raise ValueError('Guide paths mix objects')
+        clearances = coupon_layers(own,[20,12,12],False)
+        single = job.parent/name
+        code = studio.archive(single/(name+'.gcode.3mf'),True)[0][studio.PLATE].decode()
+        origin = json.loads((single/'trial-paths.json').read_text())['origin']
+        reference,_ = toolpaths.parse(code,origin[:2],review=True)
+        drift = max(layers.paths(a,layers.MODEL).symmetric_difference(layers.paths(b,layers.MODEL)).area
+                    for a,b in zip(own,reference))
+        if drift>.05 or math.dist([min(clearances),max(clearances)],[gap,gap])>.005:
+            raise ValueError('Shared plate paths differ from the single review of '+name)
+        rows.append(dict(part=name,slot_mm=round(2+2*gap,3),per_side_mm=gap,origin=[x,y,0],
+                         gcode_object=ids.pop(),minimum_mm=min(clearances),maximum_mm=max(clearances),
+                         layer_difference_mm2=round(drift,5),
+                         single_sha256=workflow.digest(single/(name+'.gcode.3mf'))))
+    total = sum(1 for row in stack for *_,role in row.segments
+                if layers.group(role) in layers.MODEL|{'support'})
+    if used!=total or len({r['gcode_object'] for r in rows})!=len(rows):
+        raise ValueError('Paths outside the planned guides')
+    seconds = plate['total_predication']
+    return dict(job=job.name,sha256=digest,project_sha256=project_hash,layers=60,
+                terminal=terminal,objects=rows,seconds=round(seconds),
+                grams=round(sum(f['total_used_g'] for f in plate['filaments']),2))
+
+
+def plate(name, guides):
+    """Slice already reviewed guides together. One startup cycle, one fresh plate review."""
+    from . import studio, repair
+    if not all(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',n) for n in (name,*guides)):
+        raise ValueError('Use short private study names')
+    jobs = ROOT/'jobs'
+    rows = []
+    for guide in guides:
+        folder = jobs/guide
+        if jobs.is_symlink() or folder.is_symlink() or any(f.is_symlink() for f in folder.iterdir()):
+            raise ValueError('Use local regular files')
+        need = json.loads((folder/'requirements.json').read_text())
+        if need.get('part')!='guide':
+            raise ValueError('Reuse the printed blade. Plates take guides only')
+        template,settings,_ = studio.archive(folder/(guide+'.3mf'),False)
+        single = measure_paths(folder,False,need['per_side_mm'],settings)
+        write(folder/'trial-paths.json',single)
+        rows.append(dict(job=guide,gap=need['per_side_mm'],template=template,settings=settings,
+                         seconds=json.loads((folder/'result.json').read_text())
+                         ['sliced_plates'][0]['total_predication']))
+    settings = rows[0]['settings']
+    if any(r['settings']!=settings for r in rows):
+        raise ValueError('Guides need identical settings')
+    _,installed = repair.check_profile(settings)
+    corners = [tuple(map(float,p.split('x'))) for p in settings['printable_area']]
+    area = [f(c[i] for c in corners) for f in (min,max) for i in (0,1)]
+    spots = [(rows[i],spot) for i,spot in layout([r['gap'] for r in rows],area)]
+    job = jobs/name
+    workflow.init(job)
+    for row,_ in spots:
+        (job/(row['job']+'.stl')).write_bytes((jobs/row['job']/'model.stl').read_bytes())
+    write(job/'installed.json',installed)
+    files = studio.combine([r['template'] for r,_ in spots],[r['job']+'.stl' for r,_ in spots],
+                           [spot for _,spot in spots])
+    studio.slice_project(job,files,settings)
+    result = measure_plate(job,[(r['job'],r['gap'],spot) for r,spot in spots],settings)
+    result['separate_seconds'] = round(sum(r['seconds'] for r in rows))
+    write(job/'plate.json',result)
+    table = '\n'.join(f"| {n} from the left | {o['part']} | {o['slot_mm']} | {o['origin'][0]:g} |"
+                      for n,o in enumerate(result['objects'],1))
+    (job/'brief.md').write_text(f"""# {name} shared guide plate
+
+Guides for the same printed blade, one startup cycle. Widest slot on the left seen from the front.
+The guides look identical. Mark each on removal before mixing. No physical observation yet.
+A zero-clearance guide needs an explicit choice before printing.
+
+| Position | Guide | Slot mm | Bed X mm |
+|---|---|---:|---:|
+{table}
+""")
+    review = json.loads((job/'review.json').read_text())
+    review.update(revision=name,plate=1,sliced_file=name+'.gcode.3mf',sha256=result['sha256'],
+        fit_plan=dict(kind='coupon',interfaces=[dict(name=o['part'],scale=1,spec='brief.md',
+                      dimensions='pending') for o in result['objects']]),
+        limitations=['Shared plate. Earlier single-guide approvals do not carry over.',
+                     'Review slice.log, Studio Preview, first layer, seams and physical fit.'])
+    write(job/'review.json',review)
+    return result
 
 
 def correct(name,source):
@@ -215,7 +362,7 @@ def correct(name,source):
         outcome = measure_paths(job,False,gap,settings)
         observed = min(outcome['per_side_mm'])
         if (outcome['origin']!=base['origin'] or observed<=minimum
-                or abs(observed-.1*i)>.005):
+                or abs(observed-TARGETS[i-1])>.005):
             raise ValueError('Guide correction did not track the target')
         review = repair.read(job/'review.json')
         review.update(plate=1,sliced_file=job.name+'.gcode.3mf',sha256=outcome['sha256'],
@@ -238,8 +385,14 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('name')
     parser.add_argument('--correct',metavar='SOURCE')
+    parser.add_argument('--plate',metavar='GUIDE',nargs='+',help='slice reviewed guide jobs together')
     args = parser.parse_args()
-    if args.correct:
+    if args.plate:
+        done = plate(args.name,args.plate)
+        print(f"{done['seconds']} s shared, {done['separate_seconds']} s separately")
+        for row in done['objects']:
+            print(row['part'],row['slot_mm'],'mm at X',row['origin'][0])
+    elif args.correct:
         print(correct(args.name,args.correct)['target_trial'])
     else:
         print(build(args.name+'-blade',True))

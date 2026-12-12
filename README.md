@@ -39,7 +39,7 @@ The assistant plans compatible parts together to save calibration time and bed c
 
 **When a divider disappears in the slice**, the [tray correction loop](docs/repair.md) can widen it within an allowed range, rebuild the model and slice again with the same settings. It checks every pocket layer and preserves the outside dimensions, middle opening and minimum side clearances. If there is no room, it stops and explains why. You still review the result before printing.
 
-**For removable dividers**, a [full-scale coupon study](docs/slot.md) checks a blade and guide, then rebuilds and slices three clearances. The command keeps physical retention pending. Both correction loops check the bed dimensions and machine start and end code against installed presets.
+**For removable dividers**, a [full-scale coupon study](docs/slot.md) checks a blade and guide, then rebuilds and slices three clearances from 0.05 to 0.15 mm per side. A second command slices the chosen guides together on one checked plate, so a fit trial needs one print. The commands keep physical retention pending. Both correction loops check the bed dimensions and machine start and end code against installed presets.
 
 [Explore the architecture](docs/architecture.md) · [See the checks in action](docs/screen.md) · [What works today](docs/capabilities.md)
 

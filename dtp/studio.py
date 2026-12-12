@@ -6,6 +6,7 @@ from bisect import bisect_left
 from pathlib import Path
 import re
 import subprocess
+import uuid
 from xml.etree import ElementTree as ET
 import zipfile
 
@@ -122,6 +123,68 @@ def slice_project(job, template, settings):
         subprocess.run([STUDIO,'--orient','0','--arrange','0','--slice','1','--export-3mf',
                         job.name+'.gcode.3mf','--outputdir',str(job),project.name],
                        cwd=job,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=300)
+
+
+def combine(templates, names, positions):
+    """Place translated single-part Studio projects side by side in one editable project."""
+    if len(templates)<2 or len({t[SETTINGS] for t in templates})!=1:
+        raise ValueError('Combine two or more projects with identical settings')
+    def one(pattern, text):
+        found = re.findall(pattern,text,re.S)
+        if len(found)!=1:
+            raise ValueError('Expected a plain single-part Studio project')
+        return found[0]
+    config = 'Metadata/model_settings.config'
+    parts = dict(resources=[],build=[],rels=[],objects=[],instances=[],cuts=[])
+    meshes = {}
+    for k,(files,name,(x,y)) in enumerate(zip(templates,names,positions)):
+        fresh = lambda text: re.sub('UUID="[^"]*"',lambda m: f'UUID="{uuid.uuid5(uuid.NAMESPACE_OID,f"{k} {m.start()} {text[:9]}")}"',text)
+        model,settings = files['3D/3dmodel.model'].decode(),files[config].decode()
+        path = one('p:path="(/[^"]+)"',model)
+        mesh = files[path.lstrip('/')].decode()
+        if any(x in mesh for x in ('paint_','mmu_segmentation')):
+            raise ValueError('Painted or annotated faces require manual revision')
+        target = f'/3D/Objects/object_{k+1}.model'
+        mesh = fresh(mesh.replace(one('<object id="[0-9]+"',mesh),f'<object id="{2*k+1}"'))
+        meshes[target.lstrip('/')] = mesh.encode()
+        block = one('  <object id="[0-9]+" [^>]*type="model">.*?  </object>\n',model)
+        block = re.sub('<object id="[0-9]+"',f'<object id="{2*k+2}"',block)
+        block = re.sub('objectid="[0-9]+"',f'objectid="{2*k+1}"',block).replace(path,target)
+        parts['resources'].append(fresh(block))
+        item = one('  <item [^>]*/>\n',model)
+        if not re.search('transform="1 0 0 0 1 0 0 0 1 [^" ]+ [^" ]+ 0"',item):
+            raise ValueError('Rotation or scaling requires a matching reoriented STL')
+        item = re.sub('transform="[^"]*"',f'transform="1 0 0 0 1 0 0 0 1 {x:g} {y:g} 0"',item)
+        parts['build'].append(fresh(re.sub('objectid="[0-9]+"',f'objectid="{2*k+2}"',item)))
+        parts['rels'].append(f' <Relationship Target="{target}" Id="rel-{k+1}" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n')
+        entry = one('  <object id="[0-9]+">.*?  </object>\n',settings)
+        old = one('<metadata key="source_file" value="([^"]*)"/>',entry)
+        entry = re.sub('<object id="[0-9]+">',f'<object id="{2*k+2}">',entry).replace(f'value="{old}"',f'value="{name}"')
+        parts['objects'].append(re.sub(' uuid="[^"]*"',f' uuid="{uuid.uuid5(uuid.NAMESPACE_OID,name)}"',entry))
+        instance = one('    <model_instance>.*?    </model_instance>\n',settings)
+        instance = re.sub('(key="object_id" value=")[0-9]+',rf'\g<1>{2*k+2}',instance)
+        parts['instances'].append(re.sub('(key="identify_id" value=")[0-9]+',rf'\g<1>{15+k}',instance))
+        parts['cuts'].append(f' <object id="{k+1}">\n  <cut_id id="0" check_sum="1" connectors_cnt="0"/>\n </object>\n')
+    first = templates[0]
+    model,settings = first['3D/3dmodel.model'].decode(),first[config].decode()
+    def swap(pattern, rows, text):
+        return text.replace(one(pattern,text),''.join(rows))
+    model = swap('  <object id="[0-9]+" [^>]*type="model">.*?  </object>\n',parts['resources'],model)
+    model = swap('  <item [^>]*/>\n',parts['build'],model)
+    settings = swap('  <object id="[0-9]+">.*?  </object>\n',parts['objects'],settings)
+    settings = swap('    <model_instance>.*?    </model_instance>\n',parts['instances'],settings)
+    # Studio regenerates plate pictures. Stale single-part thumbnails would mislead.
+    settings = re.sub('    <metadata key="(thumbnail|thumbnail_no_light|top|pick)_file" value="[^"]*"/>\n','',settings)
+    rels = first['3D/_rels/3dmodel.model.rels'].decode()
+    rels = swap(' <Relationship [^>]*/>\n',parts['rels'],rels)
+    cuts = first['Metadata/cut_information.xml'].decode()
+    cuts = swap(' <object id="[0-9]+">.*? </object>\n',parts['cuts'],cuts)
+    result = {k:v for k,v in first.items() if not k.endswith('.png') and not k.startswith('3D/Objects/')}
+    result |= meshes | {'3D/3dmodel.model':model.encode(),config:settings.encode(),
+                        '3D/_rels/3dmodel.model.rels':rels.encode(),'Metadata/cut_information.xml':cuts.encode()}
+    for name in ('3D/3dmodel.model',config,'3D/_rels/3dmodel.model.rels','Metadata/cut_information.xml'):
+        ET.fromstring(result[name])
+    return result
 
 
 def check_receipt(receipt, digest, profile, plate=1):

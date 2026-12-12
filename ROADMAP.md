@@ -10,7 +10,7 @@ The priorities below set the work order. The phases describe dependencies and de
 | Priority | Capability | Working now | Next acceptance test |
 |---|---|---|---|
 | P0 | #9 Requirements intake | [Private briefs](docs/studies.md), named dimensions, provenance, reference copies, conflicts and follow-up answers | Check varied phrasing, annotated photo facts and incomplete assemblies against real briefs |
-| P0 | #11 Design strategy | Compare tray thicknesses and round or square cup designs by capacity or material. Exclude incompatible options | Measure retention and wear using the [removable guide coupons](docs/slot.md) |
+| P0 | #11 Design strategy | Compare tray thicknesses and round or square cup designs by capacity or material. Exclude incompatible options | One guide trial held by feel through ten insertions. Measure dimensions, pull force and wear on the [removable guide coupons](docs/slot.md), then apply the fit to a full organizer |
 | P0 | #12 Redesign loop | Rebuild and resume a failed tray opening. [Correct missing divider paths](docs/repair.md) with a fresh CAD revision and slice | Repeat the real Studio recovery across processes and reconcile first-layer compensation and Studio diagnostics |
 | P0 | #17 Parametric patterns | Verified tray and desk cup templates with reversible CAD trials | Extend family coverage and test more extremes, then validate representative prints |
 | P1 | #1–5 Manufacturing verification | [Plate and layer review](docs/layers.md), Studio system preset matching, exact triangle contacts, sampled thickness, overhangs and path spans | Compare with real Studio previews, rotated placements and support inside a pocket. Resolve custom presets and live observations |
@@ -18,7 +18,7 @@ The priorities below set the work order. The phases describe dependencies and de
 | P2 | #8, #20 Learning | Private observations and job records | Learn from new trials after checking comparable conditions |
 | Backlog | #21 Historical imports | Optional future work | Revisit when users need outside print history |
 
-**Next engineering priority.** Resolve the remaining footprint and slicer diagnostics, then validate the guide trials physically. Real Studio slices reproduced missing and recovered tray dividers and a second [clearance correction loop](docs/slot.md). An inverted cup exercised support detection inside a pocket. The offline suite uses synthetic paths and native CAD where available. Continue to hold physical interfaces for fit trials.
+**Next engineering priority.** Resolve the remaining footprint and slicer diagnostics. A first guide trial found a working clearance by feel on a shared plate. Measure it next. Real Studio slices reproduced missing and recovered tray dividers and a second [clearance correction loop](docs/slot.md). An inverted cup exercised support detection inside a pocket. The offline suite uses synthetic paths and native CAD where available. Continue to hold physical interfaces for fit trials.
 
 ## From an idea to an editable, verified design
 

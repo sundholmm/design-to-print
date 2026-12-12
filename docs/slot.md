@@ -26,14 +26,26 @@ A baseline deviation over 0.05 mm stops correction. Otherwise the loop subtracts
 
 | Job suffix | Target per side | Nominal slot at zero bias |
 |---|---:|---:|
-| r1 | 0.10 mm | 2.20 mm |
-| r2 | 0.20 mm | 2.40 mm |
-| r3 | 0.30 mm | 2.60 mm |
+| r1 | 0.05 mm | 2.10 mm |
+| r2 | 0.10 mm | 2.20 mm |
+| r3 | 0.15 mm | 2.30 mm |
+
+Earlier versions tried 0.10, 0.20 and 0.30 mm. In the first physical trial only the tightest of those came close to holding, so the range now starts nearer contact and moves in 0.05 mm steps.
 
 ## Plan the physical plate
 
-The separate slices above are digital measurements. Reuse any existing blade. Group the remaining compatible coupons onto a fresh plate, track each slot size by position and label the samples before mixing them. Check the combined paths and actual settings for each part. Keep the zero-clearance reference digital unless explicitly chosen for a trial.
+The separate slices above are digital measurements. Reuse any existing blade. Print the guides you want to compare together, so the printer runs its startup and calibration once.
+
+```sh
+local/preview315/bin/python -m dtp.slot trial-plate --plate trial-r1 trial-r2 trial-r3
+```
+
+The command takes two to six reviewed guide jobs with identical settings and distinct clearances. It checks each single slice again, places the guides in one row centred on the bed with the widest slot on the left, saves an editable project and slices it. On the combined slice every guide must sit at its planned position, belong to one object, keep its clearance on all fifty engagement layers and match the paths of its own single slice. Extrusion outside the planned guides stops the command. The report in jobs/trial-plate/plate.json lists positions, clearances and the time for the shared plate against separate prints.
+
+The plate is a new job with its own digest and review. Earlier approvals of single guides do not carry over. The guides look identical, so mark each one as it comes off the bed. Keep the zero-clearance reference digital unless explicitly chosen for a trial.
 
 ## Physical decision
+
+One recorded trial, by feel only: a 2 mm PLA blade printed flat, guides printed upright with a 0.4 mm nozzle and 0.20 mm layers. The blade fell out at 0.20 mm per side, was loose at 0.10 mm, held through ten insertions at 0.05 mm and would not enter at zero. Two tighter guides on a shared plate took about 18 minutes against about 32 minutes separately. Treat this as one sample for one printer and material, not a general fit rule.
 
 Keep each guide in a labelled container. Record measured blade thickness and slot width, then seat the blade on its 12 mm edge through 10 mm of travel. Compare free play, binding, wear, surface marks and pull force over ten cycles. Check the touch edges and front seam under the same lighting. Record failures as well as successes. Do not select an assembly fit until the required retention, alignment and thickness allowances have been measured. A different material, orientation, load or interface needs its own review.
