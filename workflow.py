@@ -4,7 +4,8 @@ import hashlib
 import json
 from pathlib import Path
 import re
-import shutil
+from dtp.local import setup
+from dtp.slice import plate_payload
 
 ROOT = Path(__file__).resolve().parent
 CHECKS = 'dimensions reference fit mesh manufacturing settings slicer toolpaths'.split()
@@ -16,32 +17,43 @@ def digest(path):
 
 
 def init(job):
-    profile = ROOT / 'local/profile.json'
-    profile.parent.mkdir(exist_ok=True)
-    if not profile.exists():
-        shutil.copyfile(ROOT / 'profile.example.json', profile)
+    setup(ROOT)
     job.mkdir(parents=True, exist_ok=False)
-    (job / 'brief.md').write_text('# Design brief\n\n| Feature | mm | Tolerance | Source | Confidence |\n|---|---|---|---|---|\n')
+    (job / 'brief.md').write_text('# Design brief\n\nPurpose, loads, environment, material and references\n\nClassify each source as measured, derived or estimated.\n\n| Feature | mm | Tolerance | Source | Confidence |\n|---|---|---|---|---|\n')
     review = dict(revision='', plate='', sliced_file='', sha256='', limitations=[],
                   checks={k: dict(status='pending', evidence='') for k in CHECKS})
     (job / 'review.json').write_text(json.dumps(review, indent=2) + '\n')
 
 
 def check(job):
-    data = json.loads((job / 'review.json').read_text())
+    if job.is_symlink() or job.parent.is_symlink():
+        return ['invalid job directory']
+    try:
+        data = json.loads((job / 'review.json').read_text())
+    except (ValueError, OSError):
+        return ['missing or invalid review.json']
+    if not isinstance(data, dict) or not isinstance(data.get('checks'), dict):
+        return ['invalid review structure']
 
     def artifact(name):
-        path = (job / name).resolve()
+        if not isinstance(name, str) or not name.strip() or Path(name).is_absolute() or '..' in Path(name).parts:
+            return None
+        try:
+            path = (job / name).resolve(strict=True)
+        except (ValueError, OSError, RuntimeError):
+            return None
         return path if path.is_relative_to(job.resolve()) and path.is_file() and path.stat().st_size else None
 
     errors = [k for k in ('revision', 'plate') if not str(data.get(k) or '').strip()]
     for key in CHECKS:
         item = data.get('checks', {}).get(key, {})
-        if item.get('status') != 'pass' or not artifact(item.get('evidence', '')):
+        if not isinstance(item, dict) or item.get('status') != 'pass' or not artifact(item.get('evidence', '')):
             errors.append(key)
     path = artifact(data.get('sliced_file', ''))
     if not path or path.suffix.lower() not in ('.3mf', '.gcode') or digest(path) != data.get('sha256'):
         errors.append('missing or changed slice')
+    elif path.suffix.lower() == '.3mf' and not plate_payload(path, data.get('plate')):
+        errors.append('missing or invalid selected plate G-code')
     return errors
 
 

@@ -51,3 +51,9 @@ python3 -m dtp mesh jobs/demo/cube.stl --size 10 10 10 --tolerance 0.01 --volume
 ```
 
 Exit 0 means the listed comparisons succeeded, 1 reports mismatches and 2 indicates input errors. STL has no unit declaration. Confirm mm from the exporter. Exact shared edges must pair with opposite directions. The normal check tests positive alignment with winding. Signed volume assumes closed, nonintersecting faces. This screen expects one connected shell and holds the mesh in memory. It cannot certify a solid, detect all vertex problems or verify hole locations. Keep the broader mesh review pending until the remaining checks are complete.
+
+## Slice review conventions
+
+For Bambu Studio 3MF, use a positive **one-based** plate number in review.json. Plate 2 means Metadata/plate_2.gcode and MCP plate_index 1. The checker requires exactly one such member and an XY move containing an E word. It streams up to 1 GiB of uncompressed G-code with lines up to 64 KiB. This heuristic may reject other dialects or accept non-depositing moves. Legacy raw .gcode gets only the existing file and digest checks. No parser result proves extrusion or visual quality.
+
+In Codex pass the explicit target bambu_model to inspect_print_file (p2s for the example), selected zero-based plate_index and include_preview when supported. Check the returned artifact digest against workflow.py hash. Capture layer-specific Studio Preview images separately and link them in the toolpaths report. Keep checks pending on missing evidence. The checker verifies neither the content of a report nor its freshness after CAD edits.

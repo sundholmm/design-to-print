@@ -1,0 +1,57 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import workflow
+from dtp.slice import plate_payload
+
+
+class SliceTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / 'profile.example.json').write_text('{}')
+        self.job = root / 'jobs/example'
+        with patch.object(workflow, 'ROOT', root):
+            workflow.init(self.job)
+        self.path = self.job / 'sample.3mf'
+        self.review = self.job / 'review.json'
+        self.data = json.loads(self.review.read_text())
+        self.data.update(revision='a', plate='2', sliced_file=self.path.name)
+        for check in self.data['checks'].values():
+            check.update(status='pass', evidence='brief.md')
+
+    def check(self):
+        self.data['sha256'] = workflow.digest(self.path)
+        self.review.write_text(json.dumps(self.data))
+        return workflow.check(self.job)
+
+    def test_selected_plate(self):
+        with zipfile.ZipFile(self.path, 'w') as archive:
+            archive.writestr('Metadata/plate_2.gcode', 'G1 X12.3 Y8 E0.05\n')
+        self.assertEqual(self.check(), [])
+        self.data['plate'] = '1'
+        self.assertIn('missing or invalid selected plate G-code', self.check())
+
+    def test_unsliced(self):
+        self.path.write_bytes(b'broken')
+        self.assertFalse(plate_payload(self.path, 2))
+        with zipfile.ZipFile(self.path, 'w') as archive:
+            archive.writestr('3D/3dmodel.model', '<model/>')
+            archive.writestr('Metadata/plate_2.gcode', '; G1 X2 E1\nG1 X3 ; E2')
+        self.assertTrue(self.check())
+
+    def test_escape_and_malformed(self):
+        self.path.write_bytes(b'broken')
+        (self.job / 'escape').symlink_to(self.job.parents[1] / 'profile.example.json')
+        for evidence in ('escape', '../example/brief.md', str(self.job / 'brief.md'), None):
+            self.data['checks']['fit']['evidence'] = evidence
+            self.assertIn('fit', self.check())
+        self.review.write_text('[]')
+        self.assertTrue(workflow.check(self.job))
+        self.review.write_text('{')
+        self.assertTrue(workflow.check(self.job))
