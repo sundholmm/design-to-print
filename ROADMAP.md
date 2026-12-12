@@ -6,7 +6,7 @@ A person should be able to describe an idea or send photos, answer only question
 
 **First product milestone.** Design a desktop organizer from a short description, with an optional reference photo. Demonstrate that the system can fix a failed design constraint without changing a user dimension. Repeat with an impossible brief and show why the system stops. Then extend the workflow to parts that must fit existing hardware.
 
-The two plans below cover **21 capabilities**. Numbers identify capabilities across both documents. The phases define delivery order. See [current coverage](docs/capabilities.md) for what works today.
+The three plans below cover **29 capabilities**. Numbers identify capabilities across both documents. The phases define delivery order. See [current coverage](docs/capabilities.md) for what works today.
 
 | Phase | Capabilities introduced | Demonstration required to advance |
 |---|---|---|
@@ -17,7 +17,20 @@ The two plans below cover **21 capabilities**. Numbers identify capabilities acr
 | E · Compare performance and cost | 15 load analysis, 16 design and slicing optimization, 19 cost and time | Compare bracket candidates against a specified load case. Reject infeasible options before comparing print time and cost. Identify necessary physical tests. |
 | F · Learn from trials | 8 monitoring and calibration, 20 learning from successes and failures | Replay failed and successful trials, validate a recommendation on a fresh part and measure the change in designer time and reprints. |
 
-**First development increment.** Build the private historical print library alongside requirements intake. Let users bring successful prints and failures from any design workflow into their first recommendation. Phase A retrieves comparable examples and explains their limits. Phase F tests whether suggested changes improve fresh prints.
+**Print quality starts in Phase A.** The first offline [quality planner](docs/quality.md) and comparison tool are available. Apply them to the organizer pilot alongside requirements and history. The user supplies purpose, constraints and preferences. The assistant chooses the manufacturing approach, explains compromises and tests its choices.
+
+| Capability | Start | Demonstration required to advance |
+|---|---|---|
+| 22 · FDM knowledge library | A | Trace each consequential choice to applicable guidance or a labelled preference. Detect conflicting or outdated advice. |
+| 23 · Cosmetic finish | A | Identify show faces and touch edges. Compare seam, texture and support marks in previews and paired physical samples. |
+| 24 · Industrial design | A | Compare silhouette, radius family, reveals and grip against matched views and measured clearances. |
+| 25 · Support-aware geometry | B | Revise a trapped support into a printable feature without losing the specified opening. Verify paths and removal access. |
+| 26 · Model-specific slicing | C | Compare compatible process variants, reject substitutions and document the chosen settings against actual layers. |
+| 27 · Defect diagnosis | C | Distinguish similar symptoms using a print photo and corresponding layer. Test one change and record regressions in F. |
+| 28 · Fine detail and colour | B | Preserve enclosed letters and colour boundaries. Compare predicted geometry, actual paths, waste and physical readability. |
+| 29 · Quality comparison | A | Reject a prettier invalid option, preserve ties and explain the first decisive trade-off. Bind observations to real revisions and slices in C. |
+
+**Next development increment.** Build the private historical print library alongside requirements intake. Let users bring successful prints and failures from any design workflow into their first recommendation. Phase A retrieves comparable examples and explains their limits. Phase F tests whether suggested changes improve fresh prints.
 
 Start the independent mesh, profile and toolpath work alongside phase A. Define interface tolerances in the brief from day one. Until phase D, restrict the automated demonstration to standalone parts. Run the redesign loop again as each new check becomes available.
 

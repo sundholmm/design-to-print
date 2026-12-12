@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
-from . import demo, onboard
+from . import demo, onboard, quality
 
 from .cad import compare
 from .mesh import inspect
@@ -19,6 +19,11 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     for name in ('setup', 'history', 'setup-printer', 'setup-lan', 'wizard'):
         commands.add_parser(name)
+    advice = commands.add_parser('quality', help='Plan finish, function and print checks offline')
+    advice.add_argument('brief')
+    advice.add_argument('--topic', choices=list(quality.EXTRA), action='append')
+    rank = commands.add_parser('rank', help='Compare reviewer observations in a JSON file')
+    rank.add_argument('file', type=Path)
     diagnostics = commands.add_parser('doctor')
     diagnostics.add_argument('--solidcraft-port', type=int, help='Check a live local SolidCraft app')
     config = commands.add_parser('configure')
@@ -68,7 +73,14 @@ def main():
                              args.volume, args.volume_tolerance)
             print(json.dumps(result, indent=2))
             return int(bool(result['errors']))
-        if args.action == 'trial':
+        if args.action == 'quality':
+            result = quality.plan(args.brief, args.topic)
+        elif args.action == 'rank':
+            data = json.loads(args.file.read_text())
+            if not isinstance(data, dict) or set(data) != {'required', 'priorities', 'candidates'}:
+                parser.error('Expected required, priorities and candidates')
+            result = quality.compare(**data)
+        elif args.action == 'trial':
             result = compare(json.loads(args.file.read_text()), args.body, args.axis,
                              args.nominal, args.varied, args.tolerance)
         elif args.action == 'doctor':

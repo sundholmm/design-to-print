@@ -10,9 +10,23 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT
 
-from dtp import demo, local, onboard
+from dtp import demo, local, onboard, quality
 
 TOOLS = [
+    dict(name='dtp_quality', description='Plan print appearance, function and defect trials before CAD. '
+         'Supply the brief and add relevant topics missed by English keyword hints. Advisory only.',
+         inputSchema={'type':'object', 'required':['brief'], 'additionalProperties':False,
+                      'properties':{'brief':{'type':'string'}, 'topics':{'type':'array',
+                                    'items':{'type':'string','enum':list(quality.EXTRA)}}}}),
+    dict(name='dtp_rank', description='Compare reviewer observations per docs/quality.md. '
+         'Each check or metric maps to {value, evidence}. Lower penalties win in priority order.',
+         inputSchema={'type':'object', 'required':['required','priorities','candidates'],
+                      'additionalProperties':False, 'properties':{
+                          'required':{'type':'array','items':{'type':'string'}},
+                          'priorities':{'type':'array','items':{'type':'string'}},
+                          'candidates':{'type':'array','items':{'type':'object',
+                              'required':['name'], 'properties':{'name':{'type':'string'},
+                              'checks':{'type':'object'},'metrics':{'type':'object'}}}}}}),
     dict(name='dtp_doctor', description='Check local design-to-print tools without contacting hardware.',
          inputSchema={'type': 'object', 'properties': {}, 'additionalProperties': False}),
     dict(name='dtp_demo', description='Create a fresh private example job and check supplied STL geometry. '
@@ -111,6 +125,10 @@ def experiment(name, jobs, probe_y, widths=None, heights=None, minimums=None):
 
 
 def call(name, args):
+    if name == 'dtp_quality':
+        return [text(json.dumps(quality.plan(**args)))]
+    if name == 'dtp_rank':
+        return [text(json.dumps(quality.compare(**args)))]
     if name == 'dtp_experiment':
         return experiment(**args)
     if name == 'dtp_compare':
@@ -120,7 +138,7 @@ def call(name, args):
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
-        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/experiments.md')]
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/experiments.md', 'docs/quality.md')]
     if name == 'dtp_demo':
         result = demo.run(ROOT, args.get('name', 'organizer'))
         job = ROOT / 'jobs' / result['job']

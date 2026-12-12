@@ -1,0 +1,30 @@
+{
+  "required": ["opening_clear"],
+  "priorities": ["front_support_contacts", "minutes"],
+  "candidates": [
+    {
+      "name": "upright",
+      "checks": {"opening_clear": {"value": "pass", "evidence": "Synthetic A, opening clear"}},
+      "metrics": {
+        "front_support_contacts": {"value": 0, "evidence": "Synthetic A, front view"},
+        "minutes": {"value": 86, "evidence": "Synthetic A, estimate"}
+      }
+    },
+    {
+      "name": "side",
+      "checks": {"opening_clear": {"value": "pass", "evidence": "Synthetic B, opening clear"}},
+      "metrics": {
+        "front_support_contacts": {"value": 2, "evidence": "Synthetic B, front view"},
+        "minutes": {"value": 60, "evidence": "Synthetic B, estimate"}
+      }
+    },
+    {
+      "name": "inverted",
+      "checks": {"opening_clear": {"value": "fail", "evidence": "Synthetic C, trapped support"}},
+      "metrics": {
+        "front_support_contacts": {"value": 0, "evidence": "Synthetic C, front view"},
+        "minutes": {"value": 45, "evidence": "Synthetic C, estimate"}
+      }
+    }
+  ]
+}

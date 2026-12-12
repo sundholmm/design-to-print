@@ -4,6 +4,10 @@ Turn a sketch, photo or description into an editable SolidCraft design, check th
 
 [Quickstart](QUICKSTART.md) · [Visual comparisons](docs/previews.md) · [Capability matrix](docs/capabilities.md) · [Roadmap](ROADMAP.md)
 
+## Start with the object
+
+Describe what you want to make and how you will use it. The assistant should choose a design approach, explain the most important trade-off and check the surfaces you will see and touch. Try the offline [quality planner](docs/quality.md) with `python3 -m dtp quality "A three-pocket desk organizer with a label"`. Its suggestions still need a design and slice review.
+
 ## Create your personal workspace
 
 ```sh

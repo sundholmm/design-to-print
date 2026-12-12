@@ -20,7 +20,19 @@ def digest(path):
 def init(job):
     setup(ROOT)
     job.mkdir(parents=True, exist_ok=False)
-    (job / 'brief.md').write_text('# Design brief\n\nPurpose, loads, environment, material and references\n\nClassify each source as measured, derived or estimated.\n\n| Feature | mm | Tolerance | Source | Confidence |\n|---|---|---|---|---|\n')
+    (job / 'brief.md').write_text("""# Design brief
+
+Purpose, loads, environment, material and references
+
+Viewing direction, visible faces, touch surfaces and protected features
+
+Required outcomes, ordered preferences, alternatives, decision and trial needed
+
+Classify each source as measured, derived or estimated.
+
+| Feature | mm | Tolerance | Source | Confidence |
+|---|---|---|---|---|
+""")
     review = dict(schema=2, fit_plan=dict(kind='pending', interfaces=[]),
                   revision='', plate='', sliced_file='', sha256='', limitations=[],
                   checks={k: dict(status='pending', evidence='') for k in CHECKS})

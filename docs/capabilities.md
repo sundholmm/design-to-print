@@ -2,6 +2,7 @@
 
 | Stage | Owner | Evidence and coverage |
 |---|---|---|
+| [Print quality](quality.md) | dtp_quality and dtp_rank | Offline design suggestions, defect trials and comparison of reviewer inputs. No automatic surface inspection or physical validation |
 | Photo or sketch intake | Codex + brief | Manual provenance. No automatic scale recovery |
 | Parametric modeling | SolidCraft | Live copy opened, measured, varied and restored. Native copy and STEP exported or retained |
 | Feature geometry | SolidCraft measure, body_topology | Closed bodies and cylinder data observed. Manufacturing tolerances and fit unproven |
