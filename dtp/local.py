@@ -6,6 +6,8 @@ from pathlib import Path
 import plistlib
 import shutil
 import sqlite3
+import subprocess
+import re
 import sys
 from contextlib import closing
 
@@ -45,6 +47,15 @@ def doctor(root):
               'mcp': 'requires live Codex checks'}
     for binary in ('git', 'node', 'npx'):
         result[binary] = bool(shutil.which(binary))
+    result['node_version'] = None
+    if result['node']:
+        try:
+            version = subprocess.run(['node', '--version'], capture_output=True,
+                                     timeout=3, check=True).stdout.strip()
+            if re.fullmatch(rb'v[0-9]+[.][0-9]+[.][0-9]+', version):
+                result['node_version'] = version.decode('ascii')
+        except (OSError, subprocess.SubprocessError):
+            pass
     for app, binary in [('SolidCraft', 'solidcraft-cli'), ('BambuStudio', 'BambuStudio')]:
         contents = Path('/Applications') / (app + '.app') / 'Contents'
         result[app] = os.access(contents / 'MacOS' / binary, os.X_OK)

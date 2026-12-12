@@ -3,7 +3,7 @@ from dtp.cad import compare
 
 
 def summary(depth):
-    body = dict(name='Block', closed=True, volume_mm3=depth,
+    body = dict(name='Block', faces=6, closed=True, volume_mm3=depth,
                 bbox=dict(min=[0, 0, 0], max=[1, 1, depth]))
     return dict(body_count=1, bodies=[body])
 
@@ -20,6 +20,14 @@ class TrialTests(unittest.TestCase):
         self.assertEqual(self.verify()['observed_mm'], [1, 2, 1])
         self.data['trial']['measure'] = summary(1)
         with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_dependent_body_loses_faces(self):
+        for state in (self.data['before'], self.data['trial']['measure'], self.data['after']):
+            state['body_count'] = 2
+            state['bodies'].append(dict(state['bodies'][0], name='Insert', faces=30))
+        self.data['trial']['measure']['bodies'][1]['faces'] = 12
+        with self.assertRaisesRegex(ValueError, 'Insert: 30 to 12'):
             self.verify()
 
     def test_restore(self):

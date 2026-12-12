@@ -11,6 +11,8 @@ def bodies(snapshot):
         name = row['name']
         if not isinstance(name, str) or not name.strip() or name in result:
             raise ValueError('Each body needs a distinct name')
+        if type(row['faces']) is not int or row['faces'] <= 0:
+            raise ValueError(f'Invalid face count: {name}')
         low, high = row['bbox']['min'], row['bbox']['max']
         volume = row['volume_mm3']
         if (row['closed'] is not True or len(low) != 3 or len(high) != 3
@@ -34,6 +36,10 @@ def compare(data, name, axis, nominal, varied, tolerance):
             raise ValueError('Parameter rebuild reported errors')
         if before.keys() != trial.keys() or name not in before:
             raise ValueError('Expected the same named bodies through the trial')
+        for body, baseline in before.items():
+            previous, current = baseline['faces'], trial[body]['faces']
+            if previous != current:
+                raise ValueError(f'Face count changed for {body}: {previous} to {current}')
         if before != after:
             raise ValueError('Restored body summaries differ from baseline')
     except (TypeError, KeyError) as exc:
@@ -48,4 +54,5 @@ def compare(data, name, axis, nominal, varied, tolerance):
         values.append(actual)
     return dict(body=name, body_count=len(before), axis=axis, observed_mm=values,
                 expected_mm=[nominal, varied, nominal], tolerance_mm=tolerance,
+                face_counts={k: v['faces'] for k, v in before.items()},
                 restored_summaries_equal=True)
