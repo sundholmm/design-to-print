@@ -8,6 +8,8 @@ Turn a sketch, photo or description into an editable SolidCraft design, check th
 
 Describe what you want to make and how you will use it. The assistant should choose a design approach, explain the most important trade-off and check the surfaces you will see and touch. Try the offline [quality planner](docs/quality.md) with `python3 -m dtp quality "A three-pocket desk organizer with a label"`. Its suggestions still need a design and slice review.
 
+Try the [automatic organizer revision](docs/redesign.md) on macOS with SolidCraft and the preview environment. The exercise measures an undersized pocket, moves two dividers and verifies the new export. It also demonstrates when a design must stop.
+
 ## Create your personal workspace
 
 ```sh

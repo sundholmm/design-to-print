@@ -9,10 +9,19 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT
+from dtp.organizer import Brief
 
 from dtp import demo, local, onboard, quality
 
 TOOLS = [
+    dict(name='dtp_redesign', description='Build a new standalone symmetric three-pocket organizer only. '
+         'Supply fixed dimensions and minimum clear openings in mm. Uses SolidCraft CLI and preview '
+         'environment, creates new private jobs and checks exported geometry. No slicing or printing.',
+         inputSchema={'type':'object', 'required':['name', *Brief.__annotations__],
+                      'additionalProperties':False, 'properties':{
+                          'name':{'type':'string','pattern':'^[A-Za-z0-9][A-Za-z0-9_-]{0,60}$'},
+                          **{k:{'type':'number','minimum':1,'maximum':500}
+                             for k in (*Brief.__annotations__, 'seed')}}}),
     dict(name='dtp_quality', description='Plan print appearance, function and defect trials before CAD. '
          'Supply the brief and add relevant topics missed by English keyword hints. Advisory only.',
          inputSchema={'type':'object', 'required':['brief'], 'additionalProperties':False,
@@ -124,7 +133,39 @@ def experiment(name, jobs, probe_y, widths=None, heights=None, minimums=None):
         for layer in ('first','middle','top')]
 
 
+def redesign(name, seed=None, **inputs):
+    if (not isinstance(name, str) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,60}', name)
+            or set(inputs) != set(Brief.__annotations__)):
+        raise ValueError
+    brief = Brief(**inputs)
+    if seed is None:
+        seed = max(1, round(brief.available/3, 3))
+    if type(seed) not in (int, float) or not 1 <= seed <= 500:
+        raise ValueError
+    python = ROOT/'local/preview315/bin/python'
+    if not python.is_file():
+        return [text('Run ./install.sh --previews in the project terminal first.')]
+    command = [python, '-m', 'dtp.redesign', name, '--seed', str(seed)]
+    for key, value in inputs.items():
+        command.extend(['--'+key.replace('_','-'), str(value)])
+    try:
+        proc = subprocess.run(command, cwd=ROOT, timeout=600, capture_output=True, text=True)
+    except subprocess.SubprocessError:
+        raise ValueError from None
+    if proc.returncode not in (0, 1):
+        raise ValueError
+    result = json.loads(proc.stdout)
+    content = [text(proc.stdout)]
+    if result.get('comparison'):
+        path = ROOT/'jobs'/name/'comparison.png'
+        content.append({'type':'image', 'mimeType':'image/png',
+                        'data':base64.b64encode(path.read_bytes()).decode()})
+    return content
+
+
 def call(name, args):
+    if name == 'dtp_redesign':
+        return redesign(**args)
     if name == 'dtp_quality':
         return [text(json.dumps(quality.plan(**args)))]
     if name == 'dtp_rank':

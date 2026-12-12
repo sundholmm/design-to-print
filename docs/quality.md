@@ -37,6 +37,10 @@ Inspect the bottom footprint, first pocket floors, divider paths, actual seam st
 - For each candidate give a unique `name`, `checks` and `metrics`. Each observation contains `value` and a nonempty `evidence` reference. Only explicit `pass` satisfies a check. Use `fail` or `pending` otherwise. A missing observation excludes that option from preference. Metrics are finite nonnegative penalties, lower is better. Use meaningful measurement precision and preserve ties.
 - The first differing metric decides. No weighted score can offset a failed check. An empty preferred list means obtain evidence or revise. A single eligible option still needs review. The comparator trusts the reviewer to check the sources, units, revision, digest and scope. It cannot inspect images or verify references. Keep the inputs with the report.
 
+## Checking the model
+
+For a standalone symmetric rectangular three-pocket tray use [dtp_redesign](redesign.md) with the fixed inputs in mm. It feeds measured widths and the expected footprint into the pocket and bed checks and revises only the divider positions. For other models use [dtp_compare](previews.md) on relevant sections to see component and hole count changes with each offset. Review the image before interpreting a smaller uncovered area. No generic CAD edits are inferred from a section.
+
 ## Defect investigation
 
 Identify where the mark appears, which face was on the bed, when it began and what changed. Compare the physical observation with the same region in the actual slice. Check for competing explanations before altering the process. The planner suggests a discriminating check and one trial for stringing, lifting, ringing, roof defects, seams, lost lettering, underside damage, uneven gloss, binding and fractures.

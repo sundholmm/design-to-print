@@ -20,4 +20,6 @@ Each variant is a signed outline offset followed by an assumed extrusion line wi
 
 The tool intersects triangles with a horizontal plane, assembles closed contours and offsets the resulting polygons. It rolls a disc of half the line width inside the offset region by eroding then expanding the shape. Red indicates area that disc cannot cover without crossing the boundary. All panels use one scale. A smaller red percentage may accompany merged strokes and tiny enclosed pockets. Inspect both the shape and the numbers.
 
+The quality section in comparison.json compares every variant with the original section, even when no zero-offset row was requested. A changed component or hole count calls for visual review. Equal counts cannot establish that the same features survived.
+
 Exact-width features may be flagged when a centreline collapses to zero area. Mesh tessellation and polygon rounding affect small gaps. The estimate omits variable-width paths, material flow, cooling, layer adhesion, supports, paint, machine compensation and actual G-code. Always compare inspected slices for a production decision.

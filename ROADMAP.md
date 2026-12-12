@@ -40,6 +40,8 @@ Start the independent mesh, profile and toolpath work alongside phase A. Define 
 
 Keep a reviewable private job for each revision and plate. Deliver partial results with blockers when evidence runs out. Physical validation, monitoring and dispatch remain separate decisions. No milestone grants dispatch permission.
 
+**Phase B pilot.** The [organizer revision loop](docs/redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. General strategy selection, additional pattern families, manufacturing feedback and automatic resumption remain open.
+
 ## Existing milestones
 
 | Milestone | Work and exit test | State |

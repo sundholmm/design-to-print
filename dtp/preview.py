@@ -10,6 +10,7 @@ import shapely as geo
 from PIL import Image, ImageDraw, ImageFont
 
 from .mesh import FACET
+from .quality import section_review
 
 
 def section(data, z):
@@ -128,6 +129,8 @@ def generate(path, z, variants, window=None):
     bounds = geo.union_all([row[0].envelope for row in rows] + [area.envelope]).bounds
     report = dict(sha256=hashlib.sha256(data).hexdigest(), z_mm=z, window_mm=window,
                   method='circular opening, geometric estimate only', rows=[row[2] for row in rows])
+    parts = geo.get_parts(area)
+    report['quality'] = section_review(len(parts), sum(len(p.interiors) for p in parts), report['rows'])
     out = Path(tempfile.mkdtemp(prefix='preview-',dir=path.parent))
     render(rows,bounds,z).save(out/'comparison.png')
     (out/'comparison.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -29,7 +30,11 @@ class PreviewTests(unittest.TestCase):
             sample = Path(tmp)/'model.stl'
             sample.write_bytes((EXAMPLES/'coupon/model.stl').read_bytes())
             self.assertEqual(compare(section(sample.read_bytes(), 1.01), 0, .4)[2]['holes'], 3)
-            out = generate(sample, 1.01, [(0, .4)])
+            out = generate(sample, 1.01, [(0, .4), (10, .4)])
+            review = json.loads((out/'comparison.json').read_text())['quality']
+            self.assertEqual(review['original']['holes'], 3)
+            self.assertEqual(review['variants'][0]['hole_change'], 0)
+            self.assertLess(review['variants'][1]['hole_change'], 0)
             self.assertTrue((out/'comparison.png').read_bytes().startswith(b'\x89PNG'))
             with self.assertRaises(ValueError):
                 generate(sample, 1.01, [(0,.4)], [0,0,1,1])

@@ -63,6 +63,9 @@ def check(job):
         if data.get('schema') != 2:
             errors.append('unsupported review schema')
         errors.extend(problems(data.get('fit_plan'), artifact))
+    if 'geometry_record' in data:
+        from dtp.organizer import record_errors
+        errors.extend(record_errors(data['geometry_record'], data.get('revision'), job.name, artifact, digest))
     for key in CHECKS:
         item = data.get('checks', {}).get(key, {})
         if not isinstance(item, dict) or item.get('status') != 'pass' or not artifact(item.get('evidence', '')):
