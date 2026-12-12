@@ -8,6 +8,8 @@ local/preview315/bin/python -m dtp.layers NAME 2 1 4 10 --xy 110 104 --allowance
 
 The example chooses plate 2 and layers 1, 4 and 10. Supply the actual XY translation in mm and a justified comparison allowance in mm. Layer 1 is always included. Add `--footprints` for illustrative widths, or `--filters model roof bridge support` to focus the image. Filters do not change calculations. The client tool `dtp_layers` returns the report location and up to four images.
 
+Layer review recognizes Studio’s floating vertical shell role and a full-turn G3 Z hop with no extrusion or XY endpoint. It records the hop as travel. Extruding arcs remain unsupported. For a rotated placement, export and verify a separately reoriented mesh before slicing. A project-only rotation needs manual registration.
+
 ## What to inspect
 
 Each fresh layers directory contains a summary, common-scale PNGs and layers.json. Read the underlying source lines, roles, widths, tool IDs and object annotations. Starts are inferred from interruptions. Check travel, retraction, priming, custom sequences, seam choices, warnings and selected layers in Studio Preview. Compare top and underside with inspect_print_file. Preserve that receipt as inspection.json using the [experiment format](experiments.md). Studio plates start at one and MCP indices at zero.

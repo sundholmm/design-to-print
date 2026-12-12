@@ -14,7 +14,7 @@ from .vessel import Cup
 
 DIMENSIONS = ('length','width','height','wall','floor','side_min','center_min','span',
               'opening_min','wall_min','depth_min')
-LABELS = {'middle':'center_min','center':'center_min','side':'side_min','diameter':'span',
+LABELS = {'centre':'center_min','middle':'center_min','center':'center_min','side':'side_min','diameter':'span',
           'opening':'opening_min','depth':'depth_min','bottom':'floor'}
 UNITS = {'mm':1,'cm':10,'in':25.4}
 VALUE = r'(\d+(?:\.\d+)?)'
@@ -46,22 +46,24 @@ def intake(idea, facts=None, photos=()):
             requirements[key] = row
 
     covered = []
-    for match in re.finditer(VALUE+r'\s*[x×]\s*'+VALUE+r'(?:\s*[x×]\s*'+VALUE+r')?'+UNIT,text):
+    for match in re.finditer(VALUE+r'\s*(?:[x×]|by)\s*'+VALUE+r'(?:\s*(?:[x×]|by)\s*'+VALUE+r')?'+UNIT,text):
         covered.append(match.span())
         for key,val in zip(('length','width','height'),match.groups()[:3]):
             if val:
                 add(key,float(val),match[4],match[0],'user')
     names = '|'.join((*DIMENSIONS,*LABELS))
-    for m in re.finditer(r'\b('+names+r')\b(?: pocket)?(?: needs| is| of| at least|[:= ])*'+VALUE+UNIT,text):
+    for m in re.finditer(r'\b('+names+r')\b(?: pockets?)?(?: needs?| is| of| at least|[:= ])*'+VALUE+UNIT,text):
         covered.append(m.span())
         add(LABELS.get(m[1],m[1]),float(m[2]),m[3],m[0],'user')
-    reverse = LABELS | {'tall':'height','high':'height','deep':'depth_min','walls':'wall','sides':'side_min'}
+    reverse = LABELS | {'long':'length','wide':'width','tall':'height','high':'height','deep':'depth_min','walls':'wall','sides':'side_min'}
     for m in re.finditer(VALUE+UNIT+r'\s+(?:thick |each )?('+ '|'.join((*DIMENSIONS,*reverse))+r')\b',text):
         if not any(a<=m.start()<b for a,b in covered):
             covered.append(m.span())
             add(reverse.get(m[3],m[3]),float(m[1]),m[2],m[0],'user')
     for key,v in (facts or {}).items():
         if isinstance(v,dict):
+            if not isinstance(v.get('source'),str) or not v['source'].strip():
+                raise ValueError('Identify the source of each extracted dimension')
             add(key,v['value'],v['unit'],v['source'],v.get('confidence','user'))
         else:
             add(key,v,'mm','structured brief','user')
@@ -79,6 +81,8 @@ def intake(idea, facts=None, photos=()):
         family = 'tray'
     else:
         questions.append('What should the object hold or do, and where must it fit?')
+    if re.search(r'\b(assembly|hinge[ds]?|slides? into|attaches? to|clips? onto|bolts? to|mates? with|fits? around|fits? over|fits? onto)\b',text):
+        questions.append('Define the mating part, measured travel, clearance and retention for a coupon.')
     if re.search(r'\b(replica|replicate|exact copy|snap|mount|mating|screw|press fit|lid|clip)\b',text):
         questions.append('Identify measured interfaces, datums and clearances before modeling. Supply scale for a replica.')
     if re.search(r'\b(removable|adjustable|sliding) dividers?\b',text) and not re.search(
@@ -98,11 +102,11 @@ def intake(idea, facts=None, photos=()):
             allowed.add('opening_min')
         if set(requirements)-allowed:
             questions.append('Resolve dimensions outside this pattern: '+', '.join(sorted(set(requirements)-allowed)))
-        if family=='tray' and not re.search(r'\b(three|3)[ -]pocket',text):
+        if family=='tray' and not re.search(r'\b(three|3)[ -](?:pocket|compartment)',text):
             questions.append('Confirm three pockets with equal side openings.')
     if re.search(r'fit(?:s)? (?:in |within )?|maximum|at most',text):
         for key in ('length','width','height','span'):
-            if key in requirements and re.search('[×x]',requirements[key]['source']):
+            if key in requirements and re.search(r'[×x]|\bby\b',requirements[key]['source']):
                 requirements[key]['relation'] = 'maximum'
     return dict(idea=idea,photos=list(photos),family=family,requirements=requirements,
                 questions=questions,quality=quality.plan(idea or 'Photo reference'),
@@ -141,7 +145,7 @@ def strategy(record):
                     or 'square' in text and shape!='square'):
                 options.append(dict(pattern=shape,feasible=False,reason='Shape conflicts with brief'))
                 continue
-            w = wall if 'wall' in d else max(lower,min(wall,round((d['span']-d.get('opening_min',5))/2,3)))
+            w = wall if 'wall' in d else max(lower,min(wall,math.floor((d['span']-d.get('opening_min',5))*500+1e-8)/1000))
             gap = round(max(d.get('opening_min',5),5)+2*w-d['span'],3)
             if gap>0:
                 options.append(dict(pattern=shape,feasible=False,shortfall_mm=gap))

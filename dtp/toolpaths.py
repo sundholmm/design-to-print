@@ -13,7 +13,7 @@ class Layer:
 
 
 AUX = {'Support','Support interface','Support transition','Brim','Skirt','Prime tower','Wipe tower'}
-DETAIL = {'Internal Bridge','Overhang wall','Ironing','Solid infill'}
+DETAIL = {'Floating vertical shell','Internal Bridge','Overhang wall','Ironing','Solid infill'}
 
 
 def parse(gcode, origin, *, review=False):
@@ -56,6 +56,16 @@ def parse(gcode, origin, *, review=False):
             absolute = op == 'G90'
         if op in ('M82', 'M83'):
             relative_e = op == 'M83'
+        # Studio uses a one-turn Z hop even with arc fitting disabled.
+        # No XY endpoint or E word means it returns to the same XY without depositing.
+        if review and cmd == 'G17':
+            continue
+        if review and op == 'G3' and re.fullmatch(
+                r'G3 +Z[0-9]*\.?[0-9]+ +I-?[0-9]*\.?[0-9]+ +J-?[0-9]*\.?[0-9]+ +P1 +F[0-9]+', cmd):
+            if layers:
+                layers[-1].moves.append(dict(line=number,kind='travel',end=[x,y]))
+                start = True
+            continue
         if review and layers and role!='Custom' and op.startswith('G') and op not in (
                 'G0','G1','G90','G92'):
             raise ValueError(f'Unsupported motion at line {number}')

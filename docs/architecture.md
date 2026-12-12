@@ -20,6 +20,8 @@ A summary job references distinct plate jobs. The studio module checks template 
 
 For a verified standalone tray, [dtp_repair](repair.md) checks the source mesh against a trusted Studio project. It reads a bound slice or slices a private copy. Missing divider paths can trigger a SolidCraft rebuild with larger internal walls. The loop replaces the mesh in a new project, keeps placement and settings fixed and checks every pocket layer again. Unsupported geometry or changed settings stop the loop. A recovered path still requires inspection and physical review.
 
+The [guide trial](slot.md) consumes a matched blade and guide pair. A measured baseline drives three separate guide revisions. Each keeps its own CAD and slice. Both correction loops resolve inherited system profiles and included templates, then compare the bed polygon and machine program hashes. The slot result records commanded gaps. Physical retention remains a separate observation.
+
 ## Invalidation
 
 A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.

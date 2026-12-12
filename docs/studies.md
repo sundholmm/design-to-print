@@ -16,6 +16,8 @@ The first command stops for missing height or depth. Review the extracted facts 
 
 The assistant interprets descriptions and photos. The parser recognizes numeric dimensions in mm, cm or in following a label, and tray dimensions in length × width × height order. Use `--facts '{"height":42,"side_min":35,"center_min":40}'` for extracted mm. A CLI value can also be an object such as `{"value":4,"unit":"cm","source":"front view, user measurement","confidence":"measured"}`. Use `--photos reference/front.jpg` for a file already under jobs. Originals are copied and hashed. The tool does no image recognition or scale recovery.
 
+The parser also recognizes “three compartments”, “centre”, and dimensions such as “120 by 80 mm”. Extracted photo facts need a source. Assembly cues such as “slides into” hold the study for interface measurements.
+
 The assistant must check omitted constraints, unusual language, negation, tolerances, ergonomics and environment. Keep unknown measurements unresolved. Photos with no purpose prompt for the outcome. A style reference alone needs no scale. A faceplate or other real interface stays in the [fit workflow](engineering-v1.md). Removable dividers require retention and clearance design. They exclude automatic fixed construction when mandatory.
 
 ## Choosing a pattern

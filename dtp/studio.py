@@ -89,6 +89,10 @@ def geometry(files, data):
     if len(data) < 84 or int.from_bytes(data[80:84],'little') != len(faces):
         raise ValueError('Mesh triangle count mismatch')
     source = [(r[3:6],r[6:9],r[9:12]) for r in FACET.iter_unpack(memoryview(data)[84:])]
+    # Recentring in Studio collapses sub-picometre CAD noise around zero.
+    # Normalize both sides before matching. Keep triangle multiplicity and winding.
+    source = [tuple(tuple(0. if abs(x)<1e-10 else x for x in v) for v in tri)
+              for tri in source]
     axes = [sorted(set(axis)) for axis in zip(*(v for tri in source for v in tri))]
     low = tuple(axis[0] for axis in axes)
     origin = tuple(map(min, zip(*verts)))

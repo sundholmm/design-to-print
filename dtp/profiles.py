@@ -1,5 +1,6 @@
 """Compare normalized, offline profile observations. Never read connection settings."""
 import argparse
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,13 @@ def effective(settings):
 CATALOG = Path('/Applications/BambuStudio.app/Contents/Resources/profiles/BBL.json')
 
 
+def machine_evidence(settings):
+    # A direct CLI import can retain the P2S name but silently use generic defaults.
+    keys = ('printable_area','machine_start_gcode','machine_end_gcode')
+    return {k:sha256(json.dumps(settings[k],sort_keys=True).encode()).hexdigest()
+            for k in keys if settings.get(k)}
+
+
 def discover(profile,catalog=CATALOG):
     """Resolve named system presets and inherited compatibility without loading user settings."""
     result = {k:[] for k in FIELDS}
@@ -46,26 +54,36 @@ def discover(profile,catalog=CATALOG):
         records = {}
         for record in index[family+'_list']:
             records.setdefault(record['name'],[]).append(record['sub_path'])
-        values = {}
-        visited = set()
-        name = target
-        while name:
+        resolved = {}
+
+        def resolve(name, stack=()):
+            if name in resolved:
+                return resolved[name]
             locations = records.get(name,[])
-            if len(locations)!=1 or name in visited:
-                break
-            visited.add(name)
+            if len(locations)!=1 or name in stack or len(stack)>=64:
+                raise ValueError('Missing, ambiguous or cyclic system preset')
             path = (folder/locations[0]).resolve()
             if not path.is_relative_to(folder) or not path.is_file():
-                break
+                raise ValueError('Invalid preset location')
             row = json.loads(path.read_text())
             if row.get('name')!=name:
-                break
-            values = row | values
-            name = row.get('inherits')
-        if name or not target or values.get('instantiation')!='true':
+                raise ValueError('Preset name mismatch')
+            parents = ([row['inherits']] if row.get('inherits') else []) + row.get('include',[])
+            values = {}
+            for parent in parents:
+                values.update(resolve(parent, stack+(name,)))
+            resolved[name] = values | row
+            return resolved[name]
+
+        try:
+            values = resolve(target)
+        except (ValueError,TypeError):
+            continue
+        if not target or values.get('instantiation')!='true':
             continue
         if family=='machine':
             info = effective(values)
+            result['machine_evidence'] = machine_evidence(values)
             for key in ('printer','nozzle_mm'):
                 result[key] = [info[key]]
         elif profile.get('machine_preset') not in values.get('compatible_printers',[]):

@@ -60,6 +60,9 @@ def check_profile(settings):
     match = profiles.compare(profile,installed,project=profiles.effective(settings))
     if not match['matched']:
         raise ValueError('Studio project, installed presets and saved profile must match')
+    expected = installed.get('machine_evidence',{})
+    if len(expected)!=3 or profiles.machine_evidence(settings)!=expected:
+        raise ValueError('Bed dimensions or machine start/end code differ from installed preset')
     if settings.get('wall_generator') not in ('classic','arachne'):
         raise ValueError('Unsupported wall generator')
     if settings.get('enable_support') not in ('0',False):

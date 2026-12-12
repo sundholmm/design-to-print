@@ -10,15 +10,15 @@ The priorities below set the work order. The phases describe dependencies and de
 | Priority | Capability | Working now | Next acceptance test |
 |---|---|---|---|
 | P0 | #9 Requirements intake | [Private briefs](docs/studies.md), named dimensions, provenance, reference copies, conflicts and follow-up answers | Check varied phrasing, annotated photo facts and incomplete assemblies against real briefs |
-| P0 | #11 Design strategy | Compare tray thicknesses and round or square cup designs by capacity or material. Exclude incompatible options | Generate and test a removable alternative with measured retention |
-| P0 | #12 Redesign loop | Rebuild and resume a failed tray opening. [Correct missing divider paths](docs/repair.md) with a fresh CAD revision and slice | Reproduce the synthetic recovery in real Studio output and inspect both plates |
+| P0 | #11 Design strategy | Compare tray thicknesses and round or square cup designs by capacity or material. Exclude incompatible options | Measure retention and wear using the [removable guide coupons](docs/slot.md) |
+| P0 | #12 Redesign loop | Rebuild and resume a failed tray opening. [Correct missing divider paths](docs/repair.md) with a fresh CAD revision and slice | Repeat the real Studio recovery across processes and reconcile first-layer compensation and Studio diagnostics |
 | P0 | #17 Parametric patterns | Verified tray and desk cup templates with reversible CAD trials | Extend family coverage and test more extremes, then validate representative prints |
 | P1 | #1–5 Manufacturing verification | [Plate and layer review](docs/layers.md), Studio system preset matching, exact triangle contacts, sampled thickness, overhangs and path spans | Compare with real Studio previews, rotated placements and support inside a pocket. Resolve custom presets and live observations |
 | P1 | #22–29 Print quality | Conditional guidance, surface and detail regions, support and colour cues, defect hypotheses and matched process comparisons | Verify appearance and grip on paired samples, then test a geometry or process change against the same criteria |
 | P2 | #8, #20 Learning | Private observations and job records | Learn from new trials after checking comparable conditions |
 | Backlog | #21 Historical imports | Optional future work | Revisit when users need outside print history |
 
-**Next engineering priority.** Validate the divider loop against a real Studio slice with confirmed presets, then extend the measurement and correction rules to another feature family. The offline regression uses actual SolidCraft rebuilds where available and synthetic toolpaths. Continue to hold physical interfaces for fit trials.
+**Next engineering priority.** Resolve the remaining footprint and slicer diagnostics, then validate the guide trials physically. Real Studio slices reproduced missing and recovered tray dividers and a second [clearance correction loop](docs/slot.md). An inverted cup exercised support detection inside a pocket. The offline suite uses synthetic paths and native CAD where available. Continue to hold physical interfaces for fit trials.
 
 ## From an idea to an editable, verified design
 
@@ -58,7 +58,7 @@ Start the independent mesh, profile and toolpath work alongside phase A. Define 
 
 Keep a reviewable private job for each revision and plate. Deliver partial results with blockers when evidence runs out. Physical validation, monitoring and dispatch remain separate decisions. No milestone grants dispatch permission.
 
-**Phase B pilot.** The [organizer revision loop](docs/redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. A second family covers standalone desk cups. A measured tray checkpoint can resume in a fresh study. Automatic slice feedback is limited to missing tray dividers. General CAD repair remains open.
+**Phase B pilot.** The [organizer revision loop](docs/redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. A second family covers standalone desk cups. A measured tray checkpoint can resume in a fresh study. Automatic slice feedback covers missing tray dividers and the demonstration guide joint. General CAD repair remains open.
 
 **Manufacturing pilot.** The [geometry screen](docs/screen.md) adds sampled wall distances, overhang maps, orientation comparison and structural review cues across standalone meshes. The [correction study](docs/improve.md) verifies rigid reorientation and compares editable root treatments on a bracket fixture. Bounded exact self-intersection checks and selected layer span estimates are available. Load cases, real bridge validation and physical tests remain open.
 

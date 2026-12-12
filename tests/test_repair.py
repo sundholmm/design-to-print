@@ -21,7 +21,8 @@ except ModuleNotFoundError as e:
 
 PROFILE = dict(printer='Test',machine_preset='Machine',nozzle_mm=.4,
                plate='Surface',filament_preset='Material',process_preset='Process')
-SETTINGS = dict(printer_model='Test',printer_settings_id='Machine',nozzle_diameter=['0.4'],
+SETTINGS = dict(printable_area=['0x0','200x0','200x200','0x200'],
+                machine_start_gcode='start',machine_end_gcode='end',printer_model='Test',printer_settings_id='Machine',nozzle_diameter=['0.4'],
                 curr_bed_type='Surface',filament_settings_id=['Material'],print_settings_id='Process',
                 wall_generator='classic',layer_height='1',initial_layer_print_height='1',
                 outer_wall_line_width='0.4',enable_support='0')
@@ -107,7 +108,8 @@ class FeedbackTests(unittest.TestCase):
         (root/'profile.example.json').write_text(json.dumps(PROFILE))
         for module in (workflow,redesign,repair,layers,screen):
             self.enterContext(patch.object(module,'ROOT',root))
-        self.enterContext(patch.object(profiles,'discover',return_value={k:[v] for k,v in PROFILE.items()}))
+        self.enterContext(patch.object(profiles,'discover',return_value={k:[v] for k,v in PROFILE.items()} |
+                                      dict(machine_evidence=profiles.machine_evidence(SETTINGS))))
         if self._testMethodName!='test_native':
             self.enterContext(patch.object(redesign,'capture'))
             self.enterContext(patch.object(redesign,'build',fake_build))
@@ -173,6 +175,11 @@ class FeedbackTests(unittest.TestCase):
         (self.source/'model.stl').write_bytes(b'changed')
         self.assertEqual(repair.run('stale','seed-r1',.8)['status'],'blocked')
         self.assertEqual(self.slice.call_count,1)
+
+    def test_matching_name_with_default_machine(self):
+        for key in ('printable_area','machine_start_gcode','machine_end_gcode'):
+            with self.assertRaisesRegex(ValueError,'installed preset'):
+                repair.check_profile(SETTINGS|{key:'default'})
 
     def test_wrong_profile(self):
         with patch.object(profiles,'discover',return_value={}):
