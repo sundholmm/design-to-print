@@ -1,0 +1,16 @@
+# Capability matrix
+
+| Stage | Owner | Evidence and coverage |
+|---|---|---|
+| Photo or sketch intake | Codex + brief | Manual provenance. No automatic scale recovery |
+| Parametric modeling | SolidCraft | Live copy opened, measured, varied and restored. Native copy and STEP exported or retained |
+| Feature geometry | SolidCraft measure, body_topology | Closed bodies and cylinder data observed. Manufacturing tolerances and fit unproven |
+| Reference comparison | SolidCraft screenshot, compare_picture | CAD views captured. Physical reference comparison pending |
+| Mesh | Offline verifier | Binary STL checks only. Self-intersections, minimum wall and STEP equivalence pending |
+| Fit and FDM | design_guidance + reviewer | Fit and flexure guidance reachable. Coupon, loads and motion review pending |
+| Machine | Studio + get_printer_status | Installed preset and live nozzle observed. Plate, material choice, process and mapping require confirmation |
+| Projects | Studio, get_slice_settings, slice_stl | Tools available. Editable round trip and real slice untested |
+| Toolpaths | inspect_print_file + Studio Preview | Digest-bound top and underside supported by MCP. Layer inspection requires separate evidence |
+| Review | workflow.py | Local checks cannot establish physical readiness |
+| Monitoring | Bambu MCP on request | Status tested. No physical trial or camera assessment |
+| Calibration | Private SQLite | Manual observations. No correction applied automatically |

@@ -1,0 +1,19 @@
+# Architecture and trust boundaries
+
+Codex coordinates two external MCP servers. Python is an offline evidence layer with no print transport. The checkout contains the operating procedure, skills, tests and engineering guidance. Each ignored jobs/NAME directory owns one plate and revision. Ignored local/ holds machine configuration and calibration history. Never include a raw status response, access code, serial or host in a report.
+
+| Producer | Output | Consumer and invariant |
+|---|---|---|
+| Brief and references | Feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |
+| SolidCraft | Native copy, measured solids, topology and views, STEP, per-body STL | Independent verifier compares in the same orientation and declared mm. Unknown geometry stays pending |
+| Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings, selected plate metadata | Inspector and reviewer use the exact sliced bytes |
+| Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
+| Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
+
+## Invalidation
+
+A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.
+
+## Failure handling
+
+Keep pending or failed results with reasons. A missing preset stops slicing. A missing image stops visual approval. Never infer extrusion from progress counters. An authorized monitoring session records visual uncertainty when the bed is obscured. It cannot pause, cancel or start another job implicitly.
