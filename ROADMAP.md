@@ -21,3 +21,7 @@ The product is a reviewable job for one revision and one plate. An incomplete re
 4. Deliver the report even if incomplete. Physical trials, dispatch and monitoring require separate decisions. Re-run the regression suite on each increment. Never put the real assembly into CI.
 
 See [architecture](docs/architecture.md), [capabilities](docs/capabilities.md) and [dependency decisions](docs/audit.md).
+
+## Regression priorities after field reports
+
+Face-count changes during reversible trials and missing interface observations now have offline checks. Next add measured joint-gap response and explicit intended-overlap fixtures, then print-face persistence and first-layer orientation tests. Include a reversed part, a support entering an internal pocket and a mismatched loaded filament. Keep live printer mode and MCP scratch permissions separate from executable discovery. Network and dispatch tests remain outside offline CI.

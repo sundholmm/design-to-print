@@ -19,7 +19,7 @@ class TestGate(unittest.TestCase):
             data = json.loads(report.read_text())
             part = job / 'test.gcode'
             part.write_text('; synthetic fixture')
-            data.update(revision='a', plate='1', sliced_file=part.name, sha256=w.digest(part))
+            data.update(fit_plan=dict(kind='standalone', interfaces=[]), revision='a', plate='1', sliced_file=part.name, sha256=w.digest(part))
             for item in data['checks'].values():
                 item.update(status='pass', evidence='brief.md')
             report.write_text(json.dumps(data))

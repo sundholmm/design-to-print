@@ -63,3 +63,27 @@ In Codex pass the explicit target bambu_model to inspect_print_file (p2s for the
 On a copy, save a JSON object with three keys. Use the complete SolidCraft measure response with summary true for both `before` and `after`. For `trial` use the check_parameters response with summary true and report containing measure and errors. Select the same bodies throughout. Record parameter names, values and expected effects in the brief.
 
 `python3 -m dtp trial jobs/demo/cad.json Block z 10 11 --tolerance 0.001` checks a change from 10 to 11 mm in Z extent with 0.001 mm tolerance. The utility checks unique names, closed positive solids, stable body set, rebuild errors, the selected extent and exact equality of restored body summaries. It deliberately flags numeric drift for investigation. Matching summaries cannot prove identical topology or preservation of individual features.
+
+## Interface review for new jobs
+
+Schema 2 starts with an undecided fit plan. Use `{"kind":"standalone","interfaces":[]}` only when there are no mating features. For a full part with even one mating interface, set fit_plan in review.json as in this example. Add one entry for every joint.
+
+```json
+{
+  "kind": "assembly",
+  "interfaces": [
+    {
+      "name": "locating pin",
+      "scale": 1,
+      "spec": "pin-spec.md",
+      "dimensions": "resolved",
+      "result": "passed",
+      "observation": "pin-physical-trial.md"
+    }
+  ]
+}
+```
+
+For the first test use kind `coupon` with name, scale and spec. The fit check for that job covers faithful reproduction of the intended test geometry. No prior trial is required. Keep every other review and permission step. For a full part, mark dimensions resolved only after verifying all fit-critical inputs. Mark passed only after a physical trial matching the interface and process. Copy its evidence into the current private job. A failed trial, guess or absent observation keeps the full review incomplete. Explicit user acceptance of risk can be documented in limitations, never converted into a passed trial or implicit dispatch approval.
+
+The checker validates declarations and file presence. Reviewers must check coverage, source quality and correspondence to the actual print. Earlier reviews without schema or fit_plan retain legacy checks. Add schema 2 and fit_plan to reassess them on a new revision. CAD trial snapshots now require positive integer face counts for every body. Any change during a sweep needs investigation even if the body later restores.

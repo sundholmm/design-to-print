@@ -21,7 +21,7 @@ class SliceTests(unittest.TestCase):
         self.path = self.job / 'sample.3mf'
         self.review = self.job / 'review.json'
         self.data = json.loads(self.review.read_text())
-        self.data.update(revision='a', plate='2', sliced_file=self.path.name)
+        self.data.update(fit_plan=dict(kind='standalone', interfaces=[]), revision='a', plate='2', sliced_file=self.path.name)
         for check in self.data['checks'].values():
             check.update(status='pass', evidence='brief.md')
 
@@ -36,6 +36,20 @@ class SliceTests(unittest.TestCase):
         self.assertEqual(self.check(), [])
         self.data['plate'] = '1'
         self.assertIn('missing or invalid selected plate G-code', self.check())
+
+    def test_fit_plan_and_legacy_review(self):
+        with zipfile.ZipFile(self.path, 'w') as archive:
+            archive.writestr('Metadata/plate_2.gcode', 'G1 X1 E1')
+        interface = dict(name='socket', scale=1, spec='brief.md', dimensions='resolved',
+                         result='passed', observation='trial.md')
+        self.data['fit_plan'] = dict(kind='assembly', interfaces=[interface])
+        self.assertIn('socket needs a successful physical coupon record', self.check())
+        (self.job / 'trial.md').write_text('Synthetic fixture')
+        self.assertEqual(self.check(), [])
+        del self.data['fit_plan']
+        self.assertIn('missing fit plan', self.check())
+        del self.data['schema']
+        self.assertEqual(self.check(), [])
 
     def test_unsliced(self):
         self.path.write_bytes(b'broken')

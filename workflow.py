@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 from dtp.local import setup
+from dtp.fit import problems
 from dtp.slice import plate_payload
 
 ROOT = Path(__file__).resolve().parent
@@ -20,7 +21,8 @@ def init(job):
     setup(ROOT)
     job.mkdir(parents=True, exist_ok=False)
     (job / 'brief.md').write_text('# Design brief\n\nPurpose, loads, environment, material and references\n\nClassify each source as measured, derived or estimated.\n\n| Feature | mm | Tolerance | Source | Confidence |\n|---|---|---|---|---|\n')
-    review = dict(revision='', plate='', sliced_file='', sha256='', limitations=[],
+    review = dict(schema=2, fit_plan=dict(kind='pending', interfaces=[]),
+                  revision='', plate='', sliced_file='', sha256='', limitations=[],
                   checks={k: dict(status='pending', evidence='') for k in CHECKS})
     (job / 'review.json').write_text(json.dumps(review, indent=2) + '\n')
 
@@ -45,6 +47,10 @@ def check(job):
         return path if path.is_relative_to(job.resolve()) and path.is_file() and path.stat().st_size else None
 
     errors = [k for k in ('revision', 'plate') if not str(data.get(k) or '').strip()]
+    if 'schema' in data or 'fit_plan' in data:
+        if data.get('schema') != 2:
+            errors.append('unsupported review schema')
+        errors.extend(problems(data.get('fit_plan'), artifact))
     for key in CHECKS:
         item = data.get('checks', {}).get(key, {})
         if not isinstance(item, dict) or item.get('status') != 'pass' or not artifact(item.get('evidence', '')):
@@ -75,4 +81,6 @@ if __name__ == '__main__':
             missing = check(job)
             if missing:
                 raise SystemExit('Incomplete: ' + ', '.join(missing))
+            if 'schema' not in json.loads((job / 'review.json').read_text()):
+                print('Legacy review lacks interface checks. Reassess fit before proposing a full part.')
             print('Evidence recorded and slice hash matches. Physical validation and dispatch approval remain separate.')
