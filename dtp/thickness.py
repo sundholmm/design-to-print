@@ -77,7 +77,7 @@ class BoundsTree:
         first[~np.isfinite(first)] = np.nan
         return first
 
-    def samples(self, spacing):
+    def _patches(self, spacing):
         # Split large triangles into four equal-area subtriangles per level.
         # One centroid minimum per original triangle, even on very small fins.
         ids = np.arange(len(self.tri))
@@ -97,12 +97,36 @@ class BoundsTree:
             tri = np.concatenate([tri[~split], *sub])
             ids = np.concatenate([ids[~split], np.tile(ids[split], 4)])
             weights = np.concatenate([weights[~split], np.tile(weights[split]/4, 4)])
-        points = tri.mean(axis=1)
+        return tri.mean(axis=1), ids, weights
+
+    def _distances(self, points, ids):
         values = np.empty(len(points))
         for start in range(0,len(ids),512):
             key = slice(start,start+512)
             values[key] = self.trace(points[key], -self.normal[ids[key]], ids[key])
-        return points, ids, weights, values
+        return values
+
+    def samples(self, spacing):
+        points, ids, weights = self._patches(spacing)
+        return points, ids, weights, self._distances(points, ids)
+
+    def paired_samples(self, spacing):
+        """Share only unchanged original triangle centroids across resolutions."""
+        fine = self.samples(spacing)
+        if self.area.max() <= spacing**2:
+            return fine, fine
+        points, ids, weights = self._patches(spacing*2)
+        # Each unsplit original contributes exactly one ray at either scale.
+        # Index by face ID so the order of subdivided patches is immaterial.
+        shared = self.area <= spacing**2
+        keep = shared[ids]
+        distances = np.empty(len(self.area))
+        fine_keep = shared[fine[1]]
+        distances[fine[1][fine_keep]] = fine[3][fine_keep]
+        values = np.empty(len(points))
+        values[keep] = distances[ids[keep]]
+        values[~keep] = self._distances(points[~keep], ids[~keep])
+        return fine, (points, ids, weights, values)
 
 
 def summarize(tree, samples, spacing, minimum=None, line=None):

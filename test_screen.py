@@ -96,6 +96,21 @@ class Screens(unittest.TestCase):
         self.assertAlmostEqual(r['thickness']['minimum_mm'],3)
         self.assertEqual(r['orientations']['candidates'][0]['contact_mm2'],9600)
 
+    def test_resolution_reuse(self):
+        from dtp.support import triangles
+        tree = BoundsTree(triangles(tray(28))/8)
+        for scale in (.8, 2, 6, 100):
+            with self.subTest(scale=scale):
+                independent = (tree.samples(scale),tree.samples(2*scale))
+                with patch.object(tree,'trace',wraps=tree.trace) as trace:
+                    paired = tree.paired_samples(scale)
+                for actual, expected in zip(paired, independent):
+                    for left, right in zip(actual,expected):
+                        np.testing.assert_array_equal(left,right)
+                rays = sum(len(c.args[0]) for c in trace.call_args_list)
+                self.assertEqual(rays, sum(len(s[0]) for s in independent)
+                                 - int((tree.area <= scale**2).sum()))
+
     def test_first_exit(self):
         # Even if the first hit grazes a face, never substitute a farther hit.
         tree = BoundsTree(np.array([[[0,0,0],[1,0,0],[0,1,0]],

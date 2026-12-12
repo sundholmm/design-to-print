@@ -22,17 +22,23 @@ if ! check_python; then
   fi
 fi
 case "${1:-}" in
-  --previews)
-    if [ "$#" -ne 1 ]; then echo 'Run --previews from the intended workspace.' >&2; exit 2; fi
+  --previews|--engineering)
+    if [ "$#" -ne 1 ]; then echo 'Run the installer from the intended workspace.' >&2; exit 2; fi
     if [ -L local ] || [ -L local/preview315 ]; then echo "Use a local preview environment." >&2; exit 1; fi
+    mode="$1"
+    set -- -r requirements-preview.txt
+    if [ "$mode" = --engineering ]; then set -- "$@" -r dtp/requirements-engineering.txt; fi
     mkdir -p local
     if command -v uv >/dev/null; then
       export UV_CACHE_DIR="$PWD/local/uv-cache"
       if [ ! -x local/preview315/bin/python ]; then uv venv --python "$(command -v "$python")" local/preview315; fi
-      uv pip install --only-binary=:all: --python local/preview315/bin/python -r requirements-preview.txt
+      uv pip install --only-binary=:all: --python local/preview315/bin/python "$@"
     else
       "$python" -m venv local/preview315
-      local/preview315/bin/python -m pip install --only-binary=:all: -r requirements-preview.txt
+      local/preview315/bin/python -m pip install --only-binary=:all: "$@"
+    fi
+    if [ "$mode" = --engineering ]; then
+      local/preview315/bin/python -c 'import trimesh, scipy.sparse.csgraph, manifold3d'
     fi
     local/preview315/bin/python -m dtp.preview --help
     exit 0 ;;

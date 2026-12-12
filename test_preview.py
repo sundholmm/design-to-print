@@ -15,6 +15,18 @@ EXAMPLES = Path(__file__).parent / 'examples'
 
 @unittest.skipIf(section is None, 'optional preview environment')
 class PreviewTests(unittest.TestCase):
+    def test_reject_bad_facets(self):
+        from test_mesh import binary, FACES
+        from struct import pack_into
+        raw = bytearray(binary(FACES))
+        with self.assertRaises(ValueError):
+            section(raw[:-1],.5)
+        with self.assertRaises(ValueError):
+            section(binary(FACES[:-1]),.5)
+        pack_into('<f',raw,84,float('nan'))
+        with self.assertRaisesRegex(ValueError,'Nonfinite'):
+            section(raw,.5)
+
     def test_detail(self):
         shape = section((EXAMPLES/'detail/model.stl').read_bytes(), 1.01)
         self.assertAlmostEqual(shape.area, 36, places=4)

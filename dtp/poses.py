@@ -106,12 +106,13 @@ def poses(tree, angle=None, tension=None, up=None):
     return dict(centroid_mm=center.tolist(), shortlist=best, candidates=results), maps
 
 
-def roots(tree):
+def roots(tree, ids=None):
     """Group sharp re-entrant edges by endpoints. Report locations in input axes."""
     a = tree.tri.reshape(-1,3)
     b = np.roll(tree.tri,-1,axis=1).reshape(-1,3)
     # Opposite winding gives exactly one mate for each directed edge.
-    _, ids = np.unique(a,axis=0,return_inverse=True)
+    if ids is None:
+        _, ids = np.unique(a,axis=0,return_inverse=True)
     other = np.roll(ids.reshape(-1,3),-1,axis=1).ravel()
     pairs = np.lexsort((np.maximum(ids,other), np.minimum(ids,other))).reshape(-1,2)
     i,j = pairs.T

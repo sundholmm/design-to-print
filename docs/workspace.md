@@ -25,4 +25,4 @@ Close running clients during updates. Restart clients afterwards. The source che
 
 ## Development checks
 
-Run `python3 -m unittest -v` in the checkout for the core suite. After `./install.sh --previews`, run `local/preview315/bin/python -m unittest -v` there to include the optional comparisons. Workspace tests use a temporary Git origin, exercise updates and rollback and verify private files survive.
+Run `python3 -m unittest -v` in the checkout for the core suite. After `./install.sh --previews`, run `local/preview315/bin/python -m unittest -v` there to include the optional comparisons. `./install.sh --engineering` adds the [independent mesh checks](screen.md#independent-mesh-checks) and their tests. Workspace tests use a temporary Git origin, exercise updates and rollback and verify private files survive.

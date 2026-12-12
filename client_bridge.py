@@ -25,9 +25,10 @@ TOOLS = [
     dict(name='dtp_screen', description='Inspect a single closed binary job STL in mm. Compare six build '
          'directions, wall samples, overhangs and potential weak points. Optional minimum and line '
          'in mm, angle from vertical in degrees, tension axis and custom up in model coordinates. '
-         'Requires preview environment. No CAD changes, slicing or printing.',
+         'Requires preview environment. Optional crosscheck requires --engineering. No CAD changes, slicing or printing.',
          inputSchema={'type':'object','required':['job'],'additionalProperties':False,
                       'properties':{'job':{'type':'string'},'file':{'type':'string'},
+                                    'crosscheck':{'type':'boolean'},
                                     **{k:{'type':'number'} for k in ('minimum','line','spacing','angle')},
                                     **{k:{'type':'array','minItems':3,'maxItems':3,'items':{'type':'number'}}
                                        for k in ('tension','up')}}}),
@@ -189,6 +190,10 @@ def screen(job, file='model.stl', **options):
         return [text('Run ./install.sh --previews in the project terminal first.')]
     command = [python,'-m','dtp.screen',job,'--file='+file]
     for key, value in options.items():
+        if key == 'crosscheck' and isinstance(value,bool):
+            if value:
+                command.append('--crosscheck')
+            continue
         if key in ('tension','up') and isinstance(value,list) and len(value)==3:
             numbers = value
         elif key in ('minimum','line','spacing','angle'):

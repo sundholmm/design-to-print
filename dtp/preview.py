@@ -6,36 +6,24 @@ import math
 from pathlib import Path
 import tempfile
 
+import numpy as np
 import shapely as geo
 from PIL import Image, ImageDraw, ImageFont
 
-from .mesh import FACET
+from .support import facets, segments_at
 from .quality import section_review
 
 
 def section(data, z):
-    count = int.from_bytes(data[80:84], 'little')
-    if not math.isfinite(z) or not count or len(data) != 84 + count * FACET.size:
-        raise ValueError('Expected binary STL and finite section height')
-    lines = []
-    for row in FACET.iter_unpack(memoryview(data)[84:]):
-        a, b, c = row[3:6], row[6:9], row[9:12]
-        if not all(map(math.isfinite, row)):
-            raise ValueError('Nonfinite coordinate')
-        if z in (a[2], b[2], c[2]):
-            raise ValueError('Section touches mesh vertices. Move Z slightly within the layer.')
-        points = []
-        for u, v in ((a,b), (b,c), (c,a)):
-            if u[2] > v[2]:
-                u, v = v, u
-            if u[2] < z < v[2]:
-                t = (z-u[2])/(v[2]-u[2])
-                points.append(tuple(u[i] + t*(v[i]-u[i]) for i in (0,1)))
-        if points:
-            lines.append(points)
-    if not lines:
-        raise ValueError('No material at this height')
-    segments = geo.MultiLineString(lines)
+    if not math.isfinite(z):
+        raise ValueError('Expected finite section height')
+    records = facets(data)
+    if not np.isfinite(records).all():
+        raise ValueError('Nonfinite coordinate')
+    tri = records[:,1:].astype(float)
+    if (tri[:,:,2] == z).any():
+        raise ValueError('Section touches mesh vertices. Move Z slightly within the layer.')
+    segments = segments_at(tri,z)
     _, cuts, dangles, invalid = geo.polygonize_full(geo.get_parts(segments))
     if any(not g.is_empty for g in (cuts, dangles, invalid)) or not segments.is_simple:
         raise ValueError('Section has open or crossing contours')

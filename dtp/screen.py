@@ -15,11 +15,12 @@ from .paths import ROOT
 from .poses import poses, profiles, roots, unit
 from .screen_view import sheet
 from .thickness import BoundsTree, summarize
+from .support import triangles
 
 MAX_FACES = 200000
 
 
-def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=None, up=None):
+def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=None, up=None, crosscheck=False):
     for value in (minimum,line,spacing):
         if value is not None and not (math.isfinite(value) and 1e-6 <= value <= 1e6):
             raise ValueError('Use positive finite dimensions in mm')
@@ -33,14 +34,17 @@ def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=No
     topology = mesh.topology(data)
     if topology['errors']:
         raise ValueError('Mesh review required: '+', '.join(topology['errors']))
-    triangles = np.ndarray((count,3,3),'<f4',data,96,(50,12,4)).astype(float)
-    tree = BoundsTree(triangles)
-    samples = tree.samples(spacing)
+    tree = BoundsTree(triangles(data))
+    ids = None
+    if crosscheck:
+        from .crosscheck import verify
+        vertices, ids = np.unique(tree.tri.reshape(-1,3),axis=0,return_inverse=True)
+        checks = verify(vertices,ids.reshape(-1,3),topology)
+    samples, coarse = tree.paired_samples(spacing)
     info = summarize(tree,samples,spacing,minimum,line)
-    coarse = samples if tree.area.max() <= spacing**2 else tree.samples(spacing*2)
     baseline = summarize(tree,coarse,spacing*2)
     orientations, maps = poses(tree,angle,tension,up)
-    edges = roots(tree)
+    edges = roots(tree,ids)
     report = dict(method='screen-v1', units='mm', scope='advisory', print_ready=False,
                   sha256=topology['sha256'], topology=topology, thickness=info,
                   coarse=baseline, profiles=profiles(tree), root_edges=len(edges),
@@ -50,6 +54,8 @@ def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=No
                           'Samples can miss local minima. Thin readings can be tips or edges.',
                           'No load magnitude, supports, bridges, adhesion, finish or physical strength verified.',
                           'Only listed orientations were evaluated. No printer or build volume assumed.'])
+    if crosscheck:
+        report['crosscheck'] = checks
     report['advice'] = quality.screen_review(report)
     report['proposals'] = quality.corrections(report)
     return report, tree, samples, maps, edges
@@ -70,6 +76,12 @@ def markdown(report):
             n = p['neck']
             lines.append(f"{name} = {n['at_mm']:.3f} mm has {n['area_mm2']:.3f} mm² of material, "
                          f"{100*n['reduction_fraction']:.1f}% below the smaller neighboring peak.")
+    if 'crosscheck' in report:
+        checks = report['crosscheck']
+        lines.extend(['## Independent mesh checks',
+                      f"SciPy found {checks['shells']} shell. Surface genus {checks['genus']}.",
+                      *[f"{name} volume {v:.6f} mm³" for name,v in checks['volumes_mm3'].items()],
+                      checks['scope']])
     if report['proposals']:
         lines.append('## Changes to investigate')
         for proposal in report['proposals']:
@@ -114,6 +126,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('job')
     parser.add_argument('--file',default='model.stl')
+    parser.add_argument('--crosscheck', action='store_true',help='Require Trimesh, SciPy and Manifold3D agreement')
     parser.add_argument('--minimum',type=float,help='Design wall minimum in mm')
     parser.add_argument('--line',type=float,help='Assumed extrusion width in mm for upright walls in +Z')
     parser.add_argument('--angle',type=float,help='Review downward faces steeper than this angle from vertical')

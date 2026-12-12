@@ -26,6 +26,7 @@ The optional arguments below use the same names on the command line and in the c
 | `spacing` | Square root of maximum triangle patch area in mm, default 2. Try a smaller value for refinement. Long narrow triangles can exceed this in length |
 | `up` | Extra build direction expressed in original model axes, such as `--up 1 0 1` |
 | `tension` | Known principal tensile direction in model axes. Use only if justified by a load case. This gives layer alignment first priority |
+| `crosscheck` | Require Trimesh, SciPy and Manifold3D to agree with the built-in verifier. Needs `./install.sh --engineering`. See [independent mesh checks](#independent-mesh-checks) |
 
 Record the source of any process limits or load assumptions in the job brief. No hardcoded machine, material or bridge limit is applied. Output goes into a fresh `screen-*` directory. No CAD or STL edits, slicing, workflow passes or printer commands occur.
 
@@ -37,6 +38,25 @@ Record the source of any process limits or load assumptions in the job brief. No
 - **Orientation.** Test ±X, ±Y and ±Z and any supplied extra direction. Reject line or point contact and a uniform-solid centroid on or outside the contact hull from the shortlist. Among remaining poses minimize the absolute tensile component normal to the layers when supplied, then projected area above the warning angle, then total downward projection. Prefer larger contact and then less height to break ties. Green rows are tied candidates. This order ignores build volume, real mass distribution, adhesion, critical faces, tolerances and support cost. A required bed face or interface takes precedence. The underside panel illustrates +Z when it loses, otherwise the most exposed pose.
 - **Files.** `screen.json` includes the STL digest, results, placement transforms and evidence hashes. Use rotation times the input point plus translation. `screen.png` shows the minimum known sample per original triangle and marks fully unknown faces separately. Shading provides depth. `samples.npz` stores zero-based face IDs, points, patch weights, distances (NaN for unknown), per-face angles and bed masks. `roots.json` gives edge endpoints and face IDs. `report.md` summarizes the findings.
 - **Freshness.** To bind a reviewed screen to its job add a relative `screen_report` path to `review.json`, for example `"screen_report": "screen-abc123/screen.json"`. The existing checker validates the job name, source digest and three supporting artifacts. This leaves reviewer decisions separate. Re-run after changes to the mesh, intended orientation or assumptions.
+
+## Independent mesh checks
+
+Run `./install.sh --engineering` once to add the packages pinned in dtp/requirements-engineering.txt to the preview environment. Then pass `--crosscheck` on the command line or `crosscheck: true` to `dtp_screen`. The basic install stays at NumPy, Shapely and Pillow.
+
+Trimesh checks closure and winding. SciPy counts face-connected shells. Manifold3D accepts or rejects the indexed surface and reports its genus. Both volume integrations must match the built-in signed volume to a relative 1e-8. Any disagreement stops the screen. The input is never repaired, and an explicit request never falls back to the built-in check alone. The report gains a `crosscheck` entry with package versions, volumes, shell count and genus. All other results are unchanged. Self-intersections remain unchecked.
+
+## Speed
+
+Sections and the wall scan run as NumPy array operations. The coarse thickness comparison reuses the rays of triangles that neither resolution subdivides. Reports and section areas are identical to the earlier implementation on all four bundled models.
+
+| Model | Triangles | One section before, ms | After, ms | Full screen before, s | After, s | With cross-check, s |
+|---|---|---|---|---|---|---|
+| detail | 1,370 | 2.8 | 0.9 | 0.035 | 0.039 | 0.041 |
+| bracket | 13,840 | 10.5 | 0.7 | 0.59 | 0.39 | 0.40 |
+| coupon | 26,566 | 24.4 | 3.2 | 1.17 | 0.75 | 0.78 |
+| organizer | 89,698 | 70.0 | 5.1 | 3.75 | 2.48 | 2.57 |
+
+Best of five sections and three screens on an Apple M2 Max with Python 3.15.2, NumPy 2.5.5 and Shapely 2.2.0, measured 2026-12-12. The small detail model shows no gain on the full screen. Expect different absolute times on other machines.
 
 ## Acting on findings
 
