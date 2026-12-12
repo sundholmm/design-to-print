@@ -1,0 +1,14 @@
+# Merge missing sections only into your personal Codex configuration.
+[mcp_servers.solidcraft]
+command = "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
+args = ["mcp", "--all-tools"]
+
+[mcp_servers.bambu-printer]
+command = "npx"
+args = ["-y", "bambu-printer-mcp@1.1.119"]
+
+[mcp_servers.bambu-printer.env]
+BAMBU_MODEL = "p2s"
+PRINTER_HOST = "REPLACE_LOCALLY"
+BAMBU_SERIAL = "REPLACE_LOCALLY"
+BAMBU_TOKEN = "REPLACE_LOCALLY"

@@ -1,0 +1,5 @@
+local/
+jobs/
+.env*
+__pycache__/
+.DS_Store

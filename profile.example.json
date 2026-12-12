@@ -1,0 +1,9 @@
+{
+  "printer": "P2S",
+  "nozzle_mm": null,
+  "plate": null,
+  "filament_preset": null,
+  "machine_preset": null,
+  "calibrations": [],
+  "notes": "Record measured fit by material, orientation, nozzle and process. Never include credentials."
+}

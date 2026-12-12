@@ -1,0 +1,27 @@
+# Design to print
+
+Open this checkout as the project in Codex. AGENTS.md guides the agent through the job. The Python helper tracks evidence offline. It cannot assess report quality, run a slicer, authorize printing or guarantee fit.
+
+## First use
+
+1. Clone the repository or run `git clone design-to-print.bundle design-to-print` beside the shared bundle. Enter the checkout with `cd design-to-print`.
+2. Install Python 3.11+, Git, Node with npx, SolidCraft with MCP support and Bambu Studio with your printer presets. The example uses macOS paths and the Bambu MCP version found locally. Review third-party packages before running them. No vendor software is included.
+3. For a new machine, adapt mcp.example.toml in your private Codex setup. Merge only missing entries into ~/.codex/config.toml. Replace placeholders locally and restrict access to that file. Existing configured users can skip this. Verify both tools appear, capture a SolidCraft model and check printer status. If default credentials fail, correct the local MCP environment before live operations.
+4. Run `python3 -m unittest`. Open the repo in Codex, attach photos and ask for a design. Example prompt follows.
+
+> Start job radio-v1. Use these photos and the measured mounting dimensions. Show any missing critical measurements. Prepare a P2S project, check toolpaths and stop before printing.
+
+## Manual commands
+
+- `python3 workflow.py init radio-v1` creates a fresh job and a local profile if absent. Verify local/profile.json against your hardware. Use a new job name per revision and plate.
+- Keep CAD, photos, exports, screenshots, settings, physical results and review evidence under jobs/radio-v1/. Record plate as the sliced plate identifier. Store evidence paths relative to that directory.
+- `python3 workflow.py hash jobs/radio-v1/part.gcode.3mf` prints the SHA-256 for review.json after inspection.
+- `python3 workflow.py check radio-v1` checks recorded statuses, nonempty evidence files and slice identity. Review the evidence yourself. A changed design requires fresh verification even if the old slice still matches.
+
+## Sharing
+
+Commit workflow improvements and sanitized examples only. Keep real projects, credentials and printer-specific calibration local. Ignore rules do not protect secrets pasted into tracked files. Review staged changes before publishing. To share an updated offline copy run `git bundle create ../design-to-print.bundle --all` after reviewing history.
+
+## Scope
+
+This is an original workflow for the two MCPs. No third-party project code is bundled. Reference projects for future comparison include [print3d](https://github.com/mfranzon/print3d), [3d-printing-skill](https://github.com/TrillyD13/3d-printing-skill), [3d-printing](https://github.com/wilsonwaters/3d-printing) and [bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai). Actual toolpath preview access and printer-specific calibration require a live trial.
