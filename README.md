@@ -57,3 +57,9 @@ Exit 0 means the listed comparisons succeeded, 1 reports mismatches and 2 indica
 For Bambu Studio 3MF, use a positive **one-based** plate number in review.json. Plate 2 means Metadata/plate_2.gcode and MCP plate_index 1. The checker requires exactly one such member and an XY move containing an E word. It streams up to 1 GiB of uncompressed G-code with lines up to 64 KiB. This heuristic may reject other dialects or accept non-depositing moves. Legacy raw .gcode gets only the existing file and digest checks. No parser result proves extrusion or visual quality.
 
 In Codex pass the explicit target bambu_model to inspect_print_file (p2s for the example), selected zero-based plate_index and include_preview when supported. Check the returned artifact digest against workflow.py hash. Capture layer-specific Studio Preview images separately and link them in the toolpaths report. Keep checks pending on missing evidence. The checker verifies neither the content of a report nor its freshness after CAD edits.
+
+## Reversible CAD trials
+
+On a copy, save a JSON object with three keys. Use the complete SolidCraft measure response with summary true for both `before` and `after`. For `trial` use the check_parameters response with summary true and report containing measure and errors. Select the same bodies throughout. Record parameter names, values and expected effects in the brief.
+
+`python3 -m dtp trial jobs/demo/cad.json Block z 10 11 --tolerance 0.001` checks a change from 10 to 11 mm in Z extent with 0.001 mm tolerance. The utility checks unique names, closed positive solids, stable body set, rebuild errors, the selected extent and exact equality of restored body summaries. It deliberately flags numeric drift for investigation. Matching summaries cannot prove identical topology or preservation of individual features.

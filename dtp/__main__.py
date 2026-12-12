@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+from .cad import compare
 from .mesh import inspect
 from .local import doctor, history, setup
 
@@ -27,6 +28,13 @@ def main():
     mesh.add_argument('--tolerance', type=float, required=True, help='absolute mm per axis')
     mesh.add_argument('--volume', type=float, required=True, help='CAD cubic mm')
     mesh.add_argument('--volume-tolerance', type=float, required=True, help='absolute cubic mm')
+    cad = commands.add_parser('trial', help='Check a reversible SolidCraft extent trial')
+    cad.add_argument('file', type=Path)
+    cad.add_argument('body')
+    cad.add_argument('axis', choices=list('xyz'))
+    cad.add_argument('nominal', type=float)
+    cad.add_argument('varied', type=float)
+    cad.add_argument('--tolerance', type=float, required=True)
     args = parser.parse_args()
     try:
         if args.action == 'setup':
@@ -38,7 +46,10 @@ def main():
                              args.volume, args.volume_tolerance)
             print(json.dumps(result, indent=2))
             return int(bool(result['errors']))
-        if args.action == 'doctor':
+        if args.action == 'trial':
+            result = compare(json.loads(args.file.read_text()), args.body, args.axis,
+                             args.nominal, args.varied, args.tolerance)
+        elif args.action == 'doctor':
             result = doctor(ROOT)
         elif args.action == 'record':
             if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*', args.job):
