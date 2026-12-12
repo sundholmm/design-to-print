@@ -1,0 +1,94 @@
+"""Private configuration and observations. No discovery over the network."""
+import json
+import math
+import os
+from pathlib import Path
+import plistlib
+import shutil
+import sqlite3
+import sys
+from contextlib import closing
+
+FIELDS = ('printer', 'machine_preset', 'nozzle_mm', 'plate', 'filament_preset', 'process_preset')
+
+
+def setup(root):
+    for name in ('local', 'jobs'):
+        folder = root / name
+        if folder.is_symlink():
+            raise ValueError('Private directory must be local')
+        folder.mkdir(mode=0o700, exist_ok=True)
+    profile = root / 'local/profile.json'
+    if not profile.exists():
+        with profile.open('xb') as stream:
+            stream.write((root / 'profile.example.json').read_bytes())
+
+
+def positive(value):
+    return type(value) in (float, int) and math.isfinite(value) and value > 0
+
+
+def context(root):
+    data = json.loads((root / 'local/profile.json').read_text())
+    if not isinstance(data, dict):
+        raise ValueError('Expected a profile object')
+    return {key: data.get(key) for key in FIELDS}
+
+
+def missing(profile):
+    return [k for k, v in profile.items() if not (
+        positive(v) if k == 'nozzle_mm' else isinstance(v, str) and v.strip())]
+
+
+def doctor(root):
+    result = {'python': sys.version.split()[0], 'sqlite': sqlite3.sqlite_version,
+              'mcp': 'requires live Codex checks'}
+    for binary in ('git', 'node', 'npx'):
+        result[binary] = bool(shutil.which(binary))
+    for app, binary in [('SolidCraft', 'solidcraft-cli'), ('BambuStudio', 'BambuStudio')]:
+        contents = Path('/Applications') / (app + '.app') / 'Contents'
+        result[app] = os.access(contents / 'MacOS' / binary, os.X_OK)
+        try:
+            with (contents / 'Info.plist').open('rb') as stream:
+                result[app + '_version'] = plistlib.load(stream).get('CFBundleShortVersionString')
+        except (OSError, plistlib.InvalidFileException, ValueError):
+            result[app + '_version'] = None
+    try:
+        profile = context(root)
+        result['missing_fields'] = missing(profile)
+        directory = contents / 'Resources/profiles/BBL/machine'
+        result['bundled_machine_match'] = False
+        for path in directory.glob('*.json'):
+            if path.stem != profile['machine_preset']:
+                continue
+            preset = json.loads(path.read_text())
+            result['bundled_machine_match'] = (
+                preset.get('name') == path.stem and
+                preset.get('printer_model') in (profile['printer'], 'Bambu Lab ' + str(profile['printer'])) and
+                str(profile['nozzle_mm']) in preset.get('nozzle_diameter', []))
+    except (OSError, ValueError, AttributeError, TypeError):
+        result['profile_error'] = 'Missing or invalid profile or machine definition'
+    return result
+
+
+def history(root, observation=None):
+    db = root / 'local/calibration.sqlite3'
+    if observation is None and not db.exists():
+        return []
+    with closing(sqlite3.connect(db)) as conn, conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS trials (
+            id INTEGER PRIMARY KEY, recorded TEXT DEFAULT CURRENT_TIMESTAMP,
+            profile TEXT NOT NULL, job TEXT NOT NULL, feature TEXT NOT NULL,
+            orientation TEXT NOT NULL, nominal REAL NOT NULL, measured REAL NOT NULL)""")
+        if observation is not None:
+            job, feature, orientation, nominal, measured = observation
+            profile = context(root)
+            if missing(profile) or not all(map(positive, (nominal, measured))):
+                raise ValueError('Complete the profile and supply positive finite dimensions')
+            if not feature.strip() or not orientation.strip() or not (root / 'jobs' / job / 'review.json').is_file():
+                raise ValueError('Expected a job, feature and orientation')
+            conn.execute('INSERT INTO trials(profile,job,feature,orientation,nominal,measured) VALUES(?,?,?,?,?,?)',
+                         (json.dumps(profile), job, feature, orientation, nominal, measured))
+        conn.row_factory = sqlite3.Row
+        return [dict(row) for row in conn.execute(
+            'SELECT *, measured - nominal AS deviation_mm FROM trials ORDER BY id DESC')]

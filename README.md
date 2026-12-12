@@ -25,3 +25,19 @@ Commit workflow improvements and sanitized examples only. Keep real projects, cr
 ## Scope
 
 This is an original workflow for the two MCPs. No third-party project code is bundled. Reference projects for future comparison include [print3d](https://github.com/mfranzon/print3d), [3d-printing-skill](https://github.com/TrillyD13/3d-printing-skill), [3d-printing](https://github.com/wilsonwaters/3d-printing) and [bambu-studio-ai](https://github.com/heyixuan2/bambu-studio-ai). Actual toolpath preview access and printer-specific calibration require a live trial.
+
+## Offline setup and calibration
+
+Run from the checkout with Python 3.11+ including SQLite. There are no pip dependencies, global installs or changes to Codex configuration.
+
+```sh
+python3 -m dtp setup
+python3 -m dtp doctor
+python3 -m unittest -v
+```
+
+Setup creates missing directories and copies the example only when absent. Existing users can add process_preset to local/profile.json manually. Doctor reports availability at standard macOS paths, missing profile fields and a bundled BBL machine match. Custom presets and other platforms need manual verification. Doctor is informational and does not connect to either server. In Codex check version, documents and authorized read-only printer status separately. The repository skills are solidcraft-review and bambu-slice-review.
+
+After a physical trial run `python3 -m dtp record JOB FEATURE ORIENTATION NOMINAL_MM MEASURED_MM` with the matching active profile. Use quoted labels for feature and orientation. Run `python3 -m dtp history` to see private SQLite records and signed deviations. Each observation snapshots the six preset fields at entry time. Verify these match the actual trial. Earlier profile calibration arrays remain untouched. Back up local/ and jobs/ privately.
+
+See the [roadmap](ROADMAP.md), [engineering procedure](docs/engineering-v1.md), [architecture](docs/architecture.md), [capabilities](docs/capabilities.md) and [source audit](docs/audit.md).

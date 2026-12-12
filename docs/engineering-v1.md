@@ -1,0 +1,10 @@
+# Engineering review v1
+
+Record the procedure version with each job. Every quantitative claim needs a datum, units, tolerance or explicit unknown, source and confidence. Measured physical inputs identify instrument and repeatability. Derived inputs show the calculation. Estimates remain provisional. CAD measurements describe only the digital object.
+
+1. Establish scale in the feature plane. Use distinct orthogonal references for perspective correction. Report residual mismatch and occlusion. Compare front, side and isometric against like views. Capture extra axes when the CAD front is edge-on.
+2. Check design intent after each feature. Compare extents, volume change, body count, sketch constraints and topology. For bores record centre, axis, depth and diameter. A cylinder can also be a boss or fillet. Check material side before naming it a bore.
+3. For each interface classify clearance, transition, retention or motion. Minimum diametral gap equals minimum bore minus maximum shaft. Radial gap is half that for concentric parts. Include alignment, tolerance stack, thermal exposure and printer bias. Test travel limits and intermediate interference. Use labeled offset coupons with the intended orientation and process when uncertain.
+4. Compare loads to layer bonding direction. Review roots, ribs, fillets, fastener access, feature width against extrusion width, first-layer expansion, unsupported spans, cooling, seam and removable support. Verify mechanical and environmental performance by trial.
+5. Record exact preset names and overrides, orientation, nozzle, build surface, material and slot, layer heights, widths, shells, infill, support interfaces, cooling, flow limits and adhesion. Give reasons. Review first layer, small features, unsupported starts, roofs, seams, support contacts and colour changes in actual sliced layers. Record layer numbers and screenshot paths. Include time, mass and warnings.
+6. Each check needs a reviewer decision with evidence. List physical trials separately. Changing geometry, settings or slice invalidates affected decisions. A passing script cannot authorize printing.

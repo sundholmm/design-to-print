@@ -4,6 +4,7 @@
   "plate": null,
   "filament_preset": null,
   "machine_preset": null,
+  "process_preset": null,
   "calibrations": [],
   "notes": "Record measured fit by material, orientation, nozzle and process. Never include credentials."
 }
