@@ -2,14 +2,17 @@
 
 ## 1. Try it without hardware
 
-Use Git and Python 3.11+ with SQLite. If GitHub asks for access, sign in with an account that can clone this repository. Open Terminal and run the following.
+Use Git and Python 3.15 with SQLite. If GitHub asks for access, sign in with an account that can clone this repository. Open Terminal and run the following.
 
 ```sh
 git clone https://github.com/sundholmm/design-to-print.git
 cd design-to-print
-./install.sh --offline
+./install.sh --workspace "$HOME/DesignToPrint" --offline
+cd ~/DesignToPrint
 python3 -m dtp demo organizer
 ```
+
+This creates a non-Git workspace from the checked-out commit. Keep using that folder for the steps below. To run the setup wizard immediately instead, use `./install.sh` from the checkout. See [workspace management](docs/workspace.md) for migration, updates and rollback.
 
 Look for **mesh_pass true** and **print_ready false**. Open the reported Markdown file. The first run uses jobs/demo-organizer-001/. Each repeat gets a new directory. No CAD app, account with a printer vendor, credentials or network connection is needed after cloning. Missing optional apps and printer settings are normal. A workflow review should still say incomplete.
 
@@ -19,8 +22,8 @@ Run `./install.sh` in your own Terminal for interactive setup. Press Return to s
 
 | Client | First try |
 |---|---|
-| Codex | Open the checkout as a project. Ask “Run the getting-started demo and show the result.” The repository skill uses the shell. |
-| Claude Code | Run `claude` from the checkout, then `/getting-started`. Review any project MCP approval prompts. |
+| Codex | Open ~/DesignToPrint as a project. Ask “Run the getting-started demo and show the result.” The repository skill uses the shell. |
+| Claude Code | Run `claude` from ~/DesignToPrint, then `/getting-started`. Review any project MCP approval prompts. |
 | Claude Desktop | In the wizard choose claude-desktop and add **design-to-print**. Quit and reopen Claude, check the local tools, then ask “Read dtp_guide, run dtp_demo for organizer and show the image and measurements.” |
 
 The design-to-print server is optional for clients with shell access. It offers dtp_guide, dtp_doctor, dtp_demo and dtp_compare. It does not expose a shell or print commands. Only approve sharing outputs you intend the client to see.
@@ -31,7 +34,7 @@ For a single addition, preview the command below, then repeat with `--apply`. Cl
 python3 -m dtp configure claude-desktop design-to-print
 ```
 
-The installer targets the Codex home config.toml, project .mcp.json for Claude Code or ~/Library/Application Support/Claude/claude_desktop_config.json. Keep this checkout in place. After moving it, review absolute paths. To undo, remove only the entries you added and restart. For restricted clients, manually merge the preview into the appropriate configuration. See [Codex MCP](https://developers.openai.com/codex/mcp/), [Claude Code project scope](https://code.claude.com/docs/en/mcp#project-scope) and [Claude Desktop local servers](https://modelcontextprotocol.io/docs/develop/connect-local-servers).
+The installer targets the Codex home config.toml, project .mcp.json for Claude Code or ~/Library/Application Support/Claude/claude_desktop_config.json. Keep your daily workspace in place. After moving it, review absolute paths. To undo, remove only the entries you added and restart. For restricted clients, manually merge the preview into the appropriate configuration. See [Codex MCP](https://developers.openai.com/codex/mcp/), [Claude Code project scope](https://code.claude.com/docs/en/mcp#project-scope) and [Claude Desktop local servers](https://modelcontextprotocol.io/docs/develop/connect-local-servers).
 
 ## 3. Try editable CAD or visual comparisons
 
@@ -48,7 +51,7 @@ Skip this section for demos. If an existing server works, keep it and skip crede
 1. Install Bambu Studio and select your actual printer, nozzle, bed and filament. Run `python3 -m dtp setup-printer` for the six profile fields. Use a short model such as P2S. Leave unknowns blank. Never put credentials in the profile.
 2. For direct LAN access on a **P2S**, check **Settings → LAN Only**. Enabling it disables cloud access including Bambu Handy. On a trusted network, read the printer warnings and check **Settings → LAN Only → Developer Mode**. The wizard asks about both separately. It changes neither. Other firmware or models may differ. See the [P2S manual, section 7.3](https://csm.bblcdn.com/hub/9425242c00344b0e801b6179f9a243aa.pdf#page=69) and the [Bambu MCP setup guide](https://github.com/DMontgomery40/bambu-printer-mcp/blob/main/docs/SETUP.md#enabling-developer-mode-for-direct-lan).
 3. Check Device Info for the serial and LAN or network settings for the address and access code. In Terminal run `python3 -m dtp setup-lan`. Enter the printer address, serial and LAN code at the hidden prompts. Never paste them in chat. No cloud password is needed.
-4. The optional connection file is **plaintext**, mode 0600, in ignored local/connection.json. Keep the checkout and backups private. To replace it, move it to private storage, repeat setup and restart your client. Existing external MCP registrations do not use this file automatically.
+4. The optional connection file is **plaintext**, mode 0600, in local/connection.json. Keep the workspace and backups private. To replace it, move it to private storage, repeat setup and restart your client. Existing external MCP registrations do not use this file automatically.
 5. The wizard's bambu-printer entry uses npx and a pinned third-party package. Upstream recommends Node 24. Review [the server](https://github.com/DMontgomery40/bambu-printer-mcp) before enabling it. On startup npx may download packages and receives the connection environment. The server exposes hardware controls. Keep tool approvals on.
 6. Restart the client. Ask “List the Bambu tools and read status only. Report nozzle and material types without identifiers. Do not upload, change settings or print.” If unreachable, retry once, check macOS Local Network permission and confirm the computer and printer share the intended network. Never infer dispatch readiness from connectivity.
 
@@ -56,4 +59,4 @@ Skip this section for demos. If an existing server works, keep it and skip crede
 
 > Start a fresh revision for this part. Use the attached photos, ask for missing fit measurements, and show a measured model and a full-scale test coupon. Prepare a slice only with confirmed settings. Stop before printing.
 
-Keep personal jobs and calibration history in ignored jobs/ and local/. See the [review procedure](AGENTS.md). Explicit approval is required for every physical print.
+Keep personal jobs and calibration history in jobs/ and local/. See the [review procedure](AGENTS.md). Explicit approval is required for every physical print.

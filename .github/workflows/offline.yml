@@ -5,21 +5,19 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python: ['3.11', '3.13', '3.15']
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python }}
+          python-version: '3.15'
       - run: ./install.sh --offline
-      - run: python -m dtp demo organizer
-      - run: python -m unittest -v
+      - run: ./install.sh --previews
+      - run: local/preview315/bin/python -m unittest -v
       - run: git check-ignore .mcp.json && git check-ignore local/connection.json && git check-ignore local/profile.json && git check-ignore jobs/example/brief.md
-      - if: matrix.python == '3.13'
-        run: |
-          ./install.sh --previews
-          local/preview/bin/python -m unittest -v test_preview
+      - run: |
+          ./install.sh --workspace "$RUNNER_TEMP/Daily work" --offline
+          cd "$RUNNER_TEMP/Daily work"
+          python -m dtp demo organizer
+          test ! -e .git

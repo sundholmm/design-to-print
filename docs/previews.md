@@ -1,12 +1,12 @@
 # Compare detail before changing the model
 
-Use an unmodified binary STL in the job, exported in mm with the intended layer plane parallel to XY. Verify it first. Install the optional preview environment once with `./install.sh --previews`. This downloads the packages pinned in requirements-preview.txt. It uses uv and Python 3.13 when uv is available, otherwise Python 3.11–3.13 with venv and pip.
+Use an unmodified binary STL in the job, exported in mm with the intended layer plane parallel to XY. Verify it first. Install the optional preview environment once with `./install.sh --previews`. This downloads the packages pinned in requirements-preview.txt. It uses Python 3.15 with uv or venv and pip. Run it inside your daily workspace. Older preview environments are left untouched.
 
 ## Reproduce the README image
 
 ```sh
 python3 -m dtp demo detail
-local/preview/bin/python -m dtp.preview jobs/demo-detail-001/model.stl \
+local/preview315/bin/python -m dtp.preview jobs/demo-detail-001/model.stl \
   --z 1.01 --variant 0 0.42 --variant 0 0.32 --variant 0.10 0.42
 ```
 

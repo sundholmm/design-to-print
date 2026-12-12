@@ -8,7 +8,7 @@ from dtp.local import setup
 from dtp.fit import problems
 from dtp.slice import plate_payload
 
-ROOT = Path(__file__).resolve().parent
+from dtp.paths import ROOT
 CHECKS = 'dimensions reference fit mesh manufacturing settings slicer toolpaths'.split()
 
 

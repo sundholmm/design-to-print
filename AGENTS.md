@@ -1,6 +1,6 @@
 # Design to print
 
-Use this workflow for physical design jobs in this checkout. Keep private data inside ignored jobs/ and local/. Never copy credentials into prompts, reports or Git. Never change an open design without authorization. Work on a separate revision.
+Use this workflow for physical design jobs in this project. Keep private data inside jobs/ and local/. In a daily workspace never initialize Git or edit system/ or its linked entry points. Run software updates from the separate development checkout. Never copy credentials into prompts, reports or Git. Never change an open design without authorization. Work on a separate revision.
 
 1. Run python3 workflow.py init NAME for a new job. Read local/profile.json. Check live MCP availability, SolidCraft version and active document, Bambu Studio version, nozzle, plate and material. Use read-only status if authorized. If unavailable, continue offline with uncertainties recorded. Never substitute another machine preset.
 2. In brief.md record purpose, loads, environment, material, photos and a dimension table with feature, mm, tolerance, source and confidence. Distinguish measured, derived and estimated. Correct perspective only where supported by references. Ask for missing critical dimensions before locking mating geometry. For a faceplate request mounting centre distances, shaft diameters, rear clearance and a straight-on photo with scale in the same plane.

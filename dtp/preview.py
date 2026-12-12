@@ -144,7 +144,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         path = args.file.resolve(strict=True)
-        jobs = Path(__file__).resolve().parents[1] / 'jobs'
+        from .paths import ROOT
+        jobs = ROOT / 'jobs'
         if not path.is_relative_to(jobs) or path.suffix.lower() != '.stl':
             raise ValueError('Use an STL in a private job')
         print(generate(path,args.z,args.variant,args.window))

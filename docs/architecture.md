@@ -1,6 +1,6 @@
 # Architecture and trust boundaries
 
-Codex coordinates two external MCP servers. Python is an offline evidence layer with no print transport. The checkout contains the operating procedure, skills, tests and engineering guidance. Each ignored jobs/NAME directory owns one plate and revision. Ignored local/ holds machine configuration and calibration history. Never include a raw status response, access code, serial or host in a report.
+Codex or Claude coordinates two external MCP servers. Python is an offline evidence layer with no print transport. The checkout contains the operating procedure, skills, tests and engineering guidance. The daily workspace has no Git metadata. Each jobs/NAME directory owns one plate and revision. The private local/ directory holds machine configuration and calibration history. Never include a raw status response, access code, serial or host in a report.
 
 | Producer | Output | Consumer and invariant |
 |---|---|---|
@@ -20,6 +20,6 @@ Keep pending or failed results with reasons. A missing preset stops slicing. A m
 
 ## Client adapters
 
-Codex and Claude Code can run the Python utilities in the checkout. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers fixed demos, the shared guide, a redacted doctor and a job-specific section comparison. These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
+Codex and Claude Code can run the Python utilities in the daily workspace. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers fixed demos, the shared guide, a redacted doctor and a job-specific section comparison. These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
 
 The optional Bambu launcher reads private LAN settings only when starting the vendor server, checks file permissions and compares the saved model to the active profile. It passes settings through the child process environment. Never share local/, jobs/ or generated client configuration. The setup wizard writes only missing entries and leaves existing server definitions unchanged.

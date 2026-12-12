@@ -4,16 +4,19 @@ Turn a sketch, photo or description into an editable SolidCraft design, check th
 
 [Quickstart](QUICKSTART.md) · [Visual comparisons](docs/previews.md) · [Capability matrix](docs/capabilities.md) · [Roadmap](ROADMAP.md)
 
-## Try it in a fresh clone
+## Create your personal workspace
 
 ```sh
 git clone https://github.com/sundholmm/design-to-print.git
 cd design-to-print
-./install.sh --offline
+./install.sh
+cd ~/DesignToPrint
 python3 -m dtp demo organizer
 ```
 
-Git and Python 3.11+ are enough for the offline example. Run `./install.sh` for the optional macOS wizard, including client setup and private printer settings. For Claude Desktop add the **design-to-print** server. Then ask your assistant to **run the getting-started demo and show the results**.
+Use Git and Python 3.15. Skip the optional setup prompts to try a demo without hardware. Open **~/DesignToPrint** for daily work. The separate Git checkout is for development and updates. No printer data or jobs are imported automatically. For Claude Desktop add the **design-to-print** server. Then ask your assistant to **run the getting-started demo and show the results**.
+
+From the development checkout, `./install.sh --update` fetches the published main branch. Use `--update --from-local` for tracked development changes or `--rollback` to restore the previous software. See [workspace management](docs/workspace.md) for private data, backups and offline use.
 
 ## What a run produces
 
@@ -50,7 +53,7 @@ The [engineering workflow](AGENTS.md) keeps measured, derived and estimated valu
 
 ## Sharing
 
-Commit workflow improvements and sanitized examples only. Keep real projects, credentials and printer-specific calibration local. Ignore rules do not protect secrets pasted into tracked files. Review staged changes before publishing. To share an updated offline copy run `git bundle create ../design-to-print.bundle --all` after reviewing history.
+Run Git commands only from the development checkout. Commit workflow improvements and sanitized examples only. Keep real projects, credentials and printer-specific calibration local. Ignore rules do not protect secrets pasted into tracked files. Review staged changes before publishing. To share an updated offline copy run `git bundle create ../design-to-print.bundle --all` after reviewing history.
 
 ## Scope
 
@@ -58,12 +61,11 @@ This is an original workflow for the two MCPs. No third-party project code is bu
 
 ## Offline setup and calibration
 
-Run from the checkout with Python 3.11+ including SQLite. These offline commands use only the standard library. The optional visual preview has a separate environment.
+Run from your workspace with Python 3.15 including SQLite. These offline commands use only the standard library. The optional visual preview has a separate environment.
 
 ```sh
 python3 -m dtp setup
 python3 -m dtp doctor
-python3 -m unittest -v
 ```
 
 Setup creates missing directories and copies the example only when absent. Existing users can add process_preset to local/profile.json manually. Doctor reports availability at standard macOS paths, missing profile fields and a bundled BBL machine match. Custom presets and other platforms need manual verification. Doctor is informational and does not connect to either server. In Codex check version, documents and authorized read-only printer status separately. The repository skills are getting-started, solidcraft-review and bambu-slice-review.

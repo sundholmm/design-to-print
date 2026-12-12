@@ -7,8 +7,8 @@ import os
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dtp.paths import ROOT
 
 from dtp import demo, local, onboard
 
@@ -40,7 +40,7 @@ def comparison(job, file, z, variants):
     path = ROOT / 'jobs' / job / file
     if any(p.is_symlink() for p in (path, path.parent, path.parent.parent)) or not path.is_file():
         raise ValueError
-    python = ROOT / 'local/preview/bin/python'
+    python = ROOT / 'local/preview315/bin/python'
     if not python.is_file():
         return [text('Run ./install.sh --previews in the project terminal first.')]
     if not isinstance(variants, list) or not 1 <= len(variants) <= 8:

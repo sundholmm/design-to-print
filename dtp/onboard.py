@@ -80,7 +80,10 @@ def connection(root):
         raise ValueError('Use a private interactive terminal for connection setup')
     if path.exists() or path.is_symlink():
         raise ValueError('Connection file already exists. Move it privately before replacing it.')
-    if subprocess.run(['git', 'check-ignore', '-q', 'local/connection.json'], cwd=root).returncode:
+    if (root / 'system/.release.json').is_file():
+        if any((p / '.git').exists() for p in (root, *root.parents)):
+            raise ValueError('Keep the private workspace outside Git')
+    elif subprocess.run(['git', 'check-ignore', '-q', 'local/connection.json'], cwd=root).returncode:
         raise ValueError('Connection file must be ignored and untracked in this checkout')
     print('Direct LAN guide — https://github.com/DMontgomery40/bambu-printer-mcp/blob/main/docs/SETUP.md')
     print('Check the model and identity on the printer. Use Settings → Device Info for the serial.')
@@ -95,7 +98,7 @@ def connection(root):
         print('Find the access code on the printer LAN settings screen.')
     else:
         print('Check the model manual for LAN access settings and cloud limitations.')
-    if not yes('Save LAN details as plaintext in ignored local/connection.json (owner only)?'):
+    if not yes('Save LAN details as plaintext in private local/connection.json (owner only)?'):
         return
     with warnings.catch_warnings():
         warnings.simplefilter('error', getpass.GetPassWarning)
@@ -207,7 +210,7 @@ def diagnostics(root):
             states[client] = [s for s in SERVERS if s in servers]
         except (OSError, ValueError):
             states[client] = 'unreadable'
-    return dict(preview_environment=(root / 'local/preview/bin/python').is_file(),
+    return dict(preview_environment=(root / 'local/preview315/bin/python').is_file(),
                 node_recommendation='Node 24 for Bambu MCP',
                 solidcraft_live_hint='Open SolidCraft, enable Let agents connect and run doctor --solidcraft-port PORT',
                 codex=bool(shutil.which('codex') or Path('/Applications/Codex.app').exists()),

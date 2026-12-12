@@ -11,7 +11,7 @@ from .cad import compare
 from .mesh import inspect
 from .local import doctor, history, setup
 
-ROOT = Path(__file__).resolve().parents[1]
+from .paths import ROOT
 
 
 def main():
