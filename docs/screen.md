@@ -1,0 +1,43 @@
+# Where should this part sit on the bed?
+
+Ask the assistant to **screen my STL, show me the thin areas and compare build directions**. Start with one closed binary STL in mm per body under a private job. Use the actual design minimum if specified. If that value is unknown, the tool reports sampled distances and leaves the decision open.
+
+![Bracket geometry review](../examples/bracket/screen.png)
+
+The bracket's wide base is a promising first orientation. With +Z up the model has about 1,113 mm² of flat contact. Turning it to −Y up reduces that to 192 mm² and puts a large horizontal face over empty space. The screen also locates the sharp inside corner and reduced material through the mounting holes. Review these features against the actual fasteners and loading before proposing a fillet, gusset or larger section. A mounting surface may have to remain flat.
+
+## Try it
+
+In the personal workspace run `./install.sh --previews` once. The local assistant tool is `dtp_screen`. For a terminal demo use the job name returned by the first command in the second.
+
+```sh
+python3 -m dtp demo bracket
+local/preview315/bin/python -m dtp.screen demo-bracket-001
+```
+
+The optional arguments below use the same names on the command line and in the client. For instance, to explore the nine-fin example with an assumed extrusion width, run `python3 -m dtp demo detail` followed by `local/preview315/bin/python -m dtp.screen demo-detail-001 --line 0.42` with the returned job name.
+
+| Argument | Meaning |
+|---|---|
+| `file` | Job-local filename, default `model.stl`. No paths or links |
+| `minimum` | Design thickness threshold in mm, applied to all sampled surfaces |
+| `line` | Assumed line width in mm for vertical wall faces in the original +Z orientation. Check actual slice paths, especially for variable widths |
+| `angle` | Optional warning angle from vertical in degrees. Only steeper downward faces above the bed count toward the first overhang comparison |
+| `spacing` | Square root of maximum triangle patch area in mm, default 2. Try a smaller value for refinement. Long narrow triangles can exceed this in length |
+| `up` | Extra build direction expressed in original model axes, such as `--up 1 0 1` |
+| `tension` | Known principal tensile direction in model axes. Use only if justified by a load case. This gives layer alignment first priority |
+
+Record the source of any process limits or load assumptions in the job brief. No hardcoded machine, material or bridge limit is applied. Output goes into a fresh `screen-*` directory. No CAD or STL edits, slicing, workflow passes or printer commands occur.
+
+## Reading the evidence
+
+- **Thickness.** For each triangle or subdivided patch, cast a ray from its centroid through the material along the inward geometric normal. A bounding box tree narrows the search. Stop at the first positive hit. Reject ambiguous exits, including incidence more than 60° away from the outgoing normal. Never substitute a later hit across an air gap. Keep unknown samples separate. Compare the minimum with a coarser run at twice the area scale. The surface area under a threshold sums patch weights and may count both sides of a wall. It is an estimate. Use [cross sections](previews.md) and CAD to investigate tips, holes and narrow regions.
+- **Weak-point candidates.** Highlight re-entrant edges turning at least 45° and compare 41 equally spaced cross sections on each model axis. Report the deepest dip at least 20% below the smaller peak on either side. These are review heuristics. Decorative grooves, individual triangle edges and intended holes can trigger them. Short or off-axis weaknesses can be missed. No load capacity or safety factor follows from these measurements.
+- **Overhangs.** A vertical wall reads 0° and a horizontal underside 90°. Exclude triangles on the bed plane. Sum each remaining downward face's area projected onto the bed, including stacked projections. This differs from support area. Inspect bridges, local overlaps, support access, finish, actual toolpaths and first-layer coverage in Studio.
+- **Orientation.** Test ±X, ±Y and ±Z and any supplied extra direction. Reject line or point contact and a uniform-solid centroid on or outside the contact hull from the shortlist. Among remaining poses minimize the absolute tensile component normal to the layers when supplied, then projected area above the warning angle, then total downward projection. Prefer larger contact and then less height to break ties. Green rows are tied candidates. This order ignores build volume, real mass distribution, adhesion, critical faces, tolerances and support cost. A required bed face or interface takes precedence. The underside panel illustrates +Z when it loses, otherwise the most exposed pose.
+- **Files.** `screen.json` includes the STL digest, results, placement transforms and evidence hashes. Use rotation times the input point plus translation. `screen.png` shows the minimum known sample per original triangle and marks fully unknown faces separately. Shading provides depth. `samples.npz` stores zero-based face IDs, points, patch weights, distances (NaN for unknown), per-face angles and bed masks. `roots.json` gives edge endpoints and face IDs. `report.md` summarizes the findings.
+- **Freshness.** To bind a reviewed screen to its job add a relative `screen_report` path to `review.json`, for example `"screen_report": "screen-abc123/screen.json"`. The existing checker validates the job name, source digest and three supporting artifacts. This leaves reviewer decisions separate. Re-run after changes to the mesh, intended orientation or assumptions.
+
+## Limits
+
+The preliminary check rejects broken edges, winding or normal conflicts, multiple shells and nonpositive volume. Self-intersections and non-manifold vertices remain unchecked and can invalidate results. Use verified exports and keep questionable geometry pending. The limits are 200,000 triangles, 300,000 sampled patches and bounded traversal and image work. If the screen stops, report the gap. A split or simplified mesh needs its own review. The report remains a geometric estimate until checked against CAD, slices and physical trials.

@@ -42,6 +42,8 @@ Keep a reviewable private job for each revision and plate. Deliver partial resul
 
 **Phase B pilot.** The [organizer revision loop](docs/redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. General strategy selection, additional pattern families, manufacturing feedback and automatic resumption remain open.
 
+**Manufacturing pilot.** The [geometry screen](docs/screen.md) adds sampled wall distances, overhang maps, orientation comparison and structural review cues across standalone meshes. Self-intersection checks, actual layer support and bridge evidence, load cases and physical tests remain open.
+
 ## Existing milestones
 
 | Milestone | Work and exit test | State |

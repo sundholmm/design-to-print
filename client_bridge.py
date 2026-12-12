@@ -1,5 +1,6 @@
 """Client entry point. The offline MCP never starts a printer server."""
 import json
+import math
 import re
 import subprocess
 import base64
@@ -14,6 +15,15 @@ from dtp.organizer import Brief
 from dtp import demo, local, onboard, quality
 
 TOOLS = [
+    dict(name='dtp_screen', description='Inspect a single closed binary job STL in mm. Compare six build '
+         'directions, wall samples, overhangs and potential weak points. Optional minimum and line '
+         'in mm, angle from vertical in degrees, tension axis and custom up in model coordinates. '
+         'Requires preview environment. No CAD changes, slicing or printing.',
+         inputSchema={'type':'object','required':['job'],'additionalProperties':False,
+                      'properties':{'job':{'type':'string'},'file':{'type':'string'},
+                                    **{k:{'type':'number'} for k in ('minimum','line','spacing','angle')},
+                                    **{k:{'type':'array','minItems':3,'maxItems':3,'items':{'type':'number'}}
+                                       for k in ('tension','up')}}}),
     dict(name='dtp_redesign', description='Build a new standalone symmetric three-pocket organizer only. '
          'Supply fixed dimensions and minimum clear openings in mm. Uses SolidCraft CLI and preview '
          'environment, creates new private jobs and checks exported geometry. No slicing or printing.',
@@ -163,7 +173,41 @@ def redesign(name, seed=None, **inputs):
     return content
 
 
+def screen(job, file='model.stl', **options):
+    if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job)
+            or not re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
+        raise ValueError
+    python = ROOT/'local/preview315/bin/python'
+    if not python.is_file():
+        return [text('Run ./install.sh --previews in the project terminal first.')]
+    command = [python,'-m','dtp.screen',job,'--file='+file]
+    for key, value in options.items():
+        if key in ('tension','up') and isinstance(value,list) and len(value)==3:
+            numbers = value
+        elif key in ('minimum','line','spacing','angle'):
+            numbers = [value]
+        else:
+            raise ValueError
+        if not all(type(v) in (float,int) and math.isfinite(v) for v in numbers):
+            raise ValueError
+        command.extend(['--'+key,*map(str,numbers)])
+    try:
+        proc = subprocess.run(command,cwd=ROOT,timeout=180,capture_output=True,text=True)
+    except subprocess.SubprocessError:
+        raise ValueError from None
+    if proc.returncode:
+        reason = proc.stderr.split('error: ')[-1].strip() if proc.returncode == 2 else 'Analysis failed'
+        return [text('Screen incomplete. '+reason[:300])]
+    out = Path(proc.stdout.strip())
+    report = json.loads((out/'screen.json').read_text())
+    report['directory'] = str(out.relative_to(ROOT))
+    return [text(json.dumps(report)), {'type':'image','mimeType':'image/png',
+            'data':base64.b64encode((out/'screen.png').read_bytes()).decode()}]
+
+
 def call(name, args):
+    if name == 'dtp_screen':
+        return screen(**args)
     if name == 'dtp_redesign':
         return redesign(**args)
     if name == 'dtp_quality':

@@ -1,0 +1,115 @@
+"""Screen one closed, single-shell binary STL in mm. Never change the source."""
+import argparse
+import json
+import math
+from pathlib import Path
+import re
+import tempfile
+
+import numpy as np
+from shapely.errors import GEOSException
+
+import workflow
+from . import mesh, quality
+from .paths import ROOT
+from .poses import poses, profiles, roots, unit
+from .screen_view import sheet
+from .thickness import BoundsTree, summarize
+
+MAX_FACES = 200000
+
+
+def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=None, up=None):
+    for value in (minimum,line,spacing):
+        if value is not None and not (math.isfinite(value) and 1e-6 <= value <= 1e6):
+            raise ValueError('Use positive finite dimensions in mm')
+    if angle is not None and not 0 <= angle <= 90:
+        raise ValueError('Use an angle between 0 and 90 degrees from vertical')
+    if tension is not None:
+        tension = unit(tension)
+    count = int.from_bytes(data[80:84],'little')
+    if count > MAX_FACES:
+        raise ValueError('Use a binary STL with at most 200,000 faces')
+    topology = mesh.topology(data)
+    if topology['errors']:
+        raise ValueError('Mesh review required: '+', '.join(topology['errors']))
+    triangles = np.ndarray((count,3,3),'<f4',data,96,(50,12,4)).astype(float)
+    tree = BoundsTree(triangles)
+    samples = tree.samples(spacing)
+    info = summarize(tree,samples,spacing,minimum,line)
+    coarse = samples if tree.area.max() <= spacing**2 else tree.samples(spacing*2)
+    baseline = summarize(tree,coarse,spacing*2)
+    orientations, maps = poses(tree,angle,tension,up)
+    edges = roots(tree)
+    report = dict(method='screen-v1', units='mm', scope='advisory', print_ready=False,
+                  sha256=topology['sha256'], topology=topology, thickness=info,
+                  coarse=baseline, profiles=profiles(tree), root_edges=len(edges),
+                  longest_root=edges[0] if edges else None, orientations=orientations,
+                  angle_limit_deg=angle, tension_axis=None if tension is None else tension.tolist(),
+                  limits=['Self-intersections and non-manifold vertices are not ruled out.',
+                          'Samples can miss local minima. Thin readings can be tips or edges.',
+                          'No load magnitude, supports, bridges, adhesion, finish or physical strength verified.',
+                          'Only listed orientations were evaluated. No printer or build volume assumed.'])
+    report['advice'] = quality.screen_review(report)
+    return report, tree, samples, maps, edges
+
+
+def markdown(report):
+    wall = report['thickness']
+    lines = ['# Geometry review', '', '![Geometry estimate](screen.png)', '',
+             *report['advice'], '', '## Measured locations', '']
+    if wall['minimum_mm'] is not None:
+        lines.append(f"Minimum sampled distance {wall['minimum_mm']:.4f} mm on face {wall['face']} "
+                     f"at {np.round(wall['point_mm'],4).tolist()} mm.")
+    if report['longest_root']:
+        edge = report['longest_root']
+        lines.append(f"Longest flagged inside edge from {edge['start_mm']} to {edge['end_mm']} mm.")
+    for name,p in report['profiles'].items():
+        if p['neck']:
+            n = p['neck']
+            lines.append(f"{name} = {n['at_mm']:.3f} mm has {n['area_mm2']:.3f} mm² of material, "
+                         f"{100*n['reduction_fraction']:.1f}% below the smaller neighboring peak.")
+    lines.extend(['','## Limits','',*report['limits'],'','Input SHA-256 `'+report['sha256']+'`'])
+    return '\n\n'.join(line for line in lines if line)+'\n'
+
+
+def run(job, file='model.stl', **options):
+    if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job)
+            or not re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
+        raise ValueError('Use a job name and a local STL filename')
+    path = ROOT/'jobs'/job/file
+    if any(p.is_symlink() for p in (path,path.parent,path.parent.parent)) or not path.is_file():
+        raise ValueError('Use a regular file inside the job')
+    if path.stat().st_size > 84+50*MAX_FACES:
+        raise ValueError('File exceeds the 200,000 triangle budget')
+    data = path.read_bytes()
+    report, tree, samples, maps, edges = analyze(data,**options)
+    report.update(job=job, file=file)
+    image = sheet(tree,samples,report,maps)
+    out = Path(tempfile.mkdtemp(prefix='screen-',dir=path.parent))
+    image.save(out/'screen.png')
+    pts, ids, weights, distances = samples
+    np.savez_compressed(out/'samples.npz', points_mm=pts, face=ids, area_mm2=weights,
+                        distance_mm=distances, **{'angle_'+k: v[0] for k,v in maps.items()},
+                        **{'bed_'+k: v[1] for k,v in maps.items()})
+    (out/'roots.json').write_text(json.dumps(edges,allow_nan=False)+'\n')
+    report['artifacts'] = {name: workflow.digest(out/name) for name in ('screen.png','samples.npz','roots.json')}
+    (out/'screen.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
+    (out/'report.md').write_text(markdown(report))
+    return out
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('job')
+    parser.add_argument('--file',default='model.stl')
+    parser.add_argument('--minimum',type=float,help='Design wall minimum in mm')
+    parser.add_argument('--line',type=float,help='Assumed extrusion width in mm for upright walls in +Z')
+    parser.add_argument('--angle',type=float,help='Review downward faces steeper than this angle from vertical')
+    parser.add_argument('--spacing',type=float,default=2.,help='Square root of maximum sample patch area in mm')
+    parser.add_argument('--tension',nargs=3,type=float,help='Known tensile axis in model coordinates')
+    parser.add_argument('--up',nargs=3,type=float,help='Additional build direction in model coordinates')
+    try:
+        print(run(**vars(parser.parse_args())))
+    except (ValueError,OSError,GEOSException) as exc:
+        parser.error(str(exc))

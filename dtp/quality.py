@@ -272,3 +272,26 @@ def section_review(components, holes, rows):
     return dict(status='geometric_estimate', original=dict(components=components, holes=holes),
                 variants=variants, guidance=EXTRA['detail'],
                 limitation='Equal counts can mask local changes. No slice or physical outcome inferred.')
+
+
+def screen_review(report):
+    """Turn geometric findings into bounded actions. Keep process and design limits separate."""
+    notes = []
+    poses = report['orientations']['shortlist']
+    if poses:
+        notes.append('Compare '+', '.join(poses)+' up in the slicer. '+BASE['orientation']['verify'])
+    else:
+        notes.append('No stable planar base found among the tested poses. Try another face or a custom axis.')
+    wall = report['thickness']
+    if wall.get('design',{}).get('below_samples'):
+        notes.append('Below the design minimum at sampled locations. Cross-check the section and '
+                     'consider local thickening while protecting clearances.')
+    if wall.get('line',{}).get('below_samples'):
+        notes.append('Some upright surfaces in +Z are thinner than the stated extrusion width. '
+                     'Check actual path continuity before changing the design.')
+    if wall['unknown']:
+        notes.append('Some inward rays have ambiguous exits. Cross-check these locations in CAD.')
+    if report['root_edges'] or any(p['neck'] for p in report['profiles'].values()):
+        notes.append('Review flagged inside corners and reduced sections against the actual load path. '
+                     + EXTRA['load']['choice'])
+    return notes

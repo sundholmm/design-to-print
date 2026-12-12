@@ -8,7 +8,8 @@
 | Parametric modeling | SolidCraft | Live copy opened, measured, varied and restored. Native copy and STEP exported or retained |
 | Feature geometry | SolidCraft measure, body_topology | Closed bodies and cylinder data observed. Manufacturing tolerances and fit unproven |
 | Reference comparison | SolidCraft screenshot, compare_picture | CAD views captured. Physical reference comparison pending |
-| Mesh | Offline verifier | Binary STL checks only. Self-intersections, minimum wall and STEP equivalence pending |
+| Mesh | Offline verifier | Binary STL checks only. Self-intersections, global minimum wall and STEP equivalence pending |
+| [Geometry screen](screen.md) | dtp_screen | Sampled thickness, inside corners, section dips and overhang maps for six directions plus an optional custom pose. No strength or support prediction |
 | Fit and FDM | design_guidance + reviewer | Fit and flexure guidance reachable. Coupon, loads and motion review pending |
 | Machine | Studio + get_printer_status | Installed preset and live nozzle observed. Plate, material choice, process and mapping require confirmation |
 | Projects | Studio, get_slice_settings, slice_stl | Eight single-plate detail projects sliced via local Studio CLI. GUI round trip pending |

@@ -63,6 +63,24 @@ def check(job):
         if data.get('schema') != 2:
             errors.append('unsupported review schema')
         errors.extend(problems(data.get('fit_plan'), artifact))
+    if 'screen_report' in data:
+        name = data['screen_report']
+        path = artifact(name)
+        try:
+            if not path or path.name != 'screen.json':
+                raise ValueError
+            report = json.loads(path.read_text())
+            if report['method'] != 'screen-v1' or report['job'] != job.name:
+                raise ValueError
+            source = artifact(report['file'])
+            if not source or digest(source) != report['sha256']:
+                raise ValueError
+            for key in ('screen.png','samples.npz','roots.json'):
+                evidence = artifact(str(Path(name).parent/key))
+                if not evidence or digest(evidence) != report['artifacts'][key]:
+                    raise ValueError
+        except (ValueError, KeyError, TypeError, OSError):
+            errors.append('missing, mismatched or changed geometry screen')
     if 'geometry_record' in data:
         from dtp.organizer import record_errors
         errors.extend(record_errors(data['geometry_record'], data.get('revision'), job.name, artifact, digest))

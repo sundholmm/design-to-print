@@ -25,6 +25,15 @@ def inspect(data, expected, tolerance, volume, volume_tolerance):
         raise ValueError('Expected positive finite extents and volume')
     if not all(isfinite(x) and x >= 0 for x in (tolerance, volume_tolerance)):
         raise ValueError('Invalid tolerance')
+    return _inspect(data, expected, tolerance, volume, volume_tolerance)
+
+
+def topology(data):
+    """Check one shell without implying that an independent CAD target was provided."""
+    return _inspect(data, None, None, None, None)
+
+
+def _inspect(data, expected, tolerance, volume, volume_tolerance):
     count = int.from_bytes(data[80:84], 'little')
     if not count or len(data) != 84 + count * FACET.size:
         raise ValueError('Expected complete nonempty binary STL')
@@ -67,9 +76,9 @@ def inspect(data, expected, tolerance, volume, volume_tolerance):
     shells = len({root(i) for i in range(count)})
     if shells != 1:
         errors.append('expected one edge-connected shell')
-    if signed <= 0 or abs(signed - volume) > volume_tolerance:
+    if signed <= 0 or (volume is not None and abs(signed - volume) > volume_tolerance):
         errors.append('signed volume')
-    if any(abs(x - y) > tolerance for x, y in zip(size, expected)):
+    if expected is not None and any(abs(x - y) > tolerance for x, y in zip(size, expected)):
         errors.append('extents')
     return dict(sha256=sha256(data).hexdigest(), triangles=count, shells=shells, **counters,
                 assumed_units='mm', min_mm=low, max_mm=high, size_mm=size, signed_mm3=signed,
