@@ -1,6 +1,33 @@
 # Roadmap
 
-The product is a reviewable job for one revision and one plate. An incomplete report is a useful outcome. No milestone grants dispatch permission.
+## From an idea to an editable, verified design
+
+A person should be able to describe an idea or send photos, answer only questions that affect the outcome, and receive a parametric model with the evidence behind the design and print settings. The system should research applicable guidance, compare alternatives, correct its own design errors and explain any remaining uncertainty.
+
+**First product milestone.** Design a desktop organizer from a short description, with an optional reference photo. Demonstrate that the system can fix a failed design constraint without changing a user dimension. Repeat with an impossible brief and show why the system stops. Then extend the workflow to parts that must fit existing hardware.
+
+The two plans below cover **21 capabilities**. Numbers identify capabilities across both documents. The phases define delivery order. See [current coverage](docs/capabilities.md) for what works today.
+
+| Phase | Capabilities introduced | Demonstration required to advance |
+|---|---|---|
+| A · Understand the idea | 9 requirements, 10 verified references, 18 confidence reporting, [21 historical print library](docs/autonomous-design.md#21-historical-print-library-and-knowledge-import) | Turn text or photos into a traceable brief. Import a print made in another workflow, explain what carries over and flag conflicting or missing evidence. |
+| B · Design and revise | 11 design strategy, 12 redesign loop, 17 parametric patterns, 3 mesh intersections | Build the organizer in SolidCraft from named parameters. Compare alternatives, detect a faulty candidate, revise it and independently remeasure the export. |
+| C · Verify manufacturing | 1 G-code visualization, 2 profile synchronization, 4 wall thickness, 5 overhangs and bridges, 14 material selection | Slice a viable candidate with confirmed settings. Catch a reversed bed face, missing thin feature and wrong preset. Return a checked project and layer evidence. |
+| D · Resolve real interfaces | 13 tolerance analysis, 6 fit coupons, 7 photo overlays | Reconstruct a measured faceplate. Hold the full part for unresolved dimensions, then validate the interface with a matching physical trial. |
+| E · Compare performance and cost | 15 load analysis, 16 design and slicing optimization, 19 cost and time | Compare bracket candidates against a specified load case. Reject infeasible options before comparing print time and cost. Identify necessary physical tests. |
+| F · Learn from trials | 8 monitoring and calibration, 20 learning from successes and failures | Replay failed and successful trials, validate a recommendation on a fresh part and measure the change in designer time and reprints. |
+
+**First development increment.** Build the private historical print library alongside requirements intake. Let users bring successful prints and failures from any design workflow into their first recommendation. Phase A retrieves comparable examples and explains their limits. Phase F tests whether suggested changes improve fresh prints.
+
+Start the independent mesh, profile and toolpath work alongside phase A. Define interface tolerances in the brief from day one. Until phase D, restrict the automated demonstration to standalone parts. Run the redesign loop again as each new check becomes available.
+
+- [Autonomous design plan, capabilities 9–21](docs/autonomous-design.md) covers decisions, evidence, implementation steps and tests.
+- [Engineering verification plan, capabilities 1–8](docs/engineering-plan.md) covers geometry, slicing, coupons, photo comparison and monitoring.
+- [Pilot and success measures](docs/autonomous-design.md#pilot-and-success-measures) define how to evaluate the reduction in paid design work.
+
+Keep a reviewable private job for each revision and plate. Deliver partial results with blockers when evidence runs out. Physical validation, monitoring and dispatch remain separate decisions. No milestone grants dispatch permission.
+
+## Existing milestones
 
 | Milestone | Work and exit test | State |
 |---|---|---|
@@ -10,7 +37,7 @@ The product is a reviewable job for one revision and one plate. An incomplete re
 | 3 Geometry and fit | Record datums, tolerances and provenance per feature. Compare cylinder axes to physical measurements. Add STEP round trip, section checks, intersection tests and mechanism sweep. Fail on known collisions and detached features | Open |
 | 4 Studio handoff | Resolve installed machine, nozzle, plate, process, filament and AMS slots. Save editable project and distinct sliced file. Reopen both, compare transforms, objects and settings, fail on substitution | Open |
 | 5 Layer review | Match inspector digest and plate to review. Store top and underside plus targeted Studio layer screenshots. Exercise multi-plate, unsupported start, seam, purge and missing roof fixtures. Human reviews each finding | Open |
-| 6 Learning | Query matched calibration observations, expose sample counts and uncertainty. Compare nominal and printed coupons across orientations. Keep trials separate from recommendations | Storage first, analysis open |
+| 6 Learning | Import external print history, query comparable trials, expose sample counts and uncertainty. Compare nominal and printed coupons across orientations. Keep trials separate from recommendations | Manual records available, import and analysis open |
 | 7 Release | Repeat on clean Mac and second user profile, run hosted CI and review redistribution rights. Publish only deliberately sanitized examples | Open |
 
 ## Acceptance sequence
