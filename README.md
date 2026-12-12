@@ -1,23 +1,14 @@
 <h1 align="center">Design to Print</h1>
 
+<p align="center"><img width="200" src="docs/logo.png" alt="Design to Print logo"></p>
+
 <p align="center">
-  <img width="200" src="docs/logo.png" alt="Design to Print logo">
-  <img width="420" src="docs/tagline-light.svg#gh-light-mode-only" alt="You bring the idea. Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.">
-  <img width="420" src="docs/tagline-dark.svg#gh-dark-mode-only" alt="You bring the idea. Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.">
+  <strong>You bring the idea.</strong><br>
+  Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.
 </p>
 
 <p align="center">
   <a href="#features">Features</a> · <a href="#how-it-works">How it works</a> · <a href="#quick-start">Quick start</a> · <a href="QUICKSTART.md">Setup guide</a> · <a href="ROADMAP.md">Roadmap</a>
-</p>
-
-<p align="center">
-  <a href="docs/quality.md"><img width="32%" src="examples/organizer/model.png" alt="Editable SolidCraft design of a desktop organizer"></a>
-  <a href="docs/screen.md"><img width="32%" src="examples/bracket/model.png" alt="Angle bracket ready for a geometry check"></a>
-  <a href="docs/engineering-v1.md"><img width="32%" src="examples/coupon/model.png" alt="Small test piece for checking real-world fit"></a>
-</p>
-
-<p align="center">
-  <sub>Bundled examples, left to right: <a href="docs/quality.md">a desktop organizer planned for finish and function</a> · <a href="docs/screen.md">an angle bracket checked for thin walls and build direction</a> · <a href="docs/engineering-v1.md">a small test piece for checking real-world fit</a>. Click a picture to see how.</sub>
 </p>
 
 <p align="center"><strong>From a sketch, photo or description to an editable design you can inspect before printing.</strong></p>
