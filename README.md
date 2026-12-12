@@ -1,14 +1,16 @@
 <h1 align="center">Design to Print</h1>
 
-<img align="left" width="200" src="docs/logo.png" alt="Design to Print logo">
-
-<br>
-
-<h3>You bring the idea.</h3>
-
-Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.
-
-<br clear="left">
+<div align="center">
+<table>
+  <tr>
+    <td width="220" align="center"><img width="200" src="docs/logo.png" alt="Design to Print logo"></td>
+    <td width="420" align="left">
+      <h3>You bring the idea.</h3>
+      Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.
+    </td>
+  </tr>
+</table>
+</div>
 
 <p align="center">
   <a href="#features">Features</a> · <a href="#how-it-works">How it works</a> · <a href="#quick-start">Quick start</a> · <a href="QUICKSTART.md">Setup guide</a> · <a href="ROADMAP.md">Roadmap</a>
