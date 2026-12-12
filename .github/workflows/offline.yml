@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m dtp setup
-      - run: python -m dtp doctor
+      - run: ./install.sh --offline
+      - run: python -m dtp demo organizer
       - run: python -m unittest -v
-      - run: git check-ignore local/profile.json && git check-ignore jobs/example/brief.md
+      - run: git check-ignore .mcp.json && git check-ignore local/connection.json && git check-ignore local/profile.json && git check-ignore jobs/example/brief.md

@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
-from . import demo
+from . import demo, onboard
 
 from .cad import compare
 from .mesh import inspect
@@ -17,8 +17,15 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
-    for name in ('setup', 'doctor', 'history'):
+    for name in ('setup', 'history', 'setup-printer', 'setup-lan', 'wizard'):
         commands.add_parser(name)
+    diagnostics = commands.add_parser('doctor')
+    diagnostics.add_argument('--solidcraft-port', type=int, help='Check a live local SolidCraft app')
+    config = commands.add_parser('configure')
+    config.add_argument('client', choices=onboard.CLIENTS)
+    config.add_argument('server', choices=onboard.SERVERS)
+    config.add_argument('--solidcraft-port', type=int)
+    config.add_argument('--apply', action='store_true', help='Add only a missing entry')
     example = commands.add_parser('demo', help='Create a fresh private demonstration job')
     example.add_argument('name', nargs='?', choices=demo.NAMES, default='organizer')
     example.add_argument('--rebuild', action='store_true', help='Rebuild native CAD with SolidCraft on macOS')
@@ -42,6 +49,12 @@ def main():
     cad.add_argument('--tolerance', type=float, required=True)
     args = parser.parse_args()
     try:
+        if args.action == 'configure':
+            return onboard.configure(ROOT, args.client, args.server, args.solidcraft_port, args.apply)
+        if args.action in ('setup-printer', 'setup-lan', 'wizard'):
+            setup(ROOT)
+            return {'setup-printer': onboard.printer, 'setup-lan': onboard.connection,
+                    'wizard': onboard.wizard}[args.action](ROOT)
         if args.action == 'demo':
             result = demo.run(ROOT, args.name, demo.SOLIDCRAFT if args.rebuild else None)
             print(json.dumps(result, indent=2))
@@ -59,7 +72,9 @@ def main():
             result = compare(json.loads(args.file.read_text()), args.body, args.axis,
                              args.nominal, args.varied, args.tolerance)
         elif args.action == 'doctor':
-            result = doctor(ROOT)
+            result = doctor(ROOT) | onboard.diagnostics(ROOT)
+            if args.solidcraft_port is not None:
+                result['solidcraft_live'] = onboard.probe(args.solidcraft_port)
         elif args.action == 'record':
             if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*', args.job):
                 parser.error('Use a simple job name')
@@ -67,6 +82,8 @@ def main():
         else:
             result = history(ROOT)
         print(json.dumps(result, indent=2))
+    except (KeyboardInterrupt, EOFError):
+        parser.error('Setup cancelled')
     except subprocess.SubprocessError:
         parser.error('External command failed. Check installation and the last saved stage.')
     except (OSError, ValueError, sqlite3.Error) as exc:

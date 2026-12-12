@@ -1,0 +1,109 @@
+"""Client entry point. The offline MCP never starts a printer server."""
+import json
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from dtp import demo, local, onboard
+
+TOOLS = [
+    dict(name='dtp_doctor', description='Check local design-to-print tools without contacting hardware.',
+         inputSchema={'type': 'object', 'properties': {}, 'additionalProperties': False}),
+    dict(name='dtp_demo', description='Create a fresh private example job and check supplied STL geometry. '
+         'Return the report and reference image. No printing or printer connection.',
+         inputSchema={'type': 'object', 'properties': {'name': {'type': 'string', 'enum': list(demo.NAMES)}},
+                      'additionalProperties': False}),
+    dict(name='dtp_guide', description='Read the shared design-to-print workflow and review rules.',
+         inputSchema={'type': 'object', 'properties': {}, 'additionalProperties': False}),
+]
+
+
+def text(value):
+    return {'type': 'text', 'text': value}
+
+
+def call(name, args):
+    if not isinstance(args, dict) or set(args) - ({'name'} if name == 'dtp_demo' else set()):
+        raise ValueError
+    if name == 'dtp_doctor':
+        return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
+    if name == 'dtp_guide':
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md')]
+    if name == 'dtp_demo':
+        import base64
+        result = demo.run(ROOT, args.get('name', 'organizer'))
+        job = ROOT / 'jobs' / result['job']
+        return [text(json.dumps(result)), text((job / 'report.md').read_text()),
+                text((job / 'brief.md').read_text()),
+                {'type': 'image', 'mimeType': 'image/png',
+                 'data': base64.b64encode((job / 'model.png').read_bytes()).decode()}]
+    raise ValueError
+
+
+def reply(request):
+    method = request.get('method')
+    params = request.get('params') or {}
+    response = dict(jsonrpc='2.0', id=request['id'])
+    if method == 'initialize':
+        v = params.get('protocolVersion')
+        supported = ('2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25')
+        result = dict(protocolVersion=v if v in supported else supported[-1],
+                      capabilities=dict(tools={}), serverInfo=dict(name='design-to-print', version='1.0'))
+    elif method == 'ping':
+        result = {}
+    elif method == 'tools/list':
+        result = dict(tools=TOOLS)
+    elif method == 'tools/call':
+        try:
+            result = dict(content=call(params['name'], params.get('arguments', {})))
+        except (OSError, ValueError, TypeError, KeyError):
+            result = dict(isError=True, content=[text('Check tool arguments, local setup and demo files.')])
+    else:
+        return response | dict(error=dict(code=-32601, message='Method not found'))
+    return response | dict(result=result)
+
+
+def serve():
+    for line in sys.stdin:
+        try:
+            request = json.loads(line)
+            if isinstance(request, dict) and 'id' not in request:
+                continue
+            response = reply(request)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            response = dict(jsonrpc='2.0', id=None, error=dict(code=-32600, message='Invalid request'))
+        print(json.dumps(response), flush=True)
+
+
+def bambu(npx):
+    path = ROOT / 'local/connection.json'
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError
+    env = os.environ.copy()
+    env['PATH'] = str(Path(npx).parent) + os.pathsep + os.defpath + os.pathsep + env.get('PATH', '')
+    if path.exists():
+        if path.stat().st_mode & 0o077 or path.stat().st_uid != os.getuid():
+            raise ValueError
+        data = json.loads(path.read_text())
+        if set(data) != {'BAMBU_MODEL', 'PRINTER_HOST', 'BAMBU_SERIAL', 'BAMBU_TOKEN'}:
+            raise ValueError
+        if data['BAMBU_MODEL'] != onboard.model_id(ROOT):
+            raise ValueError
+        env.update(data)
+    os.chdir(ROOT / 'local')
+    os.execve(npx, [npx, '-y', onboard.PACKAGE], env)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['design-to-print']:
+        serve()
+    elif len(sys.argv) == 3 and sys.argv[1] == 'bambu-printer':
+        try:
+            bambu(sys.argv[2])
+        except (OSError, ValueError, TypeError, KeyError):
+            raise SystemExit('Check npx, profile and private connection file permissions.') from None
+    else:
+        raise SystemExit('Use the setup wizard to register this client bridge.')

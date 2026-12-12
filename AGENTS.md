@@ -11,3 +11,5 @@ Use this workflow for physical design jobs in this checkout. Keep private data i
 7. Stop at delivery by default. Before any dispatch require explicit approval for that revision, plate, material and printer. Recheck digest, live readiness, empty bed and filament. Never interrupt another job. Monitor only on request. Record observations, measured fit and corrections in the job and local calibration history. Share only explicitly selected, sanitized examples.
 
 For new reviews use the schema 2 fit plan in README.md and the interface procedure in docs/engineering-v1.md. Check the working document path before each edit batch. Hold full parts with unresolved mating dimensions for a 1:1 parametric coupon. Record physical observations separately from estimates and prior chat summaries. Compare the actual sliced first-layer footprint and orientation to the expected bed face.
+
+For a getting-started demo follow .agents/skills/getting-started/SKILL.md. Use the user's client for live checks. Never read or echo local/connection.json or request credentials in chat. Leave LAN Only, Developer Mode and SolidCraft's Let agents connect permission to the user.
