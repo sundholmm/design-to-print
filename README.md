@@ -31,6 +31,8 @@ The [design study](docs/studies.md) also supports round and square desk cups. It
 
 For rectangular bases, layer review separates planned first-layer compensation from unexplained gaps. It also checks the position and surrounding lines of T65535 against the project end program.
 
+The assistant plans compatible parts together to save calibration time and bed changes. Single-part studies can stay digital. A shared plate gets its own slice and review before printing.
+
 ## How it works
 
 ![Codex or Claude coordinates SolidCraft, independent geometry checks and Bambu Studio. For supported trays, a missing divider path can trigger a CAD revision, a fresh slice and another layer check before your review.](docs/architecture.svg)

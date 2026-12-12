@@ -30,6 +30,10 @@ A baseline deviation over 0.05 mm stops correction. Otherwise the loop subtracts
 | r2 | 0.20 mm | 2.40 mm |
 | r3 | 0.30 mm | 2.60 mm |
 
+## Plan the physical plate
+
+The separate slices above are digital measurements. Reuse any existing blade. Group the remaining compatible coupons onto a fresh plate, track each slot size by position and label the samples before mixing them. Check the combined paths and actual settings for each part. Keep the zero-clearance reference digital unless explicitly chosen for a trial.
+
 ## Physical decision
 
 Keep each guide in a labelled container. Record measured blade thickness and slot width, then seat the blade on its 12 mm edge through 10 mm of travel. Compare free play, binding, wear, surface marks and pull force over ten cycles. Check the touch edges and front seam under the same lighting. Record failures as well as successes. Do not select an assembly fit until the required retention, alignment and thickness allowances have been measured. A different material, orientation, load or interface needs its own review.

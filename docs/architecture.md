@@ -12,6 +12,10 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 | Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
 | Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
 
+## Plate planning
+
+A physical plate can contain multiple compatible parts. Keep single-object studies as analysis inputs. Compare shared and separate runs including startup, handling, waste and failure risk. For a shared run, record the source hashes and verify every transform, spacing and toolpath on the final plate. Where the automated reader cannot register multiple objects, inspect them in Studio. Approval applies only to the reviewed combined archive.
+
 ## Experiment evidence
 
 A summary job references distinct plate jobs. The studio module checks template geometry, presets, embedded G-code and inspection digests. The toolpaths module parses modal extrusion moves. The experiment module compares layer sections and actual crossings and writes a report with annotated images. The summary cannot authorize a plate. Replaying a study reads existing evidence into a fresh summary without invoking Studio.

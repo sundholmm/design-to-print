@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="264" viewBox="0 0 1040 264" role="img" aria-labelledby="title description">
   <title id="title">From an idea to a reviewed design</title>
-  <desc id="description">Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. Missing tray paths and measured guide clearances can trigger bounded CAD revisions, fresh slices and further layer checks. You review the results before printing.</desc>
+  <desc id="description">Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. Missing tray paths and measured guide clearances can trigger bounded CAD revisions, fresh slices and further layer checks. Compatible parts share a plate when practical. You review the final plate before printing.</desc>
   <rect width="1040" height="264" rx="20" fill="#102c36"/>
   <g fill="none" stroke="#70969b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M197 110h40m-7-7 7 7-7 7M395 110h40m-7-7 7 7-7 7M600 110h40m-7-7 7 7-7 7M810 110h40m-7-7 7 7-7 7"/>
@@ -27,7 +27,7 @@
       <text x="110" y="148">Your idea</text>
       <text x="315" y="148">Editable CAD</text>
       <text x="520" y="148">Geometry &amp; fit</text>
-      <text x="725" y="148">Paths &amp; settings</text>
+      <text x="725" y="148">Plate &amp; paths</text>
       <text x="931" y="148">Files &amp; evidence</text>
     </g>
     <text x="520" y="220" font-size="18" font-weight="bold" fill="#f1bc64">Revise and recheck paths</text>
