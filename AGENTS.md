@@ -1,5 +1,7 @@
 # Design to print
 
+In the development checkout, check `git config --local --bool dtp.autoPushMain`. When enabled, automatically commit completed task changes after verification and push them to `origin/main` unless the user directs otherwise. Exclude unrelated edits and private data. Fetch first, use fast-forward updates only, and report conflicts or failed checks.
+
 Use this workflow for physical design jobs in this project. Keep private data inside jobs/ and local/. In a daily workspace never initialize Git or edit system/ or its linked entry points. Run software updates from the separate development checkout. Never copy credentials into prompts, reports or Git. Never change an open design without authorization. Work on a separate revision.
 
 1. Run python3 workflow.py init NAME for a new job. Read local/profile.json. Check live MCP availability, SolidCraft version and active document, Bambu Studio version, nozzle, plate and material. Use read-only status if authorized. If unavailable, continue offline with uncertainties recorded. Never substitute another machine preset.
