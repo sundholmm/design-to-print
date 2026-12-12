@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+from .mesh import inspect
 from .local import doctor, history, setup
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,12 +21,23 @@ def main():
         record.add_argument(field)
     for field in ('nominal', 'measured'):
         record.add_argument(field, type=float)
+    mesh = commands.add_parser('mesh', help='Compare one binary STL to CAD in mm')
+    mesh.add_argument('file', type=Path)
+    mesh.add_argument('--size', type=float, nargs=3, required=True, metavar=('X', 'Y', 'Z'))
+    mesh.add_argument('--tolerance', type=float, required=True, help='absolute mm per axis')
+    mesh.add_argument('--volume', type=float, required=True, help='CAD cubic mm')
+    mesh.add_argument('--volume-tolerance', type=float, required=True, help='absolute cubic mm')
     args = parser.parse_args()
     try:
         if args.action == 'setup':
             setup(ROOT)
             print('Private directories and profile available. Run python3 -m dtp doctor.')
             return
+        if args.action == 'mesh':
+            result = inspect(args.file.read_bytes(), args.size, args.tolerance,
+                             args.volume, args.volume_tolerance)
+            print(json.dumps(result, indent=2))
+            return int(bool(result['errors']))
         if args.action == 'doctor':
             result = doctor(ROOT)
         elif args.action == 'record':
@@ -40,4 +52,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

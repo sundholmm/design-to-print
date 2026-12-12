@@ -41,3 +41,13 @@ Setup creates missing directories and copies the example only when absent. Exist
 After a physical trial run `python3 -m dtp record JOB FEATURE ORIENTATION NOMINAL_MM MEASURED_MM` with the matching active profile. Use quoted labels for feature and orientation. Run `python3 -m dtp history` to see private SQLite records and signed deviations. Each observation snapshots the six preset fields at entry time. Verify these match the actual trial. Earlier profile calibration arrays remain untouched. Back up local/ and jobs/ privately.
 
 See the [roadmap](ROADMAP.md), [engineering procedure](docs/engineering-v1.md), [architecture](docs/architecture.md), [capabilities](docs/capabilities.md) and [source audit](docs/audit.md).
+
+## Independent export comparison
+
+For one binary STL body in unchanged CAD axes supply expected X Y Z extents, absolute linear tolerance, CAD volume and absolute volume tolerance. Example numbers below describe a synthetic 10 mm cube. Set tolerances from export accuracy and the brief.
+
+```sh
+python3 -m dtp mesh jobs/demo/cube.stl --size 10 10 10 --tolerance 0.01 --volume 1000 --volume-tolerance 1 > jobs/demo/mesh.json
+```
+
+Exit 0 means the listed comparisons succeeded, 1 reports mismatches and 2 indicates input errors. STL has no unit declaration. Confirm mm from the exporter. Exact shared edges must pair with opposite directions. The normal check tests positive alignment with winding. Signed volume assumes closed, nonintersecting faces. This screen expects one connected shell and holds the mesh in memory. It cannot certify a solid, detect all vertex problems or verify hole locations. Keep the broader mesh review pending until the remaining checks are complete.
