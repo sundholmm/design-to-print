@@ -1,4 +1,6 @@
-<h1 align="center">🖨️ Design to Print</h1>
+<p align="center"><img width="300" src="docs/logo.png" alt="Design to Print logo"></p>
+
+<h1 align="center">Design to Print</h1>
 
 <p align="center">
   <strong>You bring the idea.</strong><br>
