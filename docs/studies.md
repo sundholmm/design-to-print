@@ -1,0 +1,27 @@
+# From idea to checked geometry
+
+Ask about intended use and real constraints. Choose reversible design details yourself. Begin with a short description, references or both. The client tool `dtp_design` and the CLI create fresh private studies. Planning uses standard Python. Building needs the preview environment and SolidCraft CLI. The client bridge uses the preview environment for both.
+
+```sh
+python3 -m dtp.design desk 'Three-pocket tray to fit 120 x 80 mm. Middle 40 mm side 35 mm'
+python3 -m dtp.design desk-sized 'Height 42 mm' --resume desk
+local/preview315/bin/python -m dtp.design desk-build --resume desk-sized --build
+python3 -m dtp.design pencil 'Lightweight pen cup span 65 mm depth 85 mm opening 60 mm'
+local/preview315/bin/python -m dtp.design pencil-build --resume pencil --build
+```
+
+The first command stops for missing height or depth. Review the extracted facts against the conversation and photos before building. Read `jobs/NAME/brief.md`, `requirements.json`, `candidates.json` and `report.md`. A follow-up study adds answers and checks prior file hashes. Resolve a changed constraint explicitly in a new brief. A study never modifies an open document. A build creates separate candidate jobs with pending schema 2 checks.
+
+## Capturing intent
+
+The assistant interprets descriptions and photos. The parser recognizes numeric dimensions in mm, cm or in following a label, and tray dimensions in length × width × height order. Use `--facts '{"height":42,"side_min":35,"center_min":40}'` for extracted mm. A CLI value can also be an object such as `{"value":4,"unit":"cm","source":"front view, user measurement","confidence":"measured"}`. Use `--photos reference/front.jpg` for a file already under jobs. Originals are copied and hashed. The tool does no image recognition or scale recovery.
+
+The assistant must check omitted constraints, unusual language, negation, tolerances, ergonomics and environment. Keep unknown measurements unresolved. Photos with no purpose prompt for the outcome. A style reference alone needs no scale. A faceplate or other real interface stays in the [fit workflow](engineering-v1.md). Removable dividers require retention and clearance design. They exclude automatic fixed construction when mandatory.
+
+## Choosing a pattern
+
+- **tray-v1** uses the [three-pocket loop](redesign.md). Specify length, width, side_min, center_min and height or depth_min. A maximum footprint is used at its limit. The strategy compares nominal wall choices and minimizes displaced solid volume or maximizes clear capacity. A fixed wall removes that freedom. The seed divides the available span equally. The loop checks the exported sections before moving the dividers.
+- **cup-v1** is an open, dry desk accessory. Specify outside span and height or depth_min. Diameter locks a round cup. Otherwise round saves shell material and square offers more usable area and a corner for the seam. Optional opening_min limits the free wall thickness. Named dimensions range from 1 to 300 mm at 0.001 mm resolution. Leave 5 mm of opening and 1 mm of depth. The origin is at the centre of the base. The blank and subtraction are measured separately. The height is varied and restored on copies. CAD bounds, closure, face count stability and volume, STL volume, contour size and sampled sections are checked. The curved export uses a 0.01 mm chord target and 0.025 mm contour allowance for tessellation.
+- Both families accept wall, wall_min and floor. Unspecified dimensions are design choices. The defaults are a 3 mm floor and a 2–3 mm wall search range. Confirm these against actual use, material, [geometry screen](screen.md) and [layer evidence](layers.md). Nominal checks cannot establish printed clearances, strength or stability.
+
+To recover an interrupted tray study with a measured failed opening, run `local/preview315/bin/python -m dtp.redesign new-name --resume old-name` with the same dimensional flags. Use the tray study name from result.json. The loop checks saved hashes and re-sections the last measured mesh, then starts a new revision with the correction. No existing files are replaced.

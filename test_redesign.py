@@ -131,6 +131,12 @@ class RevisionTests(unittest.TestCase):
             self.assertTrue((self.jobs/'study/comparison.png').is_file())
             self.assertIn('missing or changed slice', workflow.check(self.jobs/'study-r2'))
             self.assertEqual(redesign.run('one', Brief(), attempts=1)['status'], 'budget')
+            resumed = redesign.run('continue', Brief(), resume='one')
+            self.assertEqual(resumed['attempts'][0]['parent'],'one-r1')
+            self.assertEqual(resumed['selected'],'continue-r1')
+            (self.jobs/'one-r1/model.stl').write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError,'Stale'):
+                redesign.run('blocked', Brief(), resume='one')
             self.assertEqual(len(redesign.run('good', Brief(), seed=36)['attempts']), 1)
             with patch.object(Brief, 'correction', side_effect=[30,28]):
                 self.assertEqual(redesign.run('cycle', Brief(), attempts=3)['status'], 'repeated_state')

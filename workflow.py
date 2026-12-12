@@ -94,6 +94,43 @@ def check(job):
                     raise ValueError
         except (ValueError, KeyError, TypeError, OSError):
             errors.append('missing, mismatched or changed correction evidence')
+    if 'design_record' in data:
+        try:
+            record = data['design_record']
+            files = record['files']
+            if (record['revision']!=job.name or data['revision']!=job.name
+                    or not {'model.sc','model.json','model.stl','model.step','mesh.json',
+                            'measurements.json','requirements.json','trial.stl','restored.stl',
+                            'top.png','front.png','right.png','iso.png'} <= set(files)):
+                raise ValueError
+            for name, signature in files.items():
+                target = artifact(name)
+                if not target or digest(target)!=signature:
+                    raise ValueError
+        except (ValueError,TypeError,KeyError,OSError,AttributeError):
+            errors.append('missing, mismatched or changed design evidence')
+    if 'layer_report' in data:
+        try:
+            record = data['layer_report']
+            path = artifact(record['file'])
+            if not path or path.name!='layers.json' or digest(path)!=record['sha256']:
+                raise ValueError
+            report = json.loads(path.read_text())
+            files = report['files']
+            if (report['method']!='layers-v1' or report['job']!=job.name or data['revision']!=job.name
+                    or str(report['plate'])!=str(data['plate']) or data['sliced_file']!=job.name+'.gcode.3mf'
+                    or files[data['sliced_file']]!=data['sha256'] or 'model.stl' not in files
+                    or job.name+'.3mf' not in files or 'layer-1.png' not in report['artifacts']):
+                raise ValueError
+            for folder, entries in [(Path('.'),files),(Path(record['file']).parent,report['artifacts'])]:
+                for key,signature in entries.items():
+                    target = artifact(str(folder/key))
+                    if not target or digest(target)!=signature:
+                        raise ValueError
+            if report['pending']:
+                errors.append('unresolved layer review')
+        except (ValueError,TypeError,KeyError,OSError,AttributeError):
+            errors.append('missing, mismatched or changed layer evidence')
     if 'geometry_record' in data:
         from dtp.organizer import record_errors
         errors.extend(record_errors(data['geometry_record'], data.get('revision'), job.name, artifact, digest))

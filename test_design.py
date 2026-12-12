@@ -1,0 +1,112 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import workflow
+from dtp import design, profiles, mesh, quality
+from dtp.intersections import contact
+from dtp.vessel import Cup
+from test_mesh import binary, FACES, O,X,Y
+
+
+class Planning(unittest.TestCase):
+    def test_strategy(self):
+        idea = 'Three-pocket tray 12 × 8 × 4 cm middle pocket needs 40 mm side 35 mm'
+        record = design.intake(idea)
+        self.assertEqual(record['requirements']['length']['mm'],120)
+        self.assertEqual(design.strategy(record)['selected']['parameters']['wall'],2)
+        self.assertEqual(design.strategy(design.intake(idea,{'wall':3}))['status'],'infeasible')
+        for extra in (' removable dividers',' height 60 mm',' with a lid'):
+            self.assertEqual(design.strategy(design.intake(idea+extra))['status'],'needs_input')
+        self.assertEqual(design.strategy(design.intake(idea+' with 3 mm walls'))['status'],'infeasible')
+        self.assertEqual(design.strategy(design.intake(idea+' 12 mm holes'))['status'],'needs_input')
+        self.assertTrue(design.intake('faceplate')['questions'])
+        self.assertTrue(design.intake('',photos=['reference'])['questions'])
+        self.assertEqual(design.strategy(design.intake(idea+' removable dividers optional'))['status'],'planned')
+
+    def test_cups(self):
+        idea = 'pen cup span 60 mm depth 80 mm opening 55 mm'
+        for preference,shape in [('', 'square'),(' lightweight','round')]:
+            choice = design.strategy(design.intake(idea+preference))['selected']
+            cup = Cup(**choice['parameters'])
+            self.assertEqual(cup.inside,55)
+            self.assertEqual(cup.shape,shape)
+            self.assertEqual(cup.height,83)
+            self.assertEqual(cup.script()['commands'][-1]['params']['operation'],'cut')
+        self.assertEqual(design.strategy(design.intake(idea,{'wall':3}))['status'],'infeasible')
+        for args in [(10,20,4,1),(60,40,2,40),(60,301,3,2)]:
+            with self.assertRaises(ValueError):
+                Cup('round',*args)
+
+    def test_private_study(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'profile.example.json').write_text('{}')
+            with patch.object(design,'ROOT',root),patch.object(workflow,'ROOT',root):
+                result = design.run('test','three-pocket tray length 100 mm')
+                self.assertEqual(result['status'],'needs_input')
+                self.assertFalse(result['print_ready'])
+                self.assertTrue((root/'jobs/test/requirements.json').exists())
+                filled = design.run('next','width 70 mm height 50 mm side 25 mm center 40 mm',resume='test')
+                self.assertEqual(filled['status'],'planned')
+                (root/'jobs/test/brief.md').write_text('edits')
+                with self.assertRaisesRegex(ValueError,'Reconcile'):
+                    design.run('invalid',resume='test')
+                with self.assertRaises(FileExistsError):
+                    design.run('test','other')
+
+
+class Contacts(unittest.TestCase):
+    def test_pairs(self):
+        face = (O,(4,0,0),(0,4,0))
+        for b,kind in [
+            (face[::-1],'duplicate'),((O,X,Y),'coplanar_overlap'),
+            ((O,(4,0,0),(2,-1,0)),None),((O,(4,0,0),(1,1,0)),'coplanar_overlap'),
+            ((O,(-2,1,0),(-1,0,0)),None),(((2,0,0),(2,-1,0),(3,-1,0)),'touch'),
+            (((1,1,-1),(1,1,1),(5,5,0)),'crossing'),
+            (((1,1,0),(1,1,1),(2,2,1)),'touch'),
+            (((1,1,1),(1,2,1),(2,1,1)),None)]:
+            self.assertEqual(contact(face,b),kind)
+            self.assertEqual(contact(b,face),kind)
+
+    def test_limits_and_closed_crossing(self):
+        self.assertTrue(mesh.checked(binary(FACES))['volume_reliable'])
+        self.assertFalse(mesh.checked(binary(FACES),0)['intersections']['complete'])
+        ring = [(0,0,0),(4,4,0),(0,4,0),(3,0,0)]
+        faces = [(a,ring[i-1],(2,2,-1)) for i,a in enumerate(ring)]
+        faces += [(ring[i-1],a,(2,2,1)) for i,a in enumerate(ring)]
+        self.assertFalse(mesh.topology(binary(faces))['errors'])
+        self.assertIn('self-intersections',mesh.checked(binary(faces))['errors'])
+
+
+class Profiles(unittest.TestCase):
+    def test_claims(self):
+        claim = dict(decision='width',value=.4,unit='mm',conditions={'printer':'A'},source='test',
+                     edition='1',reviewed='2025-01-01',expires='2027-01-01')
+        result = quality.guidance([claim,claim|dict(value=.5),claim|dict(expires='2025-12-01'),
+                                   claim|dict(conditions={'printer':'B'})],{'printer':'A'},'2026-03-20')
+        self.assertIn('width',result['conflicts'])
+        self.assertFalse(result['applicable'])
+        self.assertEqual(len(result['excluded']),2)
+
+    def test_sync(self):
+        settings = dict(printer_model='Bambu Lab P2S',printer_settings_id='machine',
+                        nozzle_diameter=['0.4'],curr_bed_type='PEI',filament_settings_id=['fil'],
+                        print_settings_id='fine')
+        installed = {k:[v] for k,v in profiles.effective(settings).items()}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root/'local/profile.json'
+            path.parent.mkdir()
+            path.write_text('{"other":42}')
+            self.assertFalse(profiles.sync(root,settings,installed)['matched'])
+            self.assertEqual(path.read_text(),'{"other":42}')
+            report = profiles.sync(root,settings,installed,True)
+            self.assertTrue(report['changed'])
+            self.assertEqual(json.loads(path.read_text())['other'],42)
+            self.assertFalse(profiles.sync(root,settings,installed,True)['changed'])
+            with self.assertRaises(ValueError):
+                profiles.sync(root,settings,installed|{'plate':[]},True)
+            self.assertFalse(profiles.sync(root,settings|{'nozzle_diameter':['0.6']},installed)['matched'])

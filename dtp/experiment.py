@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw
 import workflow
 from .local import context, missing
 from .paths import ROOT
+from . import profiles
 from .preview import section, compare, font
 from .studio import VARIABLES, archive, evidence, geometry, slice_project, validate, variants
 from .toolpaths import crossings, parse
@@ -207,6 +208,12 @@ def run(args, profile):
     files, base, template_hash = archive(args.template,False)
     data = args.mesh.read_bytes()
     geometry(files,data)
+    installed = profiles.discover(profile)
+    # This controlled experiment already requires the operator's confirmed plate.
+    installed['plate'] = [profile['plate']]
+    matching = profiles.compare(profile,installed,project=profiles.effective(base))
+    if not matching['matched']:
+        raise ValueError('Missing, ambiguous or incompatible Studio system presets. Review dtp.profiles.')
     if any(len(axis)>24 for axis in (args.widths,args.heights,args.minimums,args.generators)):
         raise ValueError('Limit each axis to 24 choices')
     grid = list(variants(args.widths,args.heights,args.minimums,args.generators))
@@ -225,6 +232,8 @@ def run(args, profile):
         review.update(revision=job.name, plate='1', sliced_file=job.name+'.gcode.3mf',
                       limitations=['Experimental slice. Geometry, warnings, physical fit and dispatch remain unapproved.'])
         write(job/'review.json',review)
+        write(job/'installed.json',installed)
+        write(job/'profile-snapshot.json',matching)
         write(job/'variant.json',dict(template_sha256=template_hash,overrides=change))
         (job/'brief.md').write_text('# Controlled slice variant\n\nSee variant.json for overrides. '
                                     'Keep the original orientation and profile. No physical validation.\n')

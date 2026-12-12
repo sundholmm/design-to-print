@@ -15,6 +15,20 @@ from dtp.organizer import Brief
 from dtp import demo, local, onboard, quality
 
 TOOLS = [
+    dict(name='dtp_design', description='Plan a standalone three-pocket tray or desk cup in a fresh private job. '
+         'Supply extracted dimensions in mm. Inspect the plan for omitted requirements before using build in a new revision. '
+         'Build uses headless SolidCraft only. Resume adds answers to an earlier study.',
+         inputSchema={'type':'object','required':['name'],'additionalProperties':False,
+                      'properties':{'name':{'type':'string'},'idea':{'type':'string'},'resume':{'type':'string'},
+                                    'facts':{'type':'object','additionalProperties':{'type':'number'}},
+                                    'build':{'type':'boolean'}}}),
+    dict(name='dtp_layers', description='Review selected layers of a local Studio project and slice. '
+         'Supply one-based plate and layers, verified XY translation and allowance in mm.',
+         inputSchema={'type':'object','required':['job','plate','layers','xy','allowance'],'additionalProperties':False,
+                      'properties':{'job':{'type':'string'},'plate':{'type':'integer','minimum':1},
+                                    'layers':{'type':'array','items':{'type':'integer','minimum':1}},
+                                    'xy':{'type':'array','items':{'type':'number'},'minItems':2,'maxItems':2},
+                                    'allowance':{'type':'number','minimum':0}}}),
     dict(name='dtp_improve', description='Compare isolated geometric corrections. For mode orientation, '
          'supply a source job with a closed binary STL in mm. Mode bracket builds the bundled fictional '
          'SolidCraft fixture only. Never executes supplied CAD scripts or sends a print.',
@@ -253,7 +267,54 @@ def improve(name, mode, source=None, file='model.stl', **options):
     return content
 
 
+def study(name, idea='', facts=None, build=False, resume=None):
+    if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',name) or type(build)!=bool
+            or not isinstance(idea,str) or not isinstance(facts or {},dict)):
+        raise ValueError
+    cmd = ['-m','dtp.design',name,'--facts',json.dumps(facts or {},allow_nan=False)]
+    if resume:
+        cmd.extend(['--resume',resume])
+    if build:
+        cmd.append('--build')
+    cmd.extend(['--',idea])
+    return offline_review(cmd,False)
+
+
+def layer_study(job,plate,layers,xy,allowance):
+    if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job) or type(plate)!=int or not layers
+            or any(type(i)!=int for i in layers) or len(xy)!=2
+            or any(type(n) not in (int,float) or not math.isfinite(n) for n in [*xy,allowance])):
+        raise ValueError
+    return offline_review(['-m','dtp.layers',job,str(plate),*map(str,layers),
+                           '--xy',*map(str,xy),'--allowance',str(allowance)],True)
+
+
+def offline_review(cmd, images):
+    python = ROOT/'local/preview315/bin/python'
+    if not python.is_file():
+        return [text('Run ./install.sh --previews first.')]
+    try:
+        proc = subprocess.run([python,*cmd],cwd=ROOT,timeout=600,capture_output=True,text=True)
+    except subprocess.SubprocessError:
+        raise ValueError from None
+    if not images:
+        return [text(json.dumps(json.loads(proc.stdout)))]
+    if proc.returncode:
+        raise ValueError
+    folder = Path(proc.stdout.strip())
+    report = json.loads((folder/'layers.json').read_text())
+    content = [text(json.dumps(dict(path=str(folder),pending=report['pending'],quality=report['quality'])))]
+    for file in list(report['artifacts'])[:4]:
+        content.append({'type':'image','mimeType':'image/png',
+                        'data':base64.b64encode((folder/file).read_bytes()).decode()})
+    return content
+
+
 def call(name, args):
+    if name == 'dtp_design':
+        return study(**args)
+    if name == 'dtp_layers':
+        return layer_study(**args)
     if name == 'dtp_improve':
         return improve(**args)
     if name == 'dtp_screen':

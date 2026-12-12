@@ -58,7 +58,7 @@ Keep the candidate index in a private summary job. Each printable candidate owns
 
 ## 11. Automatic design strategy selection
 
-**Critical · Phase B.** Use 9, 10 and the initial patterns from 17. Consult 21 for approaches that worked or failed under similar conditions. Check every candidate against the current brief.
+**Critical · Phase B.** Use 9, 10 and the initial patterns from 17. Start with the current brief even when no history exists. Check every candidate against the current brief.
 
 1. Separate hard constraints from preferences. Generate materially different feasible approaches where possible, such as a single tray or removable dividers. For each, list the build steps, free parameters, assembly burden, expected failure modes and tests needed.
 2. Reject incompatible strategies early using envelope, access, fit and process limits. Prefer the user's objective among remaining options. If no preference distinguishes them, explain a reversible choice such as fewer parts. Ask only when the trade-off changes intended use.
@@ -149,7 +149,7 @@ Keep the candidate index in a private summary job. Each printable candidate owns
 
 ## 20. Learning from successful and failed designs
 
-**Medium · Phase F.** Combine comparable imported trials from 21 with observations from 8. Test whether suggestions based on that history improve new prints.
+**Medium · Phase F.** Use comparable observations from 8. Test whether suggestions based on that history improve new prints.
 
 1. Link trial results to the design family, revision, feature, dimensions, material, orientation, process snapshot and inspection record. Include failed prints, rejected fits, root cause when known and corrective action. Distinguish repeated measurements of one part from independent prints.
 2. Retrieve relevant examples using the current job context. Show sample counts, signed deviations, spread, exclusions and conflicting outcomes. Separate observed association from a tested cause. Sparse evidence should produce a proposed experiment.
@@ -159,7 +159,7 @@ Keep the candidate index in a private summary job. Each printable candidate owns
 
 ## 21. Historical print library and knowledge import
 
-**High · Phase A.** Make previous prints useful from the first brief. Users can bring work from any CAD package, slicer or design service, even when only a photo and a description survive. A prior project in this system is optional.
+**Backlog · optional.** Make previous prints useful from the first brief. Users can bring work from any CAD package, slicer or design service, even when only a photo and a description survive. A prior project in this system is optional.
 
 ### Import selected work
 
@@ -199,7 +199,7 @@ Use the [engineering procedure](engineering-v1.md) and `workflow.py check` for t
 
 ## Pilot and success measures
 
-**First implementation increment.** Define the requirement, source and historical trial records together. Import the enclosure cases from 21, run the same brief with and without history, and show exactly which recommendation changed and why. Then feed the organizer pattern from the brief and seed the pocket failure from 12. Use synthetic or sanitized fixtures in offline CI and separately verify live SolidCraft and Studio output.
+**Current implementation focus.** Begin with a cold-start [design study](studies.md). Feed the organizer pattern from the brief, correct the pocket failure from 12 and inspect the [actual slice](layers.md). Use synthetic or sanitized fixtures in offline CI and separately verify live SolidCraft and Studio output. Historical import is deferred.
 
 | Pilot | Expected result | Deliberate failure |
 |---|---|---|

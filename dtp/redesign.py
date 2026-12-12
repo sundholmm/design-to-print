@@ -11,7 +11,7 @@ from .organizer import Brief, EPS, measure, near
 from .paths import ROOT
 
 LIMITS = ['Geometry exercise only. No material, service load, slicing, finish or physical validation.',
-          'Screen limited to this rectangular pattern. General mesh intersections remain unchecked.']
+          'Screen limited to this rectangular pattern. Physical tolerances remain untested.']
 
 
 def write(path, data):
@@ -92,11 +92,47 @@ def initialize(job, brief, center):
     (job/'brief.md').write_text('\n'.join(lines)+'\n')
 
 
-def run(name, brief, seed=28, attempts=2):
+def checkpoint(name, brief):
+    """Resume only a measured, failed opening check. Re-read the mesh before using it."""
+    if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,60}',name):
+        raise ValueError('Use a saved study name')
+    parent = ROOT/'jobs'/name
+    if parent.is_symlink() or parent.parent.is_symlink():
+        raise ValueError('Use a local study')
+    prior = json.loads((parent/'result.json').read_text())
+    if (prior['job']!=name or prior['requirements']!=asdict(brief)
+            or prior['status'] not in ('interrupted','tool_failure','building','budget')):
+        raise ValueError('Expected interrupted study or exhausted budget with identical requirements')
+    for index,item in reversed(list(enumerate(prior['attempts'],1))):
+        if 'files' not in item:
+            continue
+        part = parent.with_name(f'{name}-r{index}')
+        if part.is_symlink() or part.name!=item['job']:
+            raise ValueError('Mismatched revision')
+        if not {'model.stl','model.sc','requirements.json','measurements.json'} <= item['files'].keys():
+            raise ValueError('Incomplete checkpoint')
+        for key,digest in item['files'].items():
+            path = part/key
+            if path.parent!=part or path.is_symlink() or workflow.digest(path)!=digest:
+                raise ValueError('Stale checkpoint')
+        if json.loads((part/'requirements.json').read_text())!=asdict(brief):
+            raise ValueError('Requirements changed')
+        measured = measure((part/'model.stl').read_bytes(),brief,item['predicted'][1])
+        near(measured['openings_mm'],item['observed'],'Checkpoint openings')
+        if not any(brief.deficits(item['predicted'])):
+            raise ValueError('No failed constraint to repair')
+        return brief.correction(measured['openings_mm']),part.name
+    raise ValueError('No measured revision to resume')
+
+
+def run(name, brief, seed=28, attempts=2, resume=None):
     if not isinstance(name, str) or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,60}', name):
         raise ValueError('Use a simple new job name')
     if type(attempts) is not int or not 1 <= attempts <= 4:
         raise ValueError('Use one to four attempts')
+    parent = None
+    if resume:
+        seed, parent = checkpoint(resume,brief)
     jobs = ROOT/'jobs'
     summary = jobs/name
     workflow.init(summary)
@@ -144,7 +180,7 @@ def run(name, brief, seed=28, attempts=2):
             initialize(job, brief, center)
         except FileExistsError:
             return finish('collision', 'Revision already exists. Choose a fresh study name.')
-        item = dict(job=job.name, predicted=layout, parent=None if not index else result['attempts'][-1]['job'],
+        item = dict(job=job.name, predicted=layout, parent=parent if not index else result['attempts'][-1]['job'],
                     requirements_sha256=workflow.digest(job/'requirements.json'))
         result['attempts'].append(item)
         finish('building', 'No conclusion until all measurements are available.')
@@ -200,12 +236,14 @@ def main():
     parser.add_argument('name')
     for key, default in asdict(Brief()).items():
         parser.add_argument('--'+key.replace('_','-'), type=float, default=default)
+    parser.add_argument('--resume')
     parser.add_argument('--seed', type=float, default=28)
     parser.add_argument('--attempts', type=int, default=2)
     args = vars(parser.parse_args())
     try:
         name, seed, attempts = args.pop('name'), args.pop('seed'), args.pop('attempts')
-        result = run(name, Brief(**args), seed, attempts)
+        resume = args.pop('resume')
+        result = run(name, Brief(**args), seed, attempts, resume)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2))

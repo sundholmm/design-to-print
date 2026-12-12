@@ -31,7 +31,7 @@ def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=No
     count = int.from_bytes(data[80:84],'little')
     if count > MAX_FACES:
         raise ValueError('Use a binary STL with at most 200,000 faces')
-    topology = mesh.topology(data)
+    topology = mesh.checked(data)
     if topology['errors']:
         raise ValueError('Mesh review required: '+', '.join(topology['errors']))
     tree = BoundsTree(triangles(data))
@@ -50,7 +50,7 @@ def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=No
                   coarse=baseline, profiles=profiles(tree), root_edges=len(edges),
                   longest_root=edges[0] if edges else None, orientations=orientations,
                   angle_limit_deg=angle, tension_axis=None if tension is None else tension.tolist(),
-                  limits=['Self-intersections and non-manifold vertices are not ruled out.',
+                  limits=['Non-manifold vertices are not ruled out.',
                           'Samples can miss local minima. Thin readings can be tips or edges.',
                           'No load magnitude, supports, bridges, adhesion, finish or physical strength verified.',
                           'Only listed orientations were evaluated. No printer or build volume assumed.'])

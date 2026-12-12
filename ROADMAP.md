@@ -1,5 +1,25 @@
 # Roadmap
 
+**You bring the idea.**<br>
+Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.
+
+## Current priorities
+
+The priorities below set the work order. The phases describe dependencies and demonstrations. A working pilot covers only the cases listed.
+
+| Priority | Capability | Working now | Next acceptance test |
+|---|---|---|---|
+| P0 | #9 Requirements intake | [Private briefs](docs/studies.md), named dimensions, provenance, reference copies, conflicts and follow-up answers | Check varied phrasing, annotated photo facts and incomplete assemblies against real briefs |
+| P0 | #11 Design strategy | Compare tray thicknesses and round or square cup designs by capacity or material. Exclude incompatible options | Generate and test a removable alternative with measured retention |
+| P0 | #12 Redesign loop | Rebuild, remeasure and resume a failed tray opening without editing locked dimensions | Correct a missing sliced detail and recheck all protected features on the next revision |
+| P0 | #17 Parametric patterns | Verified tray and desk cup templates with reversible CAD trials | Extend family coverage and test more extremes, then validate representative prints |
+| P1 | #1–5 Manufacturing verification | [Plate and layer review](docs/layers.md), Studio system preset matching, exact triangle contacts, sampled thickness, overhangs and path spans | Compare with real Studio previews, rotated placements and support inside a pocket. Resolve custom presets and live observations |
+| P1 | #22–29 Print quality | Conditional guidance, surface and detail regions, support and colour cues, defect hypotheses and matched process comparisons | Verify appearance and grip on paired samples, then test a geometry or process change against the same criteria |
+| P2 | #8, #20 Learning | Private observations and job records | Learn from new trials after checking comparable conditions |
+| Backlog | #21 Historical imports | Optional future work | Revisit when users need outside print history |
+
+**Next engineering priority.** Close the loop from a real slice finding to a measured correction on a fresh revision. Preserve every user constraint, explain the decisive trade-off and show the before and after evidence. Continue to hold physical interfaces for fit trials.
+
 ## From an idea to an editable, verified design
 
 A person should be able to describe an idea or send photos, answer only questions that affect the outcome, and receive a parametric model with the evidence behind the design and print settings. The system should research applicable guidance, compare alternatives, correct its own design errors and explain any remaining uncertainty.
@@ -10,14 +30,14 @@ The three plans below cover **29 capabilities**. Numbers identify capabilities a
 
 | Phase | Capabilities introduced | Demonstration required to advance |
 |---|---|---|
-| A · Understand the idea | 9 requirements, 10 verified references, 18 confidence reporting, [21 historical print library](docs/autonomous-design.md#21-historical-print-library-and-knowledge-import) | Turn text or photos into a traceable brief. Import a print made in another workflow, explain what carries over and flag conflicting or missing evidence. |
+| A · Understand the idea | 9 requirements, 10 verified references, 18 confidence reporting | Turn text or photos into a traceable brief. Flag missing or conflicting evidence and continue a saved brief after answers arrive. |
 | B · Design and revise | 11 design strategy, 12 redesign loop, 17 parametric patterns, 3 mesh intersections | Build the organizer in SolidCraft from named parameters. Compare alternatives, detect a faulty candidate, revise it and independently remeasure the export. |
 | C · Verify manufacturing | 1 G-code visualization, 2 profile synchronization, 4 wall thickness, 5 overhangs and bridges, 14 material selection | Slice a viable candidate with confirmed settings. Catch a reversed bed face, missing thin feature and wrong preset. Return a checked project and layer evidence. |
 | D · Resolve real interfaces | 13 tolerance analysis, 6 fit coupons, 7 photo overlays | Reconstruct a measured faceplate. Hold the full part for unresolved dimensions, then validate the interface with a matching physical trial. |
 | E · Compare performance and cost | 15 load analysis, 16 design and slicing optimization, 19 cost and time | Compare bracket candidates against a specified load case. Reject infeasible options before comparing print time and cost. Identify necessary physical tests. |
 | F · Learn from trials | 8 monitoring and calibration, 20 learning from successes and failures | Replay failed and successful trials, validate a recommendation on a fresh part and measure the change in designer time and reprints. |
 
-**Print quality starts in Phase A.** The first offline [quality planner](docs/quality.md) and comparison tool are available. Apply them to the organizer pilot alongside requirements and history. The user supplies purpose, constraints and preferences. The assistant chooses the manufacturing approach, explains compromises and tests its choices.
+**Print quality starts in Phase A.** The first offline [quality planner](docs/quality.md) and comparison tool are available. Apply them to the organizer pilot alongside requirements. The user supplies purpose, constraints and preferences. The assistant chooses the manufacturing approach, explains compromises and tests its choices.
 
 | Capability | Start | Demonstration required to advance |
 |---|---|---|
@@ -30,8 +50,6 @@ The three plans below cover **29 capabilities**. Numbers identify capabilities a
 | 28 · Fine detail and colour | B | Preserve enclosed letters and colour boundaries. Compare predicted geometry, actual paths, waste and physical readability. |
 | 29 · Quality comparison | A | Reject a prettier invalid option, preserve ties and explain the first decisive trade-off. Bind observations to real revisions and slices in C. |
 
-**Next development increment.** Build the private historical print library alongside requirements intake. Let users bring successful prints and failures from any design workflow into their first recommendation. Phase A retrieves comparable examples and explains their limits. Phase F tests whether suggested changes improve fresh prints.
-
 Start the independent mesh, profile and toolpath work alongside phase A. Define interface tolerances in the brief from day one. Until phase D, restrict the automated demonstration to standalone parts. Run the redesign loop again as each new check becomes available.
 
 - [Autonomous design plan, capabilities 9–21](docs/autonomous-design.md) covers decisions, evidence, implementation steps and tests.
@@ -40,9 +58,9 @@ Start the independent mesh, profile and toolpath work alongside phase A. Define 
 
 Keep a reviewable private job for each revision and plate. Deliver partial results with blockers when evidence runs out. Physical validation, monitoring and dispatch remain separate decisions. No milestone grants dispatch permission.
 
-**Phase B pilot.** The [organizer revision loop](docs/redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. General strategy selection, additional pattern families, manufacturing feedback and automatic resumption remain open.
+**Phase B pilot.** The [organizer revision loop](docs/redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. A second family covers standalone desk cups. A measured tray checkpoint can resume in a fresh study. General CAD repair and automatic slice feedback remain open.
 
-**Manufacturing pilot.** The [geometry screen](docs/screen.md) adds sampled wall distances, overhang maps, orientation comparison and structural review cues across standalone meshes. The [correction study](docs/improve.md) verifies rigid reorientation and compares editable root treatments on a bracket fixture. Self-intersection checks, actual layer support and bridge evidence, load cases and physical tests remain open.
+**Manufacturing pilot.** The [geometry screen](docs/screen.md) adds sampled wall distances, overhang maps, orientation comparison and structural review cues across standalone meshes. The [correction study](docs/improve.md) verifies rigid reorientation and compares editable root treatments on a bracket fixture. Bounded exact self-intersection checks and selected layer span estimates are available. Load cases, real bridge validation and physical tests remain open.
 
 ## Existing milestones
 
@@ -54,7 +72,7 @@ Keep a reviewable private job for each revision and plate. Deliver partial resul
 | 3 Geometry and fit | Record datums, tolerances and provenance per feature. Compare cylinder axes to physical measurements. Add STEP round trip, section checks, intersection tests and mechanism sweep. Fail on known collisions and detached features | Open |
 | 4 Studio handoff | Resolve installed machine, nozzle, plate, process, filament and AMS slots. Save editable project and distinct sliced file. Reopen both, compare transforms, objects and settings, fail on substitution | Open |
 | 5 Layer review | Match inspector digest and plate to review. Store top and underside plus targeted Studio layer screenshots. Exercise multi-plate, unsupported start, seam, purge and missing roof fixtures. Human reviews each finding | Open |
-| 6 Learning | Import external print history, query comparable trials, expose sample counts and uncertainty. Compare nominal and printed coupons across orientations. Keep trials separate from recommendations | Manual records available, import and analysis open |
+| 6 Learning | Query comparable local trials, expose sample counts and uncertainty. Compare nominal and printed coupons across orientations. Keep trials separate from recommendations | Manual records available, import and analysis open |
 | 7 Release | Repeat on clean Mac and second user profile, run hosted CI and review redistribution rights. Publish only deliberately sanitized examples | Open |
 
 ## Acceptance sequence

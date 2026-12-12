@@ -120,10 +120,10 @@ def slice_project(job, template, settings):
                        cwd=job,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=300)
 
 
-def check_receipt(receipt, digest, profile):
+def check_receipt(receipt, digest, profile, plate=1):
     selection = receipt['selection']
     result = receipt['inspection']
-    if (selection['plate_index'] != 0 or result['plateInternalPath'] != PLATE
+    if (selection['plate_index'] != plate-1 or result['plateInternalPath'] != f'Metadata/plate_{plate}.gcode'
             or selection['bambu_model'] != profile['printer'].lower()
             or selection['nozzle_diameters'] != [profile['nozzle_mm']]
             or result['model'] != selection['bambu_model']
@@ -134,7 +134,7 @@ def check_receipt(receipt, digest, profile):
         raise ValueError('Mismatched MCP inspection')
     if 'preview' in receipt:
         preview = receipt['preview']
-        if preview['artifact_sha256'] != digest or preview['plate_index'] != 0:
+        if preview['artifact_sha256'] != digest or preview['plate_index'] != plate-1:
             raise ValueError('Mismatched MCP preview')
 
 

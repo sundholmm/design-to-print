@@ -104,6 +104,10 @@ def measure(data, brief, center):
     expected = brief.expected(center)
     volume = expected['volumes'][-1]
     result = mesh.inspect(data, expected['size'], EPS, volume, max(.001, volume*1e-5))
+    contacts = mesh.checked(data)
+    if contacts['errors']:
+        raise ValueError('Contact scan: '+', '.join(contacts['errors']))
+    result.update(intersections=contacts['intersections'],unchecked=contacts['unchecked'])
     if result['errors']:
         raise ValueError('Mesh failed inspection: ' + ', '.join(result['errors']))
     near(result['min_mm'], [0]*3, 'Mesh origin')

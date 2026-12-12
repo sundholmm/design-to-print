@@ -28,6 +28,21 @@ def inspect(data, expected, tolerance, volume, volume_tolerance):
     return _inspect(data, expected, tolerance, volume, volume_tolerance)
 
 
+def checked(data, budget=1500000):
+    """Require a complete exact contact scan for downstream geometric analysis."""
+    from .intersections import scan
+    report = topology(data)
+    result = report['intersections'] = scan(data, budget)
+    if result['counts']:
+        report['errors'].append('self-intersections')
+    if not result['complete']:
+        report['errors'].append('intersection scan incomplete')
+    else:
+        report['unchecked'].remove('self-intersections')
+    report['volume_reliable'] = not report['errors']
+    return report
+
+
 def topology(data):
     """Check one shell without implying that an independent CAD target was provided."""
     return _inspect(data, None, None, None, None)

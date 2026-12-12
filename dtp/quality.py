@@ -326,3 +326,76 @@ def corrections(report):
         proposals.append(dict(action='review_underside',
                               check='Inspect anchors. Compare a local bevel or a split with the best stable pose.'))
     return proposals
+
+
+def layer_review(report, features, requirements):
+    """Probe reviewer-declared bed-coordinate regions against selected command lines."""
+    from shapely import LineString, Point, box
+    advice = plan(features.get('symptom') or requirements.get('idea') or 'print review')
+    by_layer = {r['layer']:r for r in report['layers']}
+    observations = []
+    for item in features.get('regions',[]):
+        x,y,u,v = item['bounds_mm']
+        if not (all(math.isfinite(n) for n in (x,y,u,v)) and x<u and y<v):
+            raise ValueError('Use positive-area feature rectangles')
+        region = box(x,y,u,v)
+        kind = item['kind']
+        if kind not in ('show','touch','opening','detail','roof','colour','pocket'):
+            raise ValueError('Unknown feature kind')
+        row = by_layer.get(item['layer'])
+        entry = dict(name=item['name'],kind=kind,layer=item['layer'],status='unobserved')
+        observations.append(entry)
+        if not row:
+            report['pending'].append('Missing layer for '+item['name'])
+            continue
+        hits = [p for p in row['paths'] if p['group']!='auxiliary' and
+                LineString([p['a'],p['b']]).distance(region)<p['width_mm']/2]
+        model = [p for p in hits if p['group']!='support']
+        support = [p['line'] for p in hits if p['group']=='support']
+        seams = [p['line'] for p in model if p['start'] and p['role']=='Outer wall'
+                 and region.covers(Point(p['a']))]
+        tools = sorted({p['tool'] for p in model if p['tool'] is not None})
+        issues = []
+        if kind in ('show','touch'):
+            if seams:
+                issues.append('Check visible start. Trial a rear seam and recheck adjacent faces.')
+            if support:
+                issues.append('Contact risk. Compare orientation or split and verify access.')
+        if kind in ('opening','pocket') and (support or model):
+            issues.append('Inspect intrusion and removal access. Preserve opening on revision.')
+        if kind in ('detail','colour','roof') and not model:
+            issues.append('Missing path. Check matched mesh section and wall generator.')
+        if kind=='roof' and not any(p['group']=='roof' for p in model):
+            issues.append('No top surface annotation')
+        if kind=='colour' and (tools!=[item['tool']] or any(p['tool'] is None for p in model)):
+            issues.append('Tool unknown or unexpected. Confirm actual filament mapping.')
+        if 'stroke_mm' in item and model and min(p['width_mm'] for p in model)>item['stroke_mm']:
+            issues.append('Annotated lines wider than intended stroke. Check enclosed spaces.')
+        entry.update(status='review' if issues else 'observed',issues=issues,tools=tools,
+                     support_lines=support,start_lines=seams,model_lines=[p['line'] for p in model])
+        report['pending'].extend(item['name']+' — '+issue for issue in issues)
+    return dict(observations=observations,hypotheses=advice['diagnostics'],sources=advice['sources'],
+                source_review='2026-12-12',checks=advice['checks'],
+                limits='Region overlap is a review cue. Test finish, grip, support removal and legibility physically.')
+
+
+def guidance(claims,profile,as_of):
+    """Keep local, versioned process advice conditional on the actual job."""
+    from datetime import date
+    today = date.fromisoformat(as_of)
+    accepted,excluded = {},[]
+    for row in claims:
+        if not all(row.get(k) for k in ('decision','source','edition','reviewed','expires','conditions')):
+            excluded.append(dict(claim=row,reason='missing provenance or scope'))
+            continue
+        if not date.fromisoformat(row['reviewed']) <= today <= date.fromisoformat(row['expires']):
+            excluded.append(dict(claim=row,reason='outside review period'))
+        elif any(v is None or profile.get(k)!=v for k,v in row['conditions'].items()):
+            excluded.append(dict(claim=row,reason='conditions differ'))
+        else:
+            accepted.setdefault(row['decision'],[]).append(row)
+    conflicts = {}
+    for key,rows in list(accepted.items()):
+        if any((row['value'],row.get('unit'))!=(rows[0]['value'],rows[0].get('unit')) for row in rows):
+            conflicts[key] = accepted.pop(key)
+    return dict(as_of=as_of,applicable=accepted,excluded=excluded,conflicts=conflicts)

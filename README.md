@@ -21,6 +21,14 @@
 - **🔁 Explore alternatives.** [Compare revisions](docs/improve.md) side by side, see what improved and keep the original.
 - **📦 Keep the files.** Take the editable model, STEP and STL exports, slicer project and review notes with you. You decide when to print.
 
+## Start with the outcome
+
+> “I need a three-pocket tray for a 120 × 80 mm space. The middle needs 40 mm of clear width, each side needs 35 mm, and the tray should be 42 mm tall.”
+
+The assistant can compare divider layouts, explain which constraints rule out a design and check the openings in a new CAD export. In this example, four 3 mm walls would leave the pockets 2 mm short. Four 2 mm walls leave room for a 40 mm middle and two 36 mm sides. The assistant still needs to check the material, finish and print settings before recommending a print.
+
+The [design study](docs/studies.md) also supports round and square desk cups. It works from the first idea, with no print history required. Other shapes still need assistant-led modeling. The [layer review](docs/layers.md) shows where a supported Studio slice commands extrusion and flags potential problems on important surfaces.
+
 ## How it works
 
 ![Codex or Claude coordinates SolidCraft, independent geometry checks and Bambu Studio. Findings feed back into revised designs before you review the result.](docs/architecture.svg)

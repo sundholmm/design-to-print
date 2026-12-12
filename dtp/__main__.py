@@ -8,7 +8,7 @@ import subprocess
 from . import demo, onboard, quality
 
 from .cad import compare
-from .mesh import inspect
+from .mesh import inspect, checked
 from .local import doctor, history, setup
 
 from .paths import ROOT
@@ -41,6 +41,7 @@ def main():
         record.add_argument(field, type=float)
     mesh = commands.add_parser('mesh', help='Compare one binary STL to CAD in mm')
     mesh.add_argument('file', type=Path)
+    mesh.add_argument('--intersections', action='store_true')
     mesh.add_argument('--size', type=float, nargs=3, required=True, metavar=('X', 'Y', 'Z'))
     mesh.add_argument('--tolerance', type=float, required=True, help='absolute mm per axis')
     mesh.add_argument('--volume', type=float, required=True, help='CAD cubic mm')
@@ -69,8 +70,14 @@ def main():
             print('Private directories and profile available. Run python3 -m dtp doctor.')
             return
         if args.action == 'mesh':
-            result = inspect(args.file.read_bytes(), args.size, args.tolerance,
+            data = args.file.read_bytes()
+            result = inspect(data, args.size, args.tolerance,
                              args.volume, args.volume_tolerance)
+            if args.intersections:
+                contacts = checked(data)
+                result.update(intersections=contacts['intersections'],unchecked=contacts['unchecked'],
+                              volume_reliable=contacts['volume_reliable'])
+                result['errors'].extend(k for k in contacts['errors'] if k not in result['errors'])
             print(json.dumps(result, indent=2))
             return int(bool(result['errors']))
         if args.action == 'quality':

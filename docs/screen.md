@@ -43,7 +43,7 @@ Record the source of any process limits or load assumptions in the job brief. No
 
 Run `./install.sh --engineering` once to add the packages pinned in dtp/requirements-engineering.txt to the preview environment. Then pass `--crosscheck` on the command line or `crosscheck: true` to `dtp_screen`. The basic install stays at NumPy, Shapely and Pillow.
 
-Trimesh checks closure and winding. SciPy counts face-connected shells. Manifold3D accepts or rejects the indexed surface and reports its genus. Both volume integrations must match the built-in signed volume to a relative 1e-8. Any disagreement stops the screen. The input is never repaired, and an explicit request never falls back to the built-in check alone. The report gains a `crosscheck` entry with package versions, volumes, shell count and genus. All other results are unchanged. Self-intersections remain unchecked.
+Trimesh checks closure and winding. SciPy counts face-connected shells. Manifold3D accepts or rejects the indexed surface and reports its genus. Both volume integrations must match the built-in signed volume to a relative 1e-8. Any disagreement stops the screen. The input is never repaired, and an explicit request never falls back to the built-in check alone. The report gains a `crosscheck` entry with package versions, volumes, shell count and genus. All other results are unchanged.
 
 ## Speed
 
@@ -64,4 +64,4 @@ Use the [correction study](improve.md) for reorientation on a new copy or to exp
 
 ## Limits
 
-The preliminary check rejects broken edges, winding or normal conflicts, multiple shells and nonpositive volume. Self-intersections and non-manifold vertices remain unchecked and can invalidate results. Use verified exports and keep questionable geometry pending. The limits are 200,000 triangles, 300,000 sampled patches and bounded traversal and image work. If the screen stops, report the gap. A split or simplified mesh needs its own review. The report remains a geometric estimate until checked against CAD, slices and physical trials.
+The preliminary check rejects broken edges, winding or normal conflicts, multiple shells and nonpositive volume. A bounding box hierarchy filters candidate triangles for exact integer and rational contact tests. A duplicate, coplanar overlap, crossing or touch beyond the shared vertex or edge blocks analysis. A scan exceeding 1.5 million candidates or 150 million tree visits stops incomplete. Use the mesh command with `--intersections` for face IDs and coordinates of the first 32 pairs. Non-manifold vertices still need separate review. Use verified exports and keep questionable geometry pending. The limits are 200,000 triangles, 300,000 sampled patches and bounded traversal and image work. If the screen stops, report the gap. A split or simplified mesh needs its own review. The report remains a geometric estimate until checked against CAD, slices and physical trials.
