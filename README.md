@@ -31,7 +31,9 @@ The [design study](docs/studies.md) also supports round and square desk cups. It
 
 ## How it works
 
-![Codex or Claude coordinates SolidCraft, independent geometry checks and Bambu Studio. Findings feed back into revised designs before you review the result.](docs/architecture.svg)
+![Codex or Claude coordinates SolidCraft, independent geometry checks and Bambu Studio. For supported trays, a missing divider path can trigger a CAD revision, a fresh slice and another layer check before your review.](docs/architecture.svg)
+
+**When a divider disappears in the slice**, the [tray correction loop](docs/repair.md) can widen it within an allowed range, rebuild the model and slice again with the same settings. It checks every pocket layer and preserves the outside dimensions, middle opening and minimum side clearances. If there is no room, it stops and explains why. You still review the result before printing.
 
 [Explore the architecture](docs/architecture.md) · [See the checks in action](docs/screen.md) · [What works today](docs/capabilities.md)
 

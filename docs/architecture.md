@@ -16,6 +16,10 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 
 A summary job references distinct plate jobs. The studio module checks template geometry, presets, embedded G-code and inspection digests. The toolpaths module parses modal extrusion moves. The experiment module compares layer sections and actual crossings and writes a report with annotated images. The summary cannot authorize a plate. Replaying a study reads existing evidence into a fresh summary without invoking Studio.
 
+## Correction from sliced paths
+
+For a verified standalone tray, [dtp_repair](repair.md) checks the source mesh against a trusted Studio project. It reads a bound slice or slices a private copy. Missing divider paths can trigger a SolidCraft rebuild with larger internal walls. The loop replaces the mesh in a new project, keeps placement and settings fixed and checks every pocket layer again. Unsupported geometry or changed settings stop the loop. A recovered path still requires inspection and physical review.
+
 ## Invalidation
 
 A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.

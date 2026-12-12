@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT
-from dtp.organizer import Brief
+from dtp.organizer import Brief, DividerBrief
 
 from dtp import demo, local, onboard, quality
 
@@ -46,12 +46,20 @@ TOOLS = [
                                     **{k:{'type':'number'} for k in ('minimum','line','spacing','angle')},
                                     **{k:{'type':'array','minItems':3,'maxItems':3,'items':{'type':'number'}}
                                        for k in ('tension','up')}}}),
+    dict(name='dtp_repair', description='Inspect or locally slice a verified standalone tray revision with its '
+         'trusted editable Studio project. Pass max_divider in mm only for an independent, unlocked divider. '
+         'Rebuild and re-slice in fresh jobs. Never dispatch.',
+         inputSchema={'type':'object','required':['name','source'],'additionalProperties':False,
+                      'properties':{'name':{'type':'string'},'source':{'type':'string'},
+                                    'max_divider':{'type':'number','minimum':.1,'maximum':500},
+                                    'attempts':{'type':'integer','minimum':1,'maximum':4}}}),
     dict(name='dtp_redesign', description='Build a new standalone symmetric three-pocket organizer only. '
          'Supply fixed dimensions and minimum clear openings in mm. Uses SolidCraft CLI and preview '
          'environment, creates new private jobs and checks exported geometry. No slicing or printing.',
          inputSchema={'type':'object', 'required':['name', *Brief.__annotations__],
                       'additionalProperties':False, 'properties':{
                           'name':{'type':'string','pattern':'^[A-Za-z0-9][A-Za-z0-9_-]{0,60}$'},
+                          'divider':{'type':'number','minimum':.1,'maximum':500},
                           **{k:{'type':'number','minimum':1,'maximum':500}
                              for k in (*Brief.__annotations__, 'seed')}}}),
     dict(name='dtp_quality', description='Plan print appearance, function and defect trials before CAD. '
@@ -165,11 +173,13 @@ def experiment(name, jobs, probe_y, widths=None, heights=None, minimums=None):
         for layer in ('first','middle','top')]
 
 
-def redesign(name, seed=None, **inputs):
+def redesign(name, seed=None, divider=None, **inputs):
     if (not isinstance(name, str) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,60}', name)
             or set(inputs) != set(Brief.__annotations__)):
         raise ValueError
-    brief = Brief(**inputs)
+    if divider is not None:
+        inputs['divider'] = divider
+    brief = Brief(**inputs) if divider is None else DividerBrief(**inputs)
     if seed is None:
         seed = max(1, round(brief.available/3, 3))
     if type(seed) not in (int, float) or not 1 <= seed <= 500:
@@ -289,16 +299,36 @@ def layer_study(job,plate,layers,xy,allowance):
                            '--xy',*map(str,xy),'--allowance',str(allowance)],True)
 
 
-def offline_review(cmd, images):
+def repair_study(name,source,max_divider=None,attempts=2):
+    if (any(not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',v) for v in (name,source))
+            or type(attempts)!=int or not 1<=attempts<=4):
+        raise ValueError
+    cmd = ['-m','dtp.repair',name,source,'--attempts',str(attempts)]
+    if max_divider is not None:
+        if type(max_divider) not in (int,float) or not .1<=max_divider<=500:
+            raise ValueError
+        cmd.extend(['--max-divider',str(max_divider)])
+    return offline_review(cmd,False,timeout=600*attempts)
+
+
+def offline_review(cmd, images, timeout=600):
     python = ROOT/'local/preview315/bin/python'
     if not python.is_file():
         return [text('Run ./install.sh --previews first.')]
     try:
-        proc = subprocess.run([python,*cmd],cwd=ROOT,timeout=600,capture_output=True,text=True)
+        proc = subprocess.run([python,*cmd],cwd=ROOT,timeout=timeout,capture_output=True,text=True)
     except subprocess.SubprocessError:
         raise ValueError from None
     if not images:
-        return [text(json.dumps(json.loads(proc.stdout)))]
+        result = json.loads(proc.stdout)
+        content = [text(json.dumps(result))]
+        if cmd[1]=='dtp.repair':
+            for item in result['attempts']:
+                if 'preview' in item:
+                    file = ROOT/'jobs'/result['job']/(item['job']+'.png')
+                    content.append({'type':'image','mimeType':'image/png',
+                                    'data':base64.b64encode(file.read_bytes()).decode()})
+        return content
     if proc.returncode:
         raise ValueError
     folder = Path(proc.stdout.strip())
@@ -311,6 +341,8 @@ def offline_review(cmd, images):
 
 
 def call(name, args):
+    if name == 'dtp_repair':
+        return repair_study(**args)
     if name == 'dtp_design':
         return study(**args)
     if name == 'dtp_layers':
@@ -334,7 +366,7 @@ def call(name, args):
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
-        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/experiments.md', 'docs/quality.md')]
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/experiments.md', 'docs/quality.md', 'docs/repair.md')]
     if name == 'dtp_demo':
         result = demo.run(ROOT, args.get('name', 'organizer'))
         job = ROOT / 'jobs' / result['job']

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="264" viewBox="0 0 1040 264" role="img" aria-labelledby="title description">
   <title id="title">From an idea to a reviewed design</title>
-  <desc id="description">Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. Findings can send a design back for revision. You review the results before printing.</desc>
+  <desc id="description">Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. For supported trays, a missing divider path triggers a bounded CAD revision, a fresh slice and another layer check. You review the results before printing.</desc>
   <rect width="1040" height="264" rx="20" fill="#102c36"/>
   <g fill="none" stroke="#70969b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M197 110h40m-7-7 7 7-7 7M395 110h40m-7-7 7 7-7 7M600 110h40m-7-7 7 7-7 7M810 110h40m-7-7 7 7-7 7"/>
-    <path stroke="#f1bc64" d="M725 177v24q0 12-12 12H625m-210 0h-88q-12 0-12-12v-24m-7 7 7-7 7 7M520 175v16"/>
+    <path stroke="#f1bc64" d="M725 177v24q0 12-12 12H666m-292 0H327q-12 0-12-12v-24m-7 7 7-7 7 7M520 175v16"/>
   </g>
   <g stroke="#77e0ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path d="M91 32h38a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7h-17l-15 11V67h-6a7 7 0 0 1-7-7V39a7 7 0 0 1 7-7zM97 46h25M97 55h15"/>
@@ -27,9 +27,9 @@
       <text x="110" y="148">Your idea</text>
       <text x="315" y="148">Editable CAD</text>
       <text x="520" y="148">Geometry &amp; fit</text>
-      <text x="725" y="148">Layers &amp; settings</text>
+      <text x="725" y="148">Paths &amp; settings</text>
       <text x="931" y="148">Files &amp; evidence</text>
     </g>
-    <text x="520" y="220" font-size="18" font-weight="bold" fill="#f1bc64">Revise and recheck</text>
+    <text x="520" y="220" font-size="18" font-weight="bold" fill="#f1bc64">Revise, re-slice and verify</text>
   </g>
 </svg>

@@ -17,6 +17,8 @@ Each fresh layers directory contains a summary, common-scale PNGs and layers.jso
 - Absolute XY and relative E, linear moves and recognized Studio annotations are required. The selected archive member must be unique. Unsupported model arcs or incomplete layer counts stop the command. Custom motions, multi-object identity, rotated or multi-plate transforms, sparse infill and physical deposition need manual inspection. A single translated Studio body can be checked against the STL automatically.
 - Add a `layer_report` object to review.json with `file` relative to the job and `sha256` from `python3 workflow.py hash PATH`. The checker verifies the report, revision, plate, sources and PNGs. Resolve pending findings and regenerate affected reports. Only a reviewer changes check statuses.
 
+For a missing divider on an eligible tray, the [correction loop](repair.md) checks the entire pocket stack and can rebuild and re-slice a fresh revision.
+
 ## Profile and process
 
 Run `python3 -m dtp.profiles` to look for the local profile's exact BBL system presets in the installed macOS Studio catalogue. The reader follows inheritance, checks compatible printers and reports the catalogue version. Custom presets and physical plate, spool and slot confirmation require separate evidence. It never uses network credentials.

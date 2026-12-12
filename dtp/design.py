@@ -9,7 +9,7 @@ import subprocess
 import workflow
 from . import quality, redesign, mesh
 from .paths import ROOT
-from .organizer import Brief
+from .organizer import Brief, DividerBrief
 from .vessel import Cup
 
 DIMENSIONS = ('length','width','height','wall','floor','side_min','center_min','span',
@@ -222,7 +222,10 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None):
         args = choice['parameters']
         try:
             if choice['pattern']=='tray-v1':
-                b = Brief(**args)
+                # Preserve a user-specified wall everywhere. Independent internal
+                # thickness is available only when the strategy chose the wall.
+                b = (Brief(**args) if 'wall' in record['requirements'] else
+                     DividerBrief(**args,divider=args['wall']))
                 trial = redesign.run(name+'-tray',b,seed=max(1,round(b.available/3,3)))
                 result.update(status=trial['status'],study=trial['job'],reason=trial['reason'])
                 if trial.get('selected'):

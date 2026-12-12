@@ -20,11 +20,11 @@ except ModuleNotFoundError as e:
     preview = None
 
 
-def tray(center):
+def tray(center, divider=3):
     # Independent grid fixture. Shared cell faces cancel. Include extra vertical
     # subdivision so a vertex at pocket mid-height is not mistaken for a floor.
     a = 60-center/2
-    axes = [[0, 3, a-3, a, 120-a, 123-a, 117, 120], [0,3,77,80], [0,4,23,42]]
+    axes = [[0, 3, a-divider, a, 120-a, 120+divider-a, 117, 120], [0,3,77,80], [0,4,23,42]]
     cells = {c for c in product(range(7), range(3), range(3))
              if not (c[2] and c[1] == 1 and c[0] % 2)}
     triangles = []

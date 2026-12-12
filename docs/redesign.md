@@ -24,6 +24,10 @@ The demonstration uses a fixed 120 × 80 × 42 mm envelope, 3 mm walls and 4 mm 
 
 The editable parameters are L, W, H, wall, bottom, middle and the dependent sideGap. The algorithm moves only middle to the nearest feasible value between center_min and L − 4 × wall − 2 × side_min. Keep the two side openings equal. A wider center than this upper bound triggers the opposite correction. Inputs are in mm, 1–500 with up to three decimals. The seed must leave all openings at least 1 mm. Leave room for a reversible 0.5 mm trial in either direction. These are pattern limits, independent of printer capability.
 
+## Independent dividers
+
+By default divider and outside thickness share the wall parameter. Supply `--divider` or the client argument `divider` for an independent internal thickness between 0.1 and 500 mm. The available clear span becomes length minus two outer walls and two dividers. This range describes CAD input only. Use [the sliced correction loop](repair.md) when a divider disappears and the brief permits a wider one.
+
 ## What gets verified
 
 1. Preserve a private summary and one fresh job per attempt. Reject existing names. Store inputs, the predicted spans and the previous revision. Rebuild the blank and each cut in isolated headless runs. Check closure, body count, face count, bounding box and stage volume. Derive each CAD span from removed volume divided by the cut cross section.

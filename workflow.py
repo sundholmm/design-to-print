@@ -109,6 +109,21 @@ def check(job):
                     raise ValueError
         except (ValueError,TypeError,KeyError,OSError,AttributeError):
             errors.append('missing, mismatched or changed design evidence')
+    if 'divider_report' in data:
+        try:
+            path = artifact('dividers.json')
+            if not path or digest(path)!=data['divider_report'] or 'layer_report' not in data:
+                raise ValueError
+            report = json.loads(path.read_text())
+            if (report['method']!='tray-paths-v1' or report['revision']!=job.name
+                    or report['plate']!=1 or str(data['plate'])!='1' or report['sha256']!=data['sha256']
+                    or report['mesh_sha256']!=digest(artifact('model.stl'))
+                    or report['project_sha256']!=digest(artifact(job.name+'.3mf'))):
+                raise ValueError
+            if report['missing']:
+                errors.append('unresolved divider paths')
+        except (ValueError,TypeError,KeyError,OSError,AttributeError):
+            errors.append('missing, mismatched or changed divider evidence')
     if 'layer_report' in data:
         try:
             record = data['layer_report']

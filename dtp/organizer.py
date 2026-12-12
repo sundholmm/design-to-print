@@ -1,5 +1,5 @@
 """One standalone organizer pattern. Millimetres, origin at the lower front left."""
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import math
 
 from . import cad, mesh
@@ -19,14 +19,18 @@ class Brief:
 
     def __post_init__(self):
         if not all(type(v) in (int, float) and 1 <= v <= 500 and round(v, 3) == v
-                   for v in asdict(self).values()):
+                   for v in (getattr(self,k) for k in Brief.__annotations__)):
             raise ValueError('Use 1 to 500 mm, at most three decimal places')
         if self.width - 2*self.wall < 1 or self.height - self.floor < 1:
             raise ValueError('Leave at least 1 mm of clear width and depth')
 
     @property
+    def partition(self):
+        return self.wall
+
+    @property
     def available(self):
-        return round(self.length - 4*self.wall, 3)
+        return round(self.length - 2*self.wall - 2*self.partition, 3)
 
     @property
     def largest_center(self):
@@ -51,16 +55,19 @@ class Brief:
         self.layout(center)
         params = dict(L=self.length, W=self.width, H=self.height, wall=self.wall,
                       bottom=self.floor, middle=center)
+        if isinstance(self, DividerBrief):
+            params['divider'] = self.partition
+        partition = 'divider' if 'divider' in params else 'wall'
         commands = [dict(command='parameters.add', params=dict(name=k, expression=f'{v} mm'))
                     for k, v in params.items()]
         commands.append(dict(command='parameters.add',
-                             params=dict(name='sideGap', expression='(L-4*wall-middle)/2')))
+                             params=dict(name='sideGap', expression=f'(L-2*wall-2*{partition}-middle)/2')))
         commands.append(dict(command='solid.box', params=dict(
             length='L', width='W', height='H', corner=[0, 0, 0],
             operation='new', name='Blank', body_name='Tray')))
         for label, x, span in [('Left', 'wall', 'sideGap'),
-                               ('Center', '2*wall+sideGap', 'middle'),
-                               ('Right', '3*wall+sideGap+middle', 'sideGap')]:
+                               ('Center', f'wall+{partition}+sideGap', 'middle'),
+                               ('Right', f'wall+2*{partition}+sideGap+middle', 'sideGap')]:
             commands.append(dict(command='solid.box', params=dict(
                 length=span, width='W-2*wall', height='H-bottom+1 mm',
                 corner=[x, 'wall', 'bottom'], operation='cut', targets=['Tray'], name=label)))
@@ -90,6 +97,22 @@ class Brief:
         widths = [(a['volume_mm3']-b['volume_mm3'])/self.cut_area for a,b in zip(stages, stages[1:])]
         near(widths, self.layout(center), 'CAD cut widths')
         return widths
+
+
+@dataclass(frozen=True)
+class DividerBrief(Brief):
+    """Independent internal wall thickness. Outer perimeter and floor stay fixed."""
+    divider: float = 3
+
+    def __post_init__(self):
+        super().__post_init__()
+        if (type(self.divider) not in (int,float) or not .1 <= self.divider <= 500
+                or round(self.divider,3) != self.divider):
+            raise ValueError('Use a divider from 0.1 to 500 mm on a 0.001 mm grid')
+
+    @property
+    def partition(self):
+        return self.divider
 
 
 def near(values, targets, label):
@@ -148,7 +171,7 @@ def measure(data, brief, center):
              base.bounds[2]-spans[2][2]]
     for _, front, _, back in spans:
         walls.extend([front, base.bounds[3]-back])
-    near(walls, [brief.wall]*10, 'Dividers or outer walls')
+    near(walls, [brief.wall,brief.partition,brief.partition]+[brief.wall]*7, 'Dividers or outer walls')
     near(widths, brief.layout(center), 'Exported openings')
     return dict(mesh=result, floor_mm=floor, section_z_mm=section_z,
                 pockets_mm=spans, openings_mm=widths, walls_mm=walls,

@@ -4,6 +4,7 @@
 |---|---|---|
 | [Brief and strategy](studies.md) | dtp_design | Structured facts and limited English parsing, private photo references, tray and cup alternatives. Assistant verifies intent |
 | [Print quality](quality.md) | dtp_quality and dtp_rank | Offline design suggestions, defect trials and comparison of reviewer inputs. Selected layer region checks and matched process comparisons. Physical validation pending |
+| [Missing divider](repair.md) | dtp_repair | Bounded CAD rebuild and re-slice of a symmetric tray, checked across pocket layers. Tested with native CAD and synthetic paths. Real Studio confirmation pending |
 | [Automatic revision](redesign.md) | dtp_redesign and SolidCraft CLI | Measured correction and restart for symmetric trays. Round and square cups support build and parameter trial. Measured CAD cuts, STL sections, reversible trial, infeasible stop and revision evidence checks. No generic CAD repair |
 | [Correction studies](improve.md) | dtp_improve | Rigid reorientation and adjacent section checks for single-shell meshes. Fillet and brace trials for the fixed bracket example only. No generic reinforcement or strength certification |
 | Photo or sketch intake | Codex + brief | Manual provenance. No automatic scale recovery |

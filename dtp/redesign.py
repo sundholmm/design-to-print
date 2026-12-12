@@ -7,7 +7,7 @@ import subprocess
 
 import workflow
 from . import cad, demo, quality
-from .organizer import Brief, EPS, measure, near
+from .organizer import Brief, DividerBrief, EPS, measure, near
 from .paths import ROOT
 
 LIMITS = ['Geometry exercise only. No material, service load, slicing, finish or physical validation.',
@@ -164,7 +164,7 @@ def run(name, brief, seed=28, attempts=2, resume=None):
 
     if brief.largest_center < brief.center_min:
         gap = round(brief.center_min - brief.largest_center, 3)
-        return finish('infeasible', f'Four walls and all three minima require {brief.length+gap:g} mm. '
+        return finish('infeasible', f'Two outer walls, two dividers and all three minima require {brief.length+gap:g} mm. '
                       f'The fixed envelope is {brief.length:g} mm, short by {gap:g} mm. No dimensions changed.')
     center, seen, prior = seed, set(), None
     for index in range(attempts):
@@ -236,6 +236,7 @@ def main():
     parser.add_argument('name')
     for key, default in asdict(Brief()).items():
         parser.add_argument('--'+key.replace('_','-'), type=float, default=default)
+    parser.add_argument('--divider',type=float,help='Independent internal thickness in mm')
     parser.add_argument('--resume')
     parser.add_argument('--seed', type=float, default=28)
     parser.add_argument('--attempts', type=int, default=2)
@@ -243,7 +244,9 @@ def main():
     try:
         name, seed, attempts = args.pop('name'), args.pop('seed'), args.pop('attempts')
         resume = args.pop('resume')
-        result = run(name, Brief(**args), seed, attempts, resume)
+        divider = args.pop('divider')
+        brief = Brief(**args) if divider is None else DividerBrief(**args,divider=divider)
+        result = run(name, brief, seed, attempts, resume)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2))
