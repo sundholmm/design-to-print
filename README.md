@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> · <a href="#how-it-works">How it works</a> · <a href="#quick-start">Quick start</a> · <a href="QUICKSTART.md">Setup guide</a> · <a href="ROADMAP.md">Roadmap</a>
+  <a href="#features">Features</a> · <a href="#offline-design-tools">Offline tools</a> · <a href="#one-plate-different-settings">Mixed plates</a> · <a href="#how-it-works">How it works</a> · <a href="#quick-start">Quick start</a> · <a href="QUICKSTART.md">Setup guide</a> · <a href="ROADMAP.md">Roadmap</a>
 </p>
 
 <p align="center"><strong>From a sketch, photo or description to an editable design you can inspect before printing.</strong></p>
@@ -27,7 +27,7 @@ The assistant keeps working through agreed steps. At a decision or handoff, it o
 
 - [Measure an annotated photo](docs/offline.md#photo-measurements) against a known rectangle and overlay a model section.
 - [Explore parametric parts](docs/offline.md#parametric-bodies-and-fit) including enclosures, sliding and snap joints, mounting brackets, adapter plates and cable combs. Compare radii, usable space, material, fit tolerances and estimated bending.
-- [Compare cost and paths](docs/offline.md#engineering-calculations) using saved slices. Rotate sampled paths, inspect unsupported spans and try a fresh concentric bottom on supported trays when first-layer gaps remain.
+- [Compare print time, material and cost](docs/offline.md#engineering-calculations) using saved slices. [Rotate sampled toolpaths](docs/offline.md#regression-and-visualization) and inspect unsupported spans. For supported trays with first-layer gaps, [try concentric bottom fill](docs/repair.md#optional-bottom-fill-trial) on a separate copy.
 - [Mix object settings](docs/offline.md#mixed-processes-on-one-plate) on a shared plate. Check each object's actual layer increments, wall samples and ironing commands.
 - [Plan AMS 2 Pro drying](docs/offline.md#ams-2-pro) with a four-slot snapshot. Check grade, spool limits and storage. Air humidity alone cannot establish filament moisture.
 - [Run the offline benchmark](docs/offline.md#regression-and-visualization) with 60 briefs and optional CAD and slicing stages. On macOS, the exporter blocks Studio launches inside the restricted Codex sandbox to prevent graphics startup crashes.
@@ -42,7 +42,20 @@ The [design study](docs/studies.md) also supports round and square desk cups. It
 
 For rectangular bases, layer review separates planned first-layer compensation from unexplained gaps. It also checks the position and surrounding lines of T65535 against the project end program.
 
-The assistant plans compatible parts together to save calibration time and bed changes. Single-part studies can stay digital. Compatible objects may use distinct layer heights, wall counts, infill, seams and ironing while sharing the first layer. A shared plate gets its own slice and review before printing.
+## One plate, different settings
+
+> “Keep the fine detail on the guide and give the blade an extra wall. Can they share a plate? Show me the paths before printing.”
+
+In a two-part Bambu Studio test, both objects shared a 0.20 mm first layer. The exported G-code showed different settings on subsequent layers.
+
+| Part | Layer increment after layer one | Walls sampled on layer two | Ironing paths |
+|---|---:|---:|---|
+| Guide | 0.12 mm | 3 | Present |
+| Blade | 0.20 mm | 4 | Absent |
+
+The [mixed-plate workflow](docs/offline.md#mixed-processes-on-one-plate) checks each object's placement, layer sequence and ironing commands. Wall counts come from a single cross-section. Review seams, infill, shell thickness and the combined plate before printing.
+
+With the printer busy, you can prepare an editable project with `--prepare-only` or recheck a completed mixed job with `--replay`. Both work without opening Studio or contacting the printer.
 
 ## How it works
 
@@ -66,7 +79,17 @@ cd ~/DesignToPrint
 python3 -m dtp demo organizer
 ```
 
-The demo prints the path to your first report.
+The demo prints the path to your first report. To try the planning tools in the same workspace, run these commands without a printer or CAD app.
+
+```sh
+python3 -m dtp.forms case-study --payload 52 24 15 --radii 0 5 8
+python3 -m dtp.benchmark
+```
+
+The first command compares three corner radii for a case and lid. A 5 mm radius leaves room for the payload. An 8 mm radius cuts into its corners. See `jobs/case-study/options.json` for the measurements. Use a fresh study name when repeating the command.
+
+The benchmark checks 60 sample briefs. It expects 20 feasible plans, 20 infeasible designs and 20 requests for clarification. [Optional build and slice stages](docs/offline.md#regression-and-visualization) check the resulting geometry and tray toolpaths. Physical fit and strength still need trials.
+
 To connect **Codex, Claude Code or Claude Desktop**, run `./install.sh` in `~/DesignToPrint` and follow the [setup guide](QUICKSTART.md). Add SolidCraft for editable CAD and Bambu Studio for slicing.
 
 > **Try asking** “I have a sketch of something I want to make. Help me turn it into a design that fits, looks good and prints cleanly. Show me what you would change and why.”
