@@ -21,13 +21,21 @@ class Planning(unittest.TestCase):
             with patch.object(design,'ROOT',root),patch.object(workflow,'ROOT',root),patch.object(client_bridge,'ROOT',root):
                 for name,idea in [('tray','three-pocket tray'),('cup','pen cup'),
                                   ('square-cup','square cup'),('faceplate','faceplate')]:
-                    report,image = client_bridge.call('dtp_design',dict(name=name,idea=idea))
+                    report,image,key = client_bridge.call('dtp_design',dict(name=name,idea=idea))
                     guide = json.loads(report['text'])['measurement_guide']
                     self.assertEqual(guide['pattern'],name)
+                    self.assertEqual(guide['labels'].keys(),guide['missing'].keys())
+                    for letter,label in guide['labels'].items():
+                        self.assertIn(f'| {letter} | {label} |',key['text'])
+                    for file in ('brief.md','report.md'):
+                        saved = (root/'jobs'/name/file).read_text()
+                        self.assertIn('(measurements.png)\n\n'+key['text']+'\n\n',saved)
                     self.assertEqual(image['mimeType'],'image/png')
                     self.assertEqual(base64.b64decode(image['data']), (root/'jobs'/name/guide['image']).read_bytes())
                 partial = design.run('partial',resume='faceplate',facts={'mounting_centres':80,'rear_clearance':24})
                 self.assertEqual(partial['measurement_guide']['missing'],{'B':'shaft_diameter'})
+                self.assertEqual(list(partial['measurement_guide']['labels']),list('ABC'))
+                self.assertIn('gray circle',partial['measurement_guide']['labels']['B'])
                 self.assertNotIn('options',partial['next_step']['questions'][0])
                 held = design.run('held',resume='partial',facts={'shaft_diameter':10})
                 self.assertIsNone(held['measurement_guide'])

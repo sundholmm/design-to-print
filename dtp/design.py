@@ -29,12 +29,32 @@ GUIDES = {
 }
 
 
+MEASUREMENT_LABELS = {
+    'length': 'From the left outside edge to the right outside edge',
+    'width': 'From the front outside edge to the back outside edge',
+    'height': 'From the bottom of the base to the top of the rim',
+    'side_min': 'Smallest width you need between the inside walls of each side pocket',
+    'center_min': 'Smallest width you need between the inside walls of the middle pocket',
+    'span': 'Across the middle of the cup, from one outside edge to the other',
+    'mounting_centres': 'From the center of one screw hole to the center of the other',
+    'shaft_diameter': 'Across the gray circle through its center, edge to edge',
+    'rear_clearance': 'From the back of the green plate to the nearest surface behind it',
+}
+
+
+def measurement_table(guide):
+    rows = ['| Letter | What to measure |', '|---|---|']
+    rows.extend(f'| {letter} | {label} |' for letter,label in guide['labels'].items())
+    return '\n'.join(rows)
+
+
 def measurement_guide(pattern, requirements):
     fields = GUIDES['cup' if pattern == 'square-cup' else pattern]
     missing = {letter: key for letter,key in fields.items() if key not in requirements
                and not (key == 'height' and 'depth_min' in requirements)}
     if missing:
         return dict(pattern=pattern, image='measurements.png', missing=missing,
+                    labels={letter: MEASUREMENT_LABELS[key] for letter,key in fields.items()},
                     reply=', '.join(f'{letter} = … mm' for letter in missing))
 
 
@@ -275,7 +295,8 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None,intent=None):
     if guide:
         picture = SYSTEM/'docs'/f"measure-{guide['pattern']}.png"
         (job/guide['image']).write_bytes(picture.read_bytes())
-        plan_intro = ['![Illustrative measurements](measurements.png)', *plan['questions']]
+        plan_intro = ['![Illustrative measurements](measurements.png)\n\n' + measurement_table(guide) + '\n',
+                      *plan['questions']]
     else:
         plan_intro = plan.get('questions',[])
     lines = ['# Design study',idea,*plan_intro,plan.get('choices',''),

@@ -12,7 +12,7 @@ At every decision or handoff, use the client's native question UI (Codex request
 
 ## Asking for measurements
 
-Every time you ask for measurements, including follow-ups and physical trials, first show an inline picture of what to measure. Use a matching study guide, annotate the user's photo or draw a simple sketch. Show precise endpoints with arrows and big letters A, B, C. Add a side view for hidden gaps. Label sketches as illustrative. If inline images are unavailable, draw a lettered text diagram in chat. Never send a terms-only request or just a link.
+Every time you ask for measurements, including follow-ups and physical trials, first show an inline picture of what to measure. Use a matching study guide, annotate the user's photo or draw a simple sketch. Show precise endpoints with arrows and big letters A, B, C. Explain every visible letter in plain language in the picture or in a table immediately below it, including on follow-ups and text diagrams. Describe both ends of each arrow. Add a side view for hidden gaps. Label sketches as illustrative. If inline images are unavailable, draw a lettered text diagram in chat. Never send a terms-only request or just a link.
 
 Ask only for missing letters in plain language. Invite one free-text chat reply like `A = 10 mm, B = 4 mm, C = ?`. Use a free-text native question for values and reserve choices for decisions. Never prefill measurements. Keep letters stable and show the picture again for missing values. Map replies to named features with units and source in the brief, leaving unknowns pending. Examples and drawings supply no measurements.
 

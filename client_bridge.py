@@ -64,7 +64,7 @@ TOOLS = [
                                     **{k:{'type':'number'} for k in ('rh_percent','air_c')}}}),
     dict(name='dtp_design', description='Plan a standalone three-pocket tray or desk cup in a fresh private job. '
          'Extract required and prohibited features, interfaces and design freedoms into intent. Supply dimensions in mm. Inspect the plan for omitted requirements before using build in a new revision. '
-         'Show the matching measurement picture before asking. Map reply letters through measurement_guide.missing to named facts in mm. '
+         'Show the matching picture and its full label table before asking. Map reply letters through measurement_guide.missing to named facts in mm. '
          'Build uses headless SolidCraft only. Resume adds answers to an earlier study.',
          inputSchema={'type':'object','required':['name'],'additionalProperties':False,
                       'properties':{'name':{'type':'string'},'idea':{'type':'string'},'resume':{'type':'string'},
@@ -331,9 +331,11 @@ def improve(name, mode, source=None, file='model.stl', **options):
 def study_content(result):
     content = [text(json.dumps(result,allow_nan=False))]
     if result.get('measurement_guide'):
+        from dtp.design import measurement_table
         picture = ROOT/'jobs'/result['job']/'measurements.png'
         content.append({'type':'image', 'mimeType':'image/png',
                         'data':base64.b64encode(picture.read_bytes()).decode()})
+        content.append(text(measurement_table(result['measurement_guide'])))
     return content
 
 
