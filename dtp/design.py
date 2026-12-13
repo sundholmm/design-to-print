@@ -8,7 +8,7 @@ import subprocess
 
 import workflow
 from . import quality, redesign, mesh, choices, intent as features
-from .paths import ROOT
+from .paths import ROOT, SYSTEM
 from .organizer import Brief, DividerBrief
 from .vessel import Cup
 
@@ -21,6 +21,23 @@ VALUE = r'(\d+(?:\.\d+)?)'
 UNIT = r'\s*(mm|cm|in)\b'
 
 
+# Fixed letters keep partial answers unambiguous when a study resumes.
+GUIDES = {
+    'tray': {'A': 'length', 'B': 'width', 'C': 'height', 'D': 'side_min', 'E': 'center_min'},
+    'cup': {'A': 'span', 'B': 'height'},
+    'faceplate': {'A': 'mounting_centres', 'B': 'shaft_diameter', 'C': 'rear_clearance'},
+}
+
+
+def measurement_guide(pattern, requirements):
+    fields = GUIDES['cup' if pattern == 'square-cup' else pattern]
+    missing = {letter: key for letter,key in fields.items() if key not in requirements
+               and not (key == 'height' and 'depth_min' in requirements)}
+    if missing:
+        return dict(pattern=pattern, image='measurements.png', missing=missing,
+                    reply=', '.join(f'{letter} = … mm' for letter in missing))
+
+
 def intake(idea, facts=None, photos=(), intent=None):
     if facts is not None and not isinstance(facts,dict):
         raise ValueError('Provide a mapping of named facts')
@@ -31,9 +48,11 @@ def intake(idea, facts=None, photos=(), intent=None):
     text = re.sub(r'\b(millimet(?:er|re)s?|centimet(?:er|re)s?|inches|inch)\b',
                   lambda m: {'mi':'mm','ce':'cm','in':'in'}[m[0][:2]], text)
     text = re.sub(r'(?<=\d)\s*(mm|cm|in)\s*(?:x|×|by)\s*(?=\d)', r' \1 by ', text)
+    faceplate = re.search(r'\bface[ -]?plate',text)
+    dimensions = DIMENSIONS + (tuple(GUIDES['faceplate'].values()) if faceplate else ())
     requirements, questions = {}, []
     def add(key, number, unit, source, confidence):
-        if key not in DIMENSIONS or unit not in UNITS or type(number) not in (int,float):
+        if key not in dimensions or unit not in UNITS or type(number) not in (int,float):
             raise ValueError('Unknown dimension or unit')
         mm = round(number*UNITS[unit],9)
         if not 0 < mm <= 500 or round(mm,3) != mm:
@@ -62,12 +81,12 @@ def intake(idea, facts=None, photos=(), intent=None):
         for key,val in zip(('length','width','height'),match.groups()[:3]):
             if val:
                 add(key,float(val),match[4],match[0],'user')
-    names = '|'.join((*DIMENSIONS,*LABELS))
+    names = '|'.join((*dimensions,*LABELS))
     for m in re.finditer(r'\b('+names+r')\b(?: pockets?| openings?| compartments?)?(?: needs? at least| needs?| is| of| at least|[:= ])*'+VALUE+UNIT,text):
         covered.append(m.span())
         add(LABELS.get(m[1],m[1]),float(m[2]),m[3],m[0],'user')
     reverse = LABELS | {'long':'length','wide':'width','tall':'height','high':'height','deep':'depth_min','walls':'wall','sides':'side_min','across':'span'}
-    for m in re.finditer(VALUE+UNIT+r'\s+(?:thick |each )?('+ '|'.join((*DIMENSIONS,*reverse))+r')\b',text):
+    for m in re.finditer(VALUE+UNIT+r'\s+(?:thick |each )?('+ '|'.join((*dimensions,*reverse))+r')\b',text):
         if not any(a<=m.start()<b for a,b in covered):
             covered.append(m.span())
             add(reverse.get(m[3],m[3]),float(m[1]),m[2],m[0],'user')
@@ -83,9 +102,12 @@ def intake(idea, facts=None, photos=(), intent=None):
                 k in (facts or {}) and row['mm']==round(float(m[1])*UNITS[m[2]],9)
                 for k,row in requirements.items()):
             questions.append('Identify the feature for '+m[0])
-    family = None
-    if re.search(r'face[ -]?plate',text):
-        questions.append('Supply mounting centre distances, shaft diameters, rear clearance and a straight-on photo with scale in the feature plane.')
+    family = guide = None
+    if faceplate:
+        guide = measurement_guide('faceplate', requirements)
+        questions.append('Review the faceplate layout manually before modeling.')
+        if not photos:
+            questions.append('Please include a straight-on photo with a ruler flat against the plate.')
     elif re.search(r'\b(cup|pen pot|pencil pot|pen holder|pencil holder)\b',text):
         family = 'cup'
     elif re.search(r'\b(tray|organi[sz]er)\b',text):
@@ -117,11 +139,8 @@ def intake(idea, facts=None, photos=(), intent=None):
         questions.append('Choose one outside shape or explicitly allow both.')
     if family:
         fields = ('length','width','side_min','center_min') if family=='tray' else ('span',)
-        missing = [k for k in fields if k not in requirements]
-        if 'height' not in requirements and 'depth_min' not in requirements:
-            missing.append('usable depth or overall height')
-        if missing:
-            questions.append('What space and clear openings are needed? Missing '+', '.join(missing))
+        pattern = 'square-cup' if family == 'cup' and 'square' in text else family
+        guide = measurement_guide(pattern, requirements)
         allowed = {*fields,'wall','wall_min','height','floor','depth_min'}
         if family=='cup':
             allowed.add('opening_min')
@@ -133,7 +152,9 @@ def intake(idea, facts=None, photos=(), intent=None):
         for key in ('length','width','height','span'):
             if key in requirements and re.search(r'[×x]|\bby\b',requirements[key]['source']):
                 requirements[key]['relation'] = 'maximum'
-    return dict(idea=idea,intent=intent,photos=list(photos),family=family,requirements=requirements,study_patterns=studies,
+    if guide:
+        questions.insert(0, 'Use the arrows in the picture. Reply with '+guide['reply']+' or use ? for unknown sizes.')
+    return dict(measurement_guide=guide,idea=idea,intent=intent,photos=list(photos),family=family,requirements=requirements,study_patterns=studies,
                 questions=questions,quality=quality.plan(idea or 'Photo reference'),
                 objective='material' if re.search('less material|little material|lightweight|minimi[sz]e material',text)
                 else 'capacity',print_ready=False)
@@ -141,7 +162,8 @@ def intake(idea, facts=None, photos=(), intent=None):
 
 def strategy(record):
     if record['questions']:
-        return dict(status='needs_input',questions=record['questions'],options=[])
+        return dict(status='needs_input',questions=record['questions'],options=[],
+                    measurement_guide=record.get('measurement_guide'))
     d = {k:v['mm'] for k,v in record['requirements'].items()}
     floor = d.get('floor',3)
     height = d.get('height',round(d.get('depth_min',0)+floor,3))
@@ -249,7 +271,14 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None,intent=None):
     plan = strategy(record)
     plan['intent'] = record['intent']
     redesign.write(job/'candidates.json',plan)
-    lines = ['# Design study',idea,*plan.get('questions',[]),plan.get('choices',''),
+    guide = plan.get('measurement_guide')
+    if guide:
+        picture = SYSTEM/'docs'/f"measure-{guide['pattern']}.png"
+        (job/guide['image']).write_bytes(picture.read_bytes())
+        plan_intro = ['![Illustrative measurements](measurements.png)', *plan['questions']]
+    else:
+        plan_intro = plan.get('questions',[])
+    lines = ['# Design study',idea,*plan_intro,plan.get('choices',''),
              *(k.title()+' — '+', '.join(v) for k,v in record['intent'].items() if v),
              '| Feature | mm | Relation | Source | Confidence |','|---|---|---|---|---|']
     for r in record['requirements'].values():
@@ -295,7 +324,10 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None,intent=None):
     result['study_patterns'] = record['study_patterns']
     result['next_step'] = choices.prompt({'needs_input':'brief','geometry_verified':'geometry',
                                           'planned':'design'}.get(result['status'],'review'))
-    summary = ['# Design decision',idea,result['status'],result.get('reason',''),*plan.get('questions',[])]
+    if guide:
+        question = plan['questions'][0]
+        result['next_step'] = dict(questions=[dict(title=question)],fallback=question,authorization=False)
+    summary = ['# Design decision',idea,result['status'],result.get('reason',''),*plan_intro]
     for option in result['options']:
         summary.append('- '+option['pattern']+' '+str(option.get('parameters',''))+' — '+
                        option.get('reason',option.get('tradeoff',''))+

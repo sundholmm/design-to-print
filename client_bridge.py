@@ -64,6 +64,7 @@ TOOLS = [
                                     **{k:{'type':'number'} for k in ('rh_percent','air_c')}}}),
     dict(name='dtp_design', description='Plan a standalone three-pocket tray or desk cup in a fresh private job. '
          'Extract required and prohibited features, interfaces and design freedoms into intent. Supply dimensions in mm. Inspect the plan for omitted requirements before using build in a new revision. '
+         'Show the matching measurement picture before asking. Map reply letters through measurement_guide.missing to named facts in mm. '
          'Build uses headless SolidCraft only. Resume adds answers to an earlier study.',
          inputSchema={'type':'object','required':['name'],'additionalProperties':False,
                       'properties':{'name':{'type':'string'},'idea':{'type':'string'},'resume':{'type':'string'},
@@ -327,6 +328,15 @@ def improve(name, mode, source=None, file='model.stl', **options):
     return content
 
 
+def study_content(result):
+    content = [text(json.dumps(result,allow_nan=False))]
+    if result.get('measurement_guide'):
+        picture = ROOT/'jobs'/result['job']/'measurements.png'
+        content.append({'type':'image', 'mimeType':'image/png',
+                        'data':base64.b64encode(picture.read_bytes()).decode()})
+    return content
+
+
 def study(name, idea='', facts=None, build=False, resume=None, intent=None):
     if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',name) or type(build)!=bool
             or not isinstance(idea,str) or not isinstance(facts or {},dict)):
@@ -334,7 +344,7 @@ def study(name, idea='', facts=None, build=False, resume=None, intent=None):
     if not build:
         from dtp import design
         result = design.run(name,idea,facts,resume=resume,intent=intent)
-        return [text(json.dumps(result,allow_nan=False))]
+        return study_content(result)
     cmd = ['-m','dtp.design',name,'--facts',json.dumps(facts or {},allow_nan=False)]
     if intent is not None:
         cmd.extend(['--intent',json.dumps(intent,allow_nan=False)])
@@ -381,6 +391,8 @@ def offline_review(cmd, images, timeout=600):
     if not images:
         result = json.loads(proc.stdout)
         content = [text(json.dumps(result))]
+        if cmd[1]=='dtp.design':
+            return study_content(result)
         if cmd[1]=='dtp.repair':
             for item in result['attempts']:
                 if 'preview' in item:

@@ -3,6 +3,10 @@ INSTRUCTIONS = (
     "Keep doing authorized work through verification. Never end with just an acknowledgment or promise. "
     "At every decision or handoff, show native choice buttons with the recommended next action first. "
     "Use the host question tool, or a short numbered list if unavailable. Adapt dtp_choices to the job. "
+    "Before every measurement request show a matching inline picture with lettered arrows, including on follow-up. "
+    "Adapt the study guide or sketch the actual features. Use a lettered text diagram if images cannot display. "
+    "Ask for missing letters in plain language by free text, e.g. A = 10 mm, B = ?. Keep labels stable. "
+    "Map replies to named facts with units and source. Never assume example values. "
     "Never infer permission to print, heat, dry or interrupt from an acknowledgment or default choice."
 )
 

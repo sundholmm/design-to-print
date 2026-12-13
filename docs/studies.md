@@ -12,6 +12,14 @@ local/preview-env/bin/python -m dtp.design pencil-build --resume pencil --build
 
 The first command stops for missing height or depth. Review the extracted facts against the conversation and photos before building. Read `jobs/NAME/brief.md`, `requirements.json`, `candidates.json` and `report.md`. A follow-up study adds answers and checks prior file hashes. Resolve a changed constraint explicitly in a new brief. A study never modifies an open document. A build creates separate candidate jobs with pending schema 2 checks.
 
+## Measurement pictures
+
+Show the picture before asking for sizes. For the tray above, only C is missing. Ask for `C = … mm` and map the answer to `height`. If the user supplies the inside depth instead, sketch from the inside floor to the rim and use `depth_min`. Keep the same letters for the same features across replies.
+
+![Tray with A along the long edge, B front to back, C bottom to rim, D inside a side pocket and E inside the middle pocket](measure-tray.png)
+
+The bridge returns a PNG with the study's `measurement_guide` when a standard diagram applies. The CLI saves it in the job. The assistant maps chat answers to named facts before resuming. For other features or a different layout, draw the matching picture before asking. Check existing answers first, especially for custom parts such as faceplates that stay outside automatic modeling.
+
 ## Capturing intent
 
 The assistant interprets descriptions and photos. The parser recognizes numeric dimensions in mm, cm or in following a label, and tray dimensions in length × width × height order. Use `--facts '{"height":42,"side_min":35,"center_min":40}'` for extracted mm. A CLI value can also be an object such as `{"value":4,"unit":"cm","source":"front view, user measurement","confidence":"measured"}`. Use `--photos reference/front.jpg` for a file already under jobs. Originals are copied and hashed. For annotated coplanar features, use the separate [photo measurement tool](offline.md#photo-measurements) before intake.

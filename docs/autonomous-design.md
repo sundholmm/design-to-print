@@ -42,7 +42,7 @@ Keep the candidate index in a private summary job. Each printable candidate owns
 
 1. Accept text alone, photos alone or both. Identify purpose, users, environment, loads, interfaces, clearances, access, appearance, available equipment and success criteria. Record which details actually matter for this part.
 2. Classify each input as user-specified, measured, published, derived, estimated or unknown. Keep original units alongside normalized values. Connect each critical feature to its datum, source and intended check. Treat a design choice as a choice.
-3. Rank open questions by the decision they unlock. Check supplied information before asking. Group related measurements in one request with a marked-up guide where useful. Resume from the saved brief after answers arrive.
+3. Rank open questions by the decision they unlock. Check supplied information before asking. Always show a lettered picture before asking for measurements. Group related letters in one chat reply and keep the labels stable on follow-up. Resume from the saved brief after answers arrive.
 
 **Acceptance.** A complete text brief proceeds without repeat questions. An unscaled faceplate photo prompts for mounting centers, shaft diameters, rear clearance and a straight-on view with a scale in the feature plane. A style-only photo needs no scale. Conflicting dimensions stay visible and block only dependent work.
 

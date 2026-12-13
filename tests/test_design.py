@@ -12,6 +12,30 @@ from tests.test_mesh import binary, FACES, O,X,Y
 
 
 class Planning(unittest.TestCase):
+    def test_picture_replies(self):
+        import base64
+        import client_bridge
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'profile.example.json').write_text('{}')
+            with patch.object(design,'ROOT',root),patch.object(workflow,'ROOT',root),patch.object(client_bridge,'ROOT',root):
+                for name,idea in [('tray','three-pocket tray'),('cup','pen cup'),
+                                  ('square-cup','square cup'),('faceplate','faceplate')]:
+                    report,image = client_bridge.call('dtp_design',dict(name=name,idea=idea))
+                    guide = json.loads(report['text'])['measurement_guide']
+                    self.assertEqual(guide['pattern'],name)
+                    self.assertEqual(image['mimeType'],'image/png')
+                    self.assertEqual(base64.b64decode(image['data']), (root/'jobs'/name/guide['image']).read_bytes())
+                partial = design.run('partial',resume='faceplate',facts={'mounting_centres':80,'rear_clearance':24})
+                self.assertEqual(partial['measurement_guide']['missing'],{'B':'shaft_diameter'})
+                self.assertNotIn('options',partial['next_step']['questions'][0])
+                held = design.run('held',resume='partial',facts={'shaft_diameter':10})
+                self.assertIsNone(held['measurement_guide'])
+                self.assertEqual(held['status'],'needs_input')
+                tray = design.run('sized',resume='tray',facts={'length':120,'width':80,'side_min':35,'center_min':40})
+                self.assertEqual(tray['measurement_guide']['reply'],'C = … mm')
+                self.assertEqual(design.run('done',resume='sized',facts={'depth_min':39})['status'],'planned')
+
     def test_strategy(self):
         idea = 'Three-pocket tray 12 × 8 × 4 cm middle pocket needs 40 mm side 35 mm'
         record = design.intake(idea)
