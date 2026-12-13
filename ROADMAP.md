@@ -18,6 +18,8 @@ The priorities below set the work order. The phases describe dependencies and de
 | P0 | #12 Redesign loop | Rebuild and resume a failed tray opening. [Correct missing divider paths](docs/repair.md) with a fresh CAD revision and slice | Repeat the real Studio recovery across processes and reconcile first-layer compensation and Studio diagnostics |
 | P0 | #17 Parametric patterns | Verified tray and desk cup templates with reversible CAD trials | Extend family coverage and test more extremes, then validate representative prints |
 | P1 | #1–5 Manufacturing verification | [Plate and layer review](docs/layers.md), Studio system preset matching, exact triangle contacts, sampled thickness, overhangs and path spans | Compare with real Studio previews, rotated placements and support inside a pocket. Resolve custom presets and live observations |
+| P1 | #1, #2, #26 OrcaSlicer native MCP | [Compatibility pilot](docs/orcaslicer.md) planned for stable 2.6.0. Bambu Studio remains the default | Reproduce the tray and mixed plate with verified presets, independent path checks and matching previews. Reject stale or substituted evidence |
+| P1 | Windows portability | [Native Windows plan](docs/windows.md) drafted. The daily installer targets macOS and offline CI runs on Ubuntu | Run the bundled organizer and 60 intake cases on Windows x64, then replay the same Orca exports on both operating systems |
 | P1 | #22–29 Print quality | Conditional guidance, surface and detail regions, support and colour cues, defect hypotheses and matched process comparisons | Verify appearance and grip on paired samples, then test a geometry or process change against the same criteria |
 | P2 | #8, #20 Learning | Private observations and job records | Learn from new trials after checking comparable conditions |
 | Backlog | #21 Historical imports | Optional future work | Revisit when users need outside print history |
@@ -65,6 +67,12 @@ Keep a reviewable private job for each revision and plate. Deliver partial resul
 **Phase B pilot.** The [organizer revision loop](docs/redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. A second family covers standalone desk cups. A measured tray checkpoint can resume in a fresh study. Automatic slice feedback covers missing tray dividers and the demonstration guide joint. General CAD repair remains open.
 
 **Manufacturing pilot.** The [geometry screen](docs/screen.md) adds sampled wall distances, overhang maps, orientation comparison and structural review cues across standalone meshes. The [correction study](docs/improve.md) verifies rigid reorientation and compares editable root treatments on a bracket fixture. Bounded exact self-intersection checks and selected layer span estimates are available. Load cases, real bridge validation and physical tests remain open.
+
+## Phase C rollout
+
+1. **Before 2.6.0** prepare the [Studio reference cases and rejection tests](docs/orcaslicer.md#reference-cases). Start [Windows offline verification](docs/windows.md#first-windows-test) independently of the release.
+2. **At stable release** verify the shipped MCP tools, then run each case in an isolated Orca project. Qualify slice export, independent review and mixed plates separately for each platform. Keep Studio available throughout.
+3. **After the pilot** publish the tested versions, limitations and supported combinations. Only then consider process comparison and bounded reslicing. Revisit the default slicer and printer integration separately.
 
 ## Existing milestones
 

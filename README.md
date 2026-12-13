@@ -67,6 +67,8 @@ With the printer busy, you can prepare an editable project with `--prepare-only`
 
 [Explore the architecture](docs/architecture.md) · [See the checks in action](docs/screen.md) · [What works today](docs/capabilities.md)
 
+**Planned support.** The [OrcaSlicer native MCP pilot](docs/orcaslicer.md) targets stable 2.6.0. Bambu Studio remains the current slicer. The [Windows plan](docs/windows.md) starts with offline checks and includes a developer smoke test. The daily workspace installer still targets macOS.
+
 ## Quick start
 
 **Try the demo on macOS with Git and Python 3.15.** No printer, CAD app or credentials required.
