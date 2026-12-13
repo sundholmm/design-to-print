@@ -13,7 +13,7 @@ Run Git commands only from the development checkout. Commit workflow improvement
 
 ## Offline setup and calibration
 
-Run from your workspace with Python 3.15 including SQLite. These offline commands use only the standard library. The optional visual preview has a separate environment.
+Run from your workspace with Python 3.12 or newer including SQLite. These offline commands use only the standard library. The optional visual preview has a separate environment.
 
 ```sh
 python3 -m dtp setup
@@ -22,7 +22,7 @@ python3 -m dtp doctor
 
 Setup creates missing directories and copies the example only when absent. Existing users can add process_preset to local/profile.json manually. Doctor reports availability at standard macOS paths, missing profile fields and a bundled BBL machine match. Custom presets and other platforms need manual verification. Doctor is informational and does not connect to either server. In Codex check version, documents and authorized read-only printer status separately. The repository skills are getting-started, solidcraft-review and bambu-slice-review.
 
-After a physical trial run `python3 -m dtp record JOB FEATURE ORIENTATION NOMINAL_MM MEASURED_MM` with the matching active profile. Use quoted labels for feature and orientation. Run `python3 -m dtp history` to see private SQLite records and signed deviations. Each observation snapshots the six preset fields at entry time. Verify these match the actual trial. Earlier profile calibration arrays remain untouched. Back up local/ and jobs/ privately.
+After a physical trial run `python3 -m dtp record JOB FEATURE ORIENTATION NOMINAL_MM MEASURED_MM` with the matching active profile. Use quoted labels for feature and orientation. Run `python3 -m dtp history` to see private SQLite records and signed deviations. Each observation snapshots the six preset fields at entry time. Verify these match the actual trial. Supply [matched conditions](offline.md#learning-from-coupons) for coupon advice. Earlier profile calibration arrays remain untouched. Back up local/ and jobs/ privately.
 
 See the [roadmap](../ROADMAP.md), [engineering procedure](engineering-v1.md), [architecture](architecture.md), [capabilities](capabilities.md) and [source audit](audit.md).
 

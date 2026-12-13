@@ -11,6 +11,7 @@ import tomllib
 import warnings
 
 from .demo import SOLIDCRAFT
+from .integrations import preview_python
 from .local import FIELDS, context, missing, setup
 
 CLIENTS = ('codex', 'claude-code', 'claude-desktop')
@@ -149,7 +150,7 @@ def configure(root, client, server, port=None, apply=False):
         return False
     if server == 'solidcraft':
         if not os.access(SOLIDCRAFT, os.X_OK):
-            raise ValueError('Install SolidCraft in /Applications first')
+            raise ValueError('Install SolidCraft or set DTP_SOLIDCRAFT_CLI to its executable')
         args = ['mcp', '--all-tools', '--allow-path', str(root / 'jobs')]
         args += ['--headless'] if port is None else ['--connect', endpoint(port)]
         entry = dict(command=SOLIDCRAFT, args=args)
@@ -210,7 +211,7 @@ def diagnostics(root):
             states[client] = [s for s in SERVERS if s in servers]
         except (OSError, ValueError):
             states[client] = 'unreadable'
-    return dict(preview_environment=(root / 'local/preview315/bin/python').is_file(),
+    return dict(preview_environment=preview_python(root).is_file(),
                 node_recommendation='Node 24 for Bambu MCP',
                 solidcraft_live_hint='Open SolidCraft, enable Let agents connect and run doctor --solidcraft-port PORT',
                 codex=bool(shutil.which('codex') or Path('/Applications/Codex.app').exists()),

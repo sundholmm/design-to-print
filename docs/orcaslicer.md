@@ -1,18 +1,26 @@
 # OrcaSlicer native MCP compatibility pilot
 
-**Planned for stable 2.6.0.** Can we replay a plate from OrcaSlicer, explain the actual extrusion paths and show the reviewer the correct layers? Bambu Studio remains the default. No Orca adapter or tested compatibility is claimed here.
+**Planned for stable 2.6.0.** Can we replay a plate from OrcaSlicer, explain the actual extrusion paths and show the reviewer the correct layers? Bambu Studio remains the default. The experimental reader has synthetic coverage only. No native session or real Orca export is qualified.
 
 The [upstream merge](https://github.com/OrcaSlicer/OrcaSlicer/pull/17819), [MCP guide](https://github.com/OrcaSlicer/orcaslicer-mcp-skills/blob/main/skills/orcaslicer-mcp-skills/SKILL.md) and [output reference](https://github.com/OrcaSlicer/orcaslicer-mcp-skills/blob/main/skills/orcaslicer-mcp-skills/references/output.md) describe development behavior. Recheck the [release](https://github.com/OrcaSlicer/OrcaSlicer/releases) and the connected build's tool schemas before using these names.
+
+## Offline export screening
+
+Use a fresh private job with the corresponding binary model.stl, NAME.3mf and NAME.gcode.3mf. Set revision, plate 1, sliced_file and sha256 in review.json. Use an already confirmed matching profile. Keep Studio settings intact. Run `python3 -m dtp.orca NAME` or call `dtp_orca_replay` with name. These read-only commands return a pending JSON report and leave the source job untouched.
+
+Only a translated, single-object, single-plate export with matching Bambu-style archive layout, absolute linear XY, relative extrusion, role, width, object labels and layer annotations is a candidate. The [upstream writer](https://github.com/OrcaSlicer/OrcaSlicer/blob/main/src/libslic3r/GCode.cpp) varies annotations by printer. Unsupported formats stop the check. The reader compares the mesh, settings, slice digest and any supplied inspection receipt. It records producer, version, member, digests and per-layer path counts. A label alone cannot establish identity. Independent Orca preset validation, path coverage and native previews remain open even if the command succeeds.
+
+Run `python3 -m unittest tests.test_orca` for synthetic rejection tests. [Replay prior Studio controls](organizer.md#reproduce-the-checks) with `dtp.case_study` before comparing real exports.
 
 ## Before release
 
 - [ ] Select the saved Studio jobs below. For each, record the mesh SHA-256, intended bed face, placement, protected dimensions, Studio build, effective settings, warnings, editable project, exact slice digest and known findings. Mark missing references pending. Reuse existing slices and respect the [Studio launch guard](offline.md).
-- [ ] Check the slice and `dividers.json` against the `sha256` and `divider_report` digests in each tray's `review.json`. Record the affected layer numbers and Z heights. Replay the combined plate with `local/preview315/bin/python -m dtp.mixed NAME --replay`. Exclude jobs with mismatched digests or missing file inventories. Preserve the originals.
+- [ ] Check the slice and `dividers.json` against the `sha256` and `divider_report` digests in each tray's `review.json`. Record the affected layer numbers and Z heights. Replay the combined plate with `local/preview-env/bin/python -m dtp.mixed NAME --replay`. Exclude jobs with mismatched digests or missing file inventories. Preserve the originals.
 - [ ] Start with the project's P2S and 0.4 mm nozzle reference. Record the exact plate, material and process from the reference job. Capture the effective Studio preset values, bed polygon and machine start/end program hashes. Never substitute hardware or overwrite local settings.
 - [ ] Run the Studio regression cases below with the preview dependencies installed. Plan separate Orca fixtures for the same checks. Keep real projects, captures and reports under private `jobs/`. Use only synthetic or explicitly selected, sanitized fixtures in Git.
 
 ```sh
-local/preview315/bin/python -m unittest tests.test_experiment tests.test_layers tests.test_repair tests.test_offline
+local/preview-env/bin/python -m unittest tests.test_experiment tests.test_layers tests.test_repair tests.test_offline
 ```
 
 ### Reference cases
@@ -34,7 +42,7 @@ local/preview315/bin/python -m unittest tests.test_experiment tests.test_layers 
 
 ## Implementation and decision
 
-Let the client call native Orca MCP directly. Keep SolidCraft responsible for CAD and Python responsible for evidence. First add an offline reader for real Orca exports. Identify the producer and version explicitly. Check archive layout, transforms, object labels, feature and width annotations, extrusion modes and arcs before reusing [layer analysis](layers.md). Preserve the existing Studio reader and its tests. Never relabel Orca evidence as Studio output.
+Let the client call native Orca MCP directly. Keep SolidCraft responsible for CAD and Python responsible for evidence. Compare the experimental reader against real Orca exports. Identify the producer and version explicitly. Check archive layout, transforms, object labels, feature and width annotations, extrusion modes and arcs before reusing [layer analysis](layers.md). Preserve the existing Studio reader and its tests. Never relabel Orca evidence as Studio output.
 
 For each run, save a private report with relative paths and hashes for the inputs, editable project, slice, selected G-code, inspection, previews and findings. Record expected and observed results, deviations and blockers. Keep unsupported checks pending in `review.json`. Run `python3 workflow.py check NAME` and record gaps. The checker validates bookkeeping. Human review still owns each verdict.
 

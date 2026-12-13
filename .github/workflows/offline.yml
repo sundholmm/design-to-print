@@ -4,6 +4,10 @@ permissions:
   contents: read
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.13', '3.14', '3.15']
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,15 +15,43 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.15'
+          python-version: ${{ matrix.python }}
       - run: ./install.sh --offline
+      - run: python -m unittest -v
       - run: ./install.sh --previews
-      - run: local/preview315/bin/python -m unittest -v
+      - run: local/preview-env/bin/python -m unittest -v
       - run: ./install.sh --engineering
-      - run: local/preview315/bin/python -m unittest -v tests.test_crosscheck
+      - run: local/preview-env/bin/python -m unittest -v tests.test_crosscheck
       - run: git check-ignore .mcp.json && git check-ignore local/connection.json && git check-ignore local/profile.json && git check-ignore jobs/example/brief.md
       - run: |
           ./install.sh --workspace "$RUNNER_TEMP/Daily work" --offline
           cd "$RUNNER_TEMP/Daily work"
           python -m dtp demo organizer
           test ! -e .git
+  windows-core:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12', '3.15']
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: 'Offline étude'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+      - run: python -m dtp setup
+        working-directory: 'Offline étude'
+      - run: python -m dtp demo organizer
+        working-directory: 'Offline étude'
+      - run: python -m dtp.benchmark
+        working-directory: 'Offline étude'
+      - run: python -m dtp.benchmark --phrasing
+        working-directory: 'Offline étude'
+      - run: python -m unittest -v tests.test_mesh tests.test_quality tests.test_fit tests.test_design tests.test_local tests.test_orca
+        working-directory: 'Offline étude'

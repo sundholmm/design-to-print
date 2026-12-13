@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="273" viewBox="0 0 1040 273" role="img" aria-labelledby="name description">
+  <title id="name">Why check every pocket layer?</title>
+  <desc id="description">Schematic top views. Two thin dividers in CAD disappear from the commanded paths. After widening within the allowed limits, both paths span the pockets. The middle opening stays fixed.</desc>
+  <defs>
+    <g id="tray" fill="none" stroke="#88acb5" stroke-width="4">
+      <rect x="-112" y="0" width="224" height="112" rx="4"/>
+      <rect x="-106" y="6" width="212" height="100" rx="1" stroke-width="1.5"/>
+    </g>
+    <path id="arrow" d="M0 0h44m-9-9 9 9-9 9" fill="none" stroke="#88acb5" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+  </defs>
+  <rect width="1040" height="273" rx="18" fill="#102c36"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#f3f8f6">
+    <g font-size="21" font-weight="bold">
+      <text x="179" y="41">1. Editable tray</text>
+      <text x="520" y="41">2. Missing paths</text>
+      <text x="861" y="41">3. Revised slice</text>
+    </g>
+    <g transform="translate(179 65)">
+      <use href="#tray"/>
+      <path d="M-36 6v100M36 6v100" stroke="#77e0ce" stroke-width="2.5"/>
+      <use href="#arrow" x="148" y="56"/>
+    </g>
+    <g transform="translate(520 65)">
+      <use href="#tray"/>
+      <path d="M-36 8v96M36 8v96" stroke="#ffc179" stroke-width="2" stroke-dasharray="4 5"/>
+      <path d="M-44 48l16 16m0-16-16 16M28 48l16 16m0-16-16 16" stroke="#ffc179" stroke-width="4"/>
+      <use href="#arrow" x="148" y="56"/>
+    </g>
+    <g transform="translate(861 65)">
+      <use href="#tray"/>
+      <path d="M-38 6v100M38 6v100" stroke="#77e0ce" stroke-width="7"/>
+      <path d="M-29 56h58m-6-6 6 6-6 6m-46 0-6-6 6-6" fill="none" stroke="#77e0ce" stroke-width="2"/>
+    </g>
+    <g font-size="18">
+      <text x="179" y="210">Two thin dividers</text>
+      <text x="520" y="210" fill="#ffc179">Check every pocket layer</text>
+      <text x="861" y="210">Keep the centre opening</text>
+    </g>
+    <text x="520" y="250" font-size="15" fill="#bedadc">Schematic top views · Dashed lines mark missing material · Printed fit still needs a trial</text>
+  </g>
+</svg>

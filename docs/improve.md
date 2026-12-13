@@ -7,7 +7,7 @@ Ask the assistant to **check the part for thin or awkward features, compare bett
 Install the [preview environment](../QUICKSTART.md#3-try-editable-cad-or-visual-comparisons) in the workspace. Use a fresh study name and replace `my-part` with the source job containing a binary STL in mm.
 
 ```sh
-local/preview315/bin/python -m dtp.improve placement-study --source my-part --file model.stl --layer 0.2
+local/preview-env/bin/python -m dtp.improve placement-study --source my-part --file model.stl --layer 0.2
 ```
 
 The client tool is `dtp_improve` with `mode="orientation"`, `name`, `source` and optional `file`, `layer` and `minimum`. The latter is a design thickness in mm. A measured shortfall blocks selection because rotation cannot add material. Recheck the affected wall in CAD. Unknown distances remain unknown.
@@ -21,8 +21,8 @@ The interval defaults to **0.2 mm as a geometric experiment**. The tool samples 
 ## Try reinforcement in editable CAD
 
 ```sh
-local/preview315/bin/python -m dtp.improve root-study --bracket
-local/preview315/bin/python -m dtp.improve more-access --bracket --access-radius 7
+local/preview-env/bin/python -m dtp.improve root-study --bracket
+local/preview-env/bin/python -m dtp.improve more-access --bracket --access-radius 7
 ```
 
 The equivalent tool mode is `bracket` with a fresh `name`. It uses the installed SolidCraft CLI and only the digest-checked [fictional exercise](../examples/bracket/brief.md). No job-provided script or open document is executed or modified.

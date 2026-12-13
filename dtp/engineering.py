@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+from statistics import median
 from pathlib import Path
 import re
 
@@ -28,8 +29,9 @@ def beam(length_mm,width_mm,thickness_mm,force_n,modulus_mpa,concentration=1):
                 strength_verified=False)
 
 
-def fit(opening,insert,*,root=ROOT):
+def fit(opening,insert,*,root=ROOT,conditions=None):
     """Bound signed total clearance. Widen tolerances to include comparable measured errors."""
+    tag = local.trial_context(conditions)
     records = local.history(root)
     profile = local.context(root)
     def interval(part):
@@ -40,12 +42,28 @@ def fit(opening,insert,*,root=ROOT):
             raise ValueError('Identify the feature, orientation and symmetric manufacturing tolerance')
         matches = [r for r in records if r['feature']==feature and r['orientation']==pose
                    and r['nominal']==n and json.loads(r['profile'])==profile and not local.missing(profile)]
+        # Keep the conservative envelope even when the process context is unknown.
+        # Only give directional advice for explicitly matched trials. Repeated
+        # readings of one specimen must not count as independent jobs.
+        grouped = {}
+        for r in matches:
+            if tag and r.get('conditions')==tag:
+                grouped.setdefault(r['job'],[]).append(r['deviation_mm'])
         measured = [r['measured'] for r in matches]
         return dict(low=min([n-t,*measured]),high=max([n+t,*measured]),
-                    observations=[r['id'] for r in matches])
+                    observations=[r['id'] for r in matches],
+                    matched_ids=[r['id'] for r in matches if tag and r.get('conditions')==tag],
+                    matched_jobs=len(grouped),
+                    median_error_mm=median(map(median,grouped.values())) if grouped else None)
     a,b = interval(opening),interval(insert)
     low,high = a['low']-b['high'],a['high']-b['low']
-    return dict(opening=a,insert=b,total_gap_mm=[low,high],centred_per_side_mm=[low/2,high/2],
+    advice = dict(status='pending',reason='Match conditions and measure each feature in at least two jobs.')
+    if min(a['matched_jobs'],b['matched_jobs'])>=2:
+        bias = round(a['median_error_mm']-b['median_error_mm'],6)
+        advice = dict(status='coupon_only',estimated_gap_error_mm=bias,
+                      trial_total_gap_change_mm=-bias,
+                      reason='Compare the original nominal gap with the opposite of the observed median gap error on a fresh coupon. Keep locked dimensions fixed.')
+    return dict(opening=a,insert=b,advice=advice,total_gap_mm=[low,high],centred_per_side_mm=[low/2,high/2],
                 possible_contact=low<=0,fit_verified=False,
                 trial='Verify material lot, conditioning and process comparability. Test a full-scale coupon.')
 

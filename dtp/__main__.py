@@ -36,6 +36,7 @@ def main():
     example.add_argument('name', nargs='?', choices=demo.NAMES, default='organizer')
     example.add_argument('--rebuild', action='store_true', help='Rebuild native CAD with SolidCraft on macOS')
     record = commands.add_parser('record')
+    record.add_argument('--conditions',type=json.loads,help='JSON with material_lot, conditioning and process')
     for field in ('job', 'feature', 'orientation'):
         record.add_argument(field)
     for field in ('nominal', 'measured'):
@@ -100,7 +101,7 @@ def main():
         elif args.action == 'record':
             if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*', args.job):
                 parser.error('Use a simple job name')
-            result = history(ROOT, (args.job, args.feature, args.orientation, args.nominal, args.measured))[0]
+            result = history(ROOT, (args.job, args.feature, args.orientation, args.nominal, args.measured),conditions=args.conditions)[0]
         else:
             result = history(ROOT)
         print(json.dumps(result, indent=2))

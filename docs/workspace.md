@@ -1,6 +1,6 @@
 # Daily work and software updates
 
-The Git checkout holds reusable code and examples. Open **~/DesignToPrint** in Codex or Claude Code for daily work. The installer creates this private directory outside Git and links the assistants, commands and documentation to the active software under system/. It uses Python 3.15 with SQLite on macOS. No Git repository is created there.
+The Git checkout holds reusable code and examples. Open **~/DesignToPrint** in Codex or Claude Code for daily work. The installer creates this private directory outside Git and links the assistants, commands and documentation to the active software under system/. It uses Python 3.12 or newer with SQLite on macOS. No Git repository is created there.
 
 ## From the development checkout
 
@@ -15,6 +15,12 @@ The Git checkout holds reusable code and examples. Open **~/DesignToPrint** in C
 
 Close running clients during updates. Restart clients afterwards. The source checkout supplies the updater itself. Keep it current using normal Git practices. The installed setup wizard can be rerun from the workspace with `./install.sh`. Install optional visuals there with `./install.sh --previews`. Re-run this command if preview requirements change. The interpreter, packages and external apps are outside software rollback.
 
+## Preview environments and tools
+
+Run `./install.sh --previews` or `./install.sh --engineering` to create `local/preview-env` with the selected Python. Existing `local/preview315` remains untouched. The bridge falls back to it until a new environment exists. Use the existing interpreter path for manual commands until migrating. The Windows reader resolves `Scripts/python.exe`.
+
+The resolver accepts absolute paths via `DTP_SOLIDCRAFT_CLI`, `DTP_STUDIO` and `DTP_STUDIO_CATALOG`. Otherwise the macOS app bundles supply the defaults. SolidCraft also checks PATH if the bundle CLI is absent. A path establishes neither MCP connectivity nor platform qualification. The Studio launch guard always applies.
+
 ## Private files
 
 - Store designs, photos and evidence in jobs/. Store machine settings, observations and calibration history in local/. Neither directory participates in software updates.
@@ -25,4 +31,4 @@ Close running clients during updates. Restart clients afterwards. The source che
 
 ## Development checks
 
-Run `python3 -m unittest -v` at the checkout root to discover the core suite in `tests/`. To run one module, use its package name, for example `python3 -m unittest -v tests.test_mesh`. After `./install.sh --previews`, run `local/preview315/bin/python -m unittest -v` there to include the optional comparisons. `./install.sh --engineering` adds the [independent mesh checks](screen.md#independent-mesh-checks) and their tests. Workspace tests use a temporary Git origin, exercise updates and rollback and verify private files survive.
+Run `python3 -m unittest -v` at the checkout root to discover the core suite in `tests/`. To run one module, use its package name, for example `python3 -m unittest -v tests.test_mesh`. After `./install.sh --previews`, run `local/preview-env/bin/python -m unittest -v` there to include the optional comparisons. `./install.sh --engineering` adds the [independent mesh checks](screen.md#independent-mesh-checks) and their tests. Workspace tests use a temporary Git origin, exercise updates and rollback and verify private files survive.

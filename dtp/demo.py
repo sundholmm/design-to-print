@@ -5,8 +5,9 @@ import subprocess
 
 import workflow
 from .mesh import inspect
+from .integrations import CAD
 
-SOLIDCRAFT = "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
+SOLIDCRAFT = str(CAD)
 
 NAMES = ('organizer', 'coupon', 'bracket', 'detail')
 

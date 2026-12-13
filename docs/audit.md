@@ -1,5 +1,7 @@
 # Repository, integration and dependency audit
 
+For current support see the [workspace guide](workspace.md). The historical inventory below predates the Python 3.12 core minimum and version-independent preview path.
+
 Snapshot 2026-12-12. Baseline db9a59f has seven tracked files, a single offline unittest (passed), no CI, package or distribution license. AGENTS.md carries the engineering procedure. The initial checker verifies nonempty evidence and a matching digest, accepts arbitrary 3MF bytes and tolerates reused evidence. It does not interpret images, settings or CAD. The private profile starts with incomplete P2S fields. Existing profiles must survive upgrades. Ignore rules protect new job files only, never previously tracked data.
 
 ## Source decisions

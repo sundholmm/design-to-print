@@ -7,8 +7,8 @@ The assistant can now build a rectangular three-pocket desktop tray, find an und
 Use the preview environment from `./install.sh --previews` and the installed macOS SolidCraft CLI. The live pilot used SolidCraft 0.57.0. Choose a fresh study name for each run.
 
 ```sh
-local/preview315/bin/python -m dtp.redesign tray-study
-local/preview315/bin/python -m dtp.redesign tray-conflict --length 115
+local/preview-env/bin/python -m dtp.redesign tray-study
+local/preview-env/bin/python -m dtp.redesign tray-conflict --length 115
 ```
 
 The second command deliberately exits nonzero. Read the report in `jobs/NAME/report.md` and structured evidence in `result.json`. The client bridge exposes `dtp_redesign` with name, length, width, height, wall, floor, side_min and center_min. A client starts with equal openings unless given an explicit seed. The CLI defaults to a deliberately faulty 28 mm seed for the demonstration. Neither entry point opens a GUI document, accepts arbitrary CAD commands, slices or sends files to a printer.

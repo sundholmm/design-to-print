@@ -20,7 +20,7 @@ Mark four corners of a known rectangle in a single plane, clockwise from the top
 }
 ```
 
-Run `local/preview315/bin/python -m dtp.reference measured reference`. Review the yellow reference outline and red measurements in jobs/measured/overlay.svg. To overlay a local model.stl section in cyan, add `"section_mm":5,"origin_mm":[0,80]` to the input. Section height uses model Z. The origin locates model XY zero in the rectangle, right and down in mm from its top left. Model +Y points up. All features must fit within the reference. The SVG embeds a private photo copy.
+Run `local/preview-env/bin/python -m dtp.reference measured reference`. Review the yellow reference outline and red measurements in jobs/measured/overlay.svg. To overlay a local model.stl section in cyan, add `"section_mm":5,"origin_mm":[0,80]` to the input. Section height uses model Z. The origin locates model XY zero in the rectangle, right and down in mm from its top left. Model +Y points up. All features must fit within the reference. The SVG embeds a private photo copy.
 
 Use facts.json as estimated input to [design intake](studies.md) after visual review. This tool uses a planar projective transformation. It cannot recognize unmarked features, correct lens distortion or infer depth. A scale outside the feature plane cannot establish mating dimensions.
 
@@ -28,8 +28,8 @@ Use facts.json as estimated input to [design intake](studies.md) after visual re
 
 ```sh
 python3 -m dtp.patterns concept enclosure --length 60 --wall 3 --gap 0.2 --radius 5
-local/preview315/bin/python -m dtp.patterns guide slide --build-cad
-local/preview315/bin/python -m dtp.forms options --payload 52 24 15 --radii 0 5 8 --objective touch --build
+local/preview-env/bin/python -m dtp.patterns guide slide --build-cad
+local/preview-env/bin/python -m dtp.forms options --payload 52 24 15 --radii 0 5 8 --objective touch --build
 ```
 
 | Family | Separate bodies | Review focus |
@@ -61,9 +61,15 @@ Run `python3 -m dtp.engineering ACTION local/input.json`. Use a separate JSON ob
 ]}
 ```
 
+## Learning from coupons
+
+For an actual measured dimension, add `--conditions` to `python3 -m dtp record JOB FEATURE ORIENTATION NOMINAL_MM MEASURED_MM`. Supply JSON such as `'{"material_lot":"PLA sample A","conditioning":"sealed since drying","process":"0.20 mm, three walls, no other overrides"}'`. Describe the effective process and any overrides. Use the same `conditions` object alongside `opening` and `insert` in the fit calculation. Record only measurements from the named trial under the actual profile.
+
+The fit envelope still includes comparable extremes. Directional advice uses only exact matches on profile, feature, orientation, nominal dimension and conditions. It takes the median reading error within each job and then the median across jobs. For at least two distinct jobs per feature it suggests testing the inverse of the estimated total gap error on a coupon. For example, an opening 0.10 mm undersize and insert 0.05 mm oversize suggest comparing the original gap with a 0.15 mm larger total gap, subject to allowed dimensions. Check that the samples are independent and inspect matched IDs. Legacy and unlabelled observations cannot drive this suggestion. No dimensions, presets or fit verdicts change.
+
 ## Mixed processes on one plate
 
-Use `dtp_mixed_plate` with a fresh name and objects mapping, or save this example mapping in local/plate.json and run `local/preview315/bin/python -m dtp.mixed combined local/plate.json`. Names refer to trusted jobs containing model.stl and NAME.3mf. The settings below illustrate differences. They are not filament prescriptions.
+Use `dtp_mixed_plate` with a fresh name and objects mapping, or save this example mapping in local/plate.json and run `local/preview-env/bin/python -m dtp.mixed combined local/plate.json`. Names refer to trusted jobs containing model.stl and NAME.3mf. The settings below illustrate differences. They are not filament prescriptions.
 
 ```json
 {
@@ -74,7 +80,7 @@ Use `dtp_mixed_plate` with a fresh name and objects mapping, or save this exampl
 }
 ```
 
-For an editable project without launching Studio, add `--prepare-only` or set `prepare_only` to true. For a read-only check of a completed mixed job run `local/preview315/bin/python -m dtp.mixed combined --replay` or `dtp_replay_plate`. Replay checks the bound files, repeats registration and compares the object path measurements.
+For an editable project without launching Studio, add `--prepare-only` or set `prepare_only` to true. For a read-only check of a completed mixed job run `local/preview-env/bin/python -m dtp.mixed combined --replay` or `dtp_replay_plate`. Replay checks the bound files, repeats registration and compares the object path measurements.
 
 The first job supplies the plate process. Differences in the eight illustrated fields are promoted to object settings, then explicit choices take precedence. Other settings must agree. Keep the same installed machine, nozzle, material, plate and first layer. Use by-layer printing, a rectangular bed without exclusion regions, 2–16 separate plain objects, one filament and linear paths without supports or auxiliary extrusion. Use the actual Studio workflow for painted parts, modifiers, brims, supports and complex placement. Never relax the dedicated [guide comparison](slot.md).
 
@@ -99,9 +105,11 @@ Use family, exact grade, spool_max_c and storage (unknown, exposed, sealed or dr
 
 ## Regression and visualization
 
+Run `python3 -m dtp.benchmark --phrasing` or `dtp_benchmark` with `phrasing: true` for 16 hand-written planning cases. These are fixed regression examples. Evaluate unseen real briefs separately. See the [organizer case](organizer.md) to compare saved plate evidence.
+
 - `python3 -m dtp.benchmark` checks 60 deterministic brief variations, equally split between plans, infeasible constraints and clarification. The cases exercise a bounded vocabulary.
-- `local/preview315/bin/python -m dtp.benchmark --build bench` additionally builds the 20 feasible tray and cup cases in private jobs. Add `--tray-template NAME` to slice ten trays using a trusted 120 × 80 × 42 mm template. The benchmark can try concentric bottom fill on a separate revision if monotonic fill leaves gaps. See cases.json and summary.json. Counts describe only the requested checks.
-- `local/preview315/bin/python -m dtp.repair trial source --retry-fill` enables that same single fill trial on a verified tray. It preserves geometry, retains the original gap evidence and checks divider paths again. It can be combined with a permitted divider repair.
+- `local/preview-env/bin/python -m dtp.benchmark --build bench` additionally builds the 20 feasible tray and cup cases in private jobs. Add `--tray-template NAME` to slice ten trays using a trusted 120 × 80 × 42 mm template. The benchmark can try concentric bottom fill on a separate revision if monotonic fill leaves gaps. See cases.json and summary.json. Counts describe only the requested checks.
+- `local/preview-env/bin/python -m dtp.repair trial source --retry-fill` enables that same single fill trial on a verified tray. It preserves geometry, retains the original gap evidence and checks divider paths again. It can be combined with a permitted divider repair.
 - `python3 -m dtp.path_view JOB layers-FOLDER` checks source hashes and writes a local HTML viewer. Drag to rotate, scroll to zoom, step between sampled layers and toggle role filters. Gold dots mark outer starts. Red lines indicate reported unsupported spans after support where assessed. The mixed viewer shows sampled object paths without span analysis. Both use projections of commanded lines and cannot replace Studio Preview.
 
 **macOS** — Studio may initialize graphics even in CLI mode. The shared launcher refuses export in the Codex seatbelt sandbox before spawning Studio. Use an approved graphics session for new exports. Continue with existing archives if unavailable. Never retry a crashed Studio process or suppress system crash alerts.

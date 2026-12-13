@@ -26,6 +26,39 @@ class Planning(unittest.TestCase):
         self.assertTrue(design.intake('',photos=['reference'])['questions'])
         self.assertEqual(design.strategy(design.intake(idea+' removable dividers optional'))['status'],'planned')
 
+    def test_phrasing(self):
+        from dtp import benchmark
+        counts,failures = benchmark.run(phrasing=True)
+        self.assertEqual(failures,[])
+        self.assertEqual(counts['passed'],16)
+        for word in ('dividers I can take out','lift-out partitions','dividers that can be removed',
+                     'dividers must be removable','I want to take the dividers out'):
+            r = design.intake('Three-pocket tray 120x80x42 mm middle 40 mm side 35 mm '+word)
+            self.assertIn('removable_dividers',r['intent']['required'])
+            self.assertEqual(design.strategy(r)['status'],'needs_input')
+
+    def test_bridge_intent_without_preview(self):
+        import client_bridge
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'profile.example.json').write_text('{}')
+            with patch.object(design,'ROOT',root),patch.object(workflow,'ROOT',root):
+                result, = client_bridge.call('dtp_design',dict(name='trial',idea='pen cup 60 mm across 90 mm tall',
+                                             intent={'interfaces':['shelf']}))
+                self.assertEqual(json.loads(result['text'])['status'],'needs_input')
+                self.assertIn('shelf',(root/'jobs/trial/brief.md').read_text())
+
+    def test_explicit_intent(self):
+        def plan(**intent):
+            return design.strategy(design.intake('pen cup 60 mm across 90 mm tall',intent=intent))
+        self.assertEqual(plan(prohibited=['square'])['selected']['parameters']['shape'],'round')
+        for intent in [dict(interfaces=['shelf']),dict(required=['handle']),
+                       dict(required=['round'],prohibited=['round']),dict(prohibited=['unknown'])]:
+            self.assertEqual(plan(**intent)['status'],'needs_input')
+        with self.assertRaises(ValueError):
+            plan(required='text')
+        self.assertEqual(plan(freedoms=['wall'])['status'],'planned')
+
     def test_cups(self):
         idea = 'pen cup span 60 mm depth 80 mm opening 55 mm'
         for preference,shape in [('', 'square'),(' lightweight','round')]:
@@ -51,6 +84,12 @@ class Planning(unittest.TestCase):
                 self.assertTrue((root/'jobs/test/requirements.json').exists())
                 filled = design.run('next','width 70 mm height 50 mm side 25 mm center 40 mm',resume='test')
                 self.assertEqual(filled['status'],'planned')
+                with patch.object(design.redesign,'run') as build:
+                    design.run('hold',resume='next',intent={'prohibited':['fixed dividers']})
+                    held = design.run('again',resume='hold',build=True)
+                    self.assertEqual(held['status'],'needs_input')
+                    self.assertIn('fixed_dividers',held['intent']['prohibited'])
+                    build.assert_not_called()
                 (root/'jobs/test/brief.md').write_text('edits')
                 with self.assertRaisesRegex(ValueError,'Reconcile'):
                     design.run('invalid',resume='test')

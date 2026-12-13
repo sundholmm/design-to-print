@@ -11,6 +11,8 @@ import re
 import sys
 from contextlib import closing
 
+from .integrations import CAD, STUDIO, CATALOG
+
 FIELDS = ('printer', 'machine_preset', 'nozzle_mm', 'plate', 'filament_preset', 'process_preset')
 
 
@@ -76,9 +78,9 @@ def doctor(root):
     except (OSError, subprocess.SubprocessError):
         pass
     result['ffmpeg_version'], result['camera_ffmpeg'] = camera_ffmpeg(banner)
-    for app, binary in [('SolidCraft', 'solidcraft-cli'), ('BambuStudio', 'BambuStudio')]:
-        contents = Path('/Applications') / (app + '.app') / 'Contents'
-        result[app] = os.access(contents / 'MacOS' / binary, os.X_OK)
+    for app, binary in [('SolidCraft', CAD), ('BambuStudio', STUDIO)]:
+        contents = binary.parent.parent
+        result[app] = binary.is_file() and os.access(binary, os.X_OK)
         try:
             with (contents / 'Info.plist').open('rb') as stream:
                 result[app + '_version'] = plistlib.load(stream).get('CFBundleShortVersionString')
@@ -87,7 +89,7 @@ def doctor(root):
     try:
         profile = context(root)
         result['missing_fields'] = missing(profile)
-        directory = contents / 'Resources/profiles/BBL/machine'
+        directory = CATALOG.parent / 'BBL/machine'
         result['bundled_machine_match'] = False
         for path in directory.glob('*.json'):
             if path.stem != profile['machine_preset']:
@@ -102,7 +104,18 @@ def doctor(root):
     return result
 
 
-def history(root, observation=None):
+def trial_context(values):
+    keys = {'material_lot','conditioning','process'}
+    if values is None:
+        return None
+    if (not isinstance(values,dict) or set(values)!=keys or
+            any(not isinstance(v,str) or not v.strip() or v.strip().lower() in ('unknown','pending','?')
+                for v in values.values())):
+        raise ValueError('Specify material_lot, conditioning and effective process for the trial')
+    return json.dumps({k:v.strip() for k,v in values.items()},sort_keys=True)
+
+
+def history(root, observation=None, *, conditions=None):
     db = root / 'local/calibration.sqlite3'
     if observation is None and not db.exists():
         return []
@@ -118,8 +131,13 @@ def history(root, observation=None):
                 raise ValueError('Complete the profile and supply positive finite dimensions')
             if not feature.strip() or not orientation.strip() or not (root / 'jobs' / job / 'review.json').is_file():
                 raise ValueError('Expected a job, feature and orientation')
-            conn.execute('INSERT INTO trials(profile,job,feature,orientation,nominal,measured) VALUES(?,?,?,?,?,?)',
-                         (json.dumps(profile), job, feature, orientation, nominal, measured))
+            tag = trial_context(conditions)
+            if tag and not any(row[1]=='conditions' for row in conn.execute('PRAGMA table_info(trials)')):
+                conn.execute('ALTER TABLE trials ADD COLUMN conditions TEXT')
+            result = conn.execute('INSERT INTO trials(profile,job,feature,orientation,nominal,measured) VALUES(?,?,?,?,?,?)',
+                                  (json.dumps(profile), job, feature, orientation, nominal, measured))
+            if tag:
+                conn.execute('UPDATE trials SET conditions=? WHERE id=?',(tag,result.lastrowid))
         conn.row_factory = sqlite3.Row
         return [dict(row) for row in conn.execute(
             'SELECT *, measured - nominal AS deviation_mm FROM trials ORDER BY id DESC')]

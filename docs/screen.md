@@ -12,10 +12,10 @@ In the personal workspace run `./install.sh --previews` once. The local assistan
 
 ```sh
 python3 -m dtp demo bracket
-local/preview315/bin/python -m dtp.screen demo-bracket-001
+local/preview-env/bin/python -m dtp.screen demo-bracket-001
 ```
 
-The optional arguments below use the same names on the command line and in the client. For instance, to explore the nine-fin example with an assumed extrusion width, run `python3 -m dtp demo detail` followed by `local/preview315/bin/python -m dtp.screen demo-detail-001 --line 0.42` with the returned job name.
+The optional arguments below use the same names on the command line and in the client. For instance, to explore the nine-fin example with an assumed extrusion width, run `python3 -m dtp demo detail` followed by `local/preview-env/bin/python -m dtp.screen demo-detail-001 --line 0.42` with the returned job name.
 
 | Argument | Meaning |
 |---|---|

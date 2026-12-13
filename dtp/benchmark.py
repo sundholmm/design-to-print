@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -54,7 +55,9 @@ def slice_tray(job, template):
     return dict(template_sha256=digest,job=job.name, **result)
 
 
-def run(name=None, template=None):
+def run(name=None, template=None, phrasing=False):
+    if phrasing and (name or template):
+        raise ValueError('The phrasing suite is planning only')
     if template and not name:
         raise ValueError('Supply --build NAME for local Studio runs')
     if template:
@@ -66,7 +69,8 @@ def run(name=None, template=None):
         summary = ROOT/'jobs'/name
         workflow.init(summary)
     rows = []
-    for i,(idea,expected) in enumerate(cases(),1):
+    briefs = json.loads(Path(__file__).with_name('briefs.json').read_bytes()) if phrasing else cases()
+    for i,(idea,expected) in enumerate(briefs,1):
         plan = design.strategy(design.intake(idea))
         row = dict(id=i,idea=idea,expected=expected,actual=plan['status'],ok=plan['status']==expected)
         rows.append(row)
@@ -97,9 +101,10 @@ def run(name=None, template=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--phrasing',action='store_true')
     parser.add_argument('--build')
     parser.add_argument('--tray-template')
     args = parser.parse_args()
-    counts,errors = run(args.build,args.tray_template)
+    counts,errors = run(args.build,args.tray_template,args.phrasing)
     print(json.dumps(dict(counts=counts,failures=errors),indent=2))
     raise SystemExit(bool(errors))

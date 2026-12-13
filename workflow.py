@@ -120,6 +120,10 @@ def check(job):
                     or report['mesh_sha256']!=digest(artifact('model.stl'))
                     or report['project_sha256']!=digest(artifact(job.name+'.3mf'))):
                 raise ValueError
+            if 'studio_result_sha256' in report:
+                result = artifact('result.json')
+                if (digest(result) if result else None) != report['studio_result_sha256']:
+                    raise ValueError
             if report['missing']:
                 errors.append('unresolved divider paths')
         except (ValueError,TypeError,KeyError,OSError,AttributeError):

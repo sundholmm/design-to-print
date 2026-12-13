@@ -10,9 +10,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT
+from dtp.integrations import preview_python
 from dtp.organizer import Brief, DividerBrief
 
-from dtp import demo, local, onboard, quality, drying, choices, patterns, engineering
+from dtp import intent, demo, local, onboard, quality, drying, choices, patterns, engineering
 
 def offline_tool(name,description,required,properties):
     return dict(name=name,description=description,
@@ -40,7 +41,9 @@ TOOLS = [
                  ['name','source'],dict(name=STRING,source=STRING)),
     offline_tool('dtp_path_view','Create a local HTML viewer from a saved layer report.',
                  ['job','folder'],dict(job=STRING,folder=STRING)),
-    offline_tool('dtp_benchmark','Run the deterministic offline planning benchmark without building or slicing.',[],{}),
+    offline_tool('dtp_benchmark','Run the deterministic offline planning benchmark without building or slicing.',[],dict(phrasing={'type':'boolean'})),
+    offline_tool('dtp_orca_replay','Experimental read-only replay of one labelled saved OrcaSlicer plate. Always pending.',
+                 ['name'],dict(name=STRING)),
     offline_tool('dtp_replay_plate','Recheck a mixed plate and its paths from saved evidence without launching Studio.',
                  ['name'],dict(name=STRING)),
     dict(name='dtp_mixed_plate', description='Slice 2–16 trusted plain single-object Studio jobs together in a fresh local job. '
@@ -60,10 +63,12 @@ TOOLS = [
                                     **{k:{'type':'boolean'} for k in ('idle','drying','power_ready','vents_clear')},
                                     **{k:{'type':'number'} for k in ('rh_percent','air_c')}}}),
     dict(name='dtp_design', description='Plan a standalone three-pocket tray or desk cup in a fresh private job. '
-         'Supply extracted dimensions in mm. Inspect the plan for omitted requirements before using build in a new revision. '
+         'Extract required and prohibited features, interfaces and design freedoms into intent. Supply dimensions in mm. Inspect the plan for omitted requirements before using build in a new revision. '
          'Build uses headless SolidCraft only. Resume adds answers to an earlier study.',
          inputSchema={'type':'object','required':['name'],'additionalProperties':False,
                       'properties':{'name':{'type':'string'},'idea':{'type':'string'},'resume':{'type':'string'},
+                                    'intent':{'type':'object','additionalProperties':False,
+                                              'properties':{k:{'type':'array','items':STRING} for k in intent.FIELDS}},
                                     'facts':{'type':'object','additionalProperties':{'type':'number'}},
                                     'build':{'type':'boolean'}}}),
     dict(name='dtp_layers', description='Review selected layers of a local Studio project and slice. '
@@ -158,7 +163,7 @@ def comparison(job, file, z, variants):
     path = ROOT / 'jobs' / job / file
     if any(p.is_symlink() for p in (path, path.parent, path.parent.parent)) or not path.is_file():
         raise ValueError
-    python = ROOT / 'local/preview315/bin/python'
+    python = preview_python(ROOT)
     if not python.is_file():
         return [text('Run ./install.sh --previews in the project terminal first.')]
     if not isinstance(variants, list) or not 1 <= len(variants) <= 8:
@@ -182,7 +187,7 @@ def experiment(name, jobs, probe_y, widths=None, heights=None, minimums=None):
     for value in [name,*jobs]:
         if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', value):
             raise ValueError
-    python = ROOT / 'local/preview315/bin/python'
+    python = preview_python(ROOT)
     if not python.is_file():
         return [text('Run ./install.sh --previews in the project terminal first.')]
     def numbers(values):
@@ -229,7 +234,7 @@ def redesign(name, seed=None, divider=None, **inputs):
         seed = max(1, round(brief.available/3, 3))
     if type(seed) not in (int, float) or not 1 <= seed <= 500:
         raise ValueError
-    python = ROOT/'local/preview315/bin/python'
+    python = preview_python(ROOT)
     if not python.is_file():
         return [text('Run ./install.sh --previews in the project terminal first.')]
     command = [python, '-m', 'dtp.redesign', name, '--seed', str(seed)]
@@ -254,7 +259,7 @@ def screen(job, file='model.stl', **options):
     if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job)
             or not re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
         raise ValueError
-    python = ROOT/'local/preview315/bin/python'
+    python = preview_python(ROOT)
     if not python.is_file():
         return [text('Run ./install.sh --previews in the project terminal first.')]
     command = [python,'-m','dtp.screen',job,'--file='+file]
@@ -289,7 +294,7 @@ def screen(job, file='model.stl', **options):
 def improve(name, mode, source=None, file='model.stl', **options):
     if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,60}',name):
         raise ValueError
-    python = ROOT/'local/preview315/bin/python'
+    python = preview_python(ROOT)
     command = [python,'-m','dtp.improve',name]
     if mode == 'bracket' and source is None and file == 'model.stl':
         allowed = {'layer','min_gain','access_radius','max_added'}
@@ -322,15 +327,20 @@ def improve(name, mode, source=None, file='model.stl', **options):
     return content
 
 
-def study(name, idea='', facts=None, build=False, resume=None):
+def study(name, idea='', facts=None, build=False, resume=None, intent=None):
     if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',name) or type(build)!=bool
             or not isinstance(idea,str) or not isinstance(facts or {},dict)):
         raise ValueError
+    if not build:
+        from dtp import design
+        result = design.run(name,idea,facts,resume=resume,intent=intent)
+        return [text(json.dumps(result,allow_nan=False))]
     cmd = ['-m','dtp.design',name,'--facts',json.dumps(facts or {},allow_nan=False)]
+    if intent is not None:
+        cmd.extend(['--intent',json.dumps(intent,allow_nan=False)])
     if resume:
         cmd.extend(['--resume',resume])
-    if build:
-        cmd.append('--build')
+    cmd.append('--build')
     cmd.extend(['--',idea])
     return offline_review(cmd,False)
 
@@ -359,7 +369,7 @@ def repair_study(name,source,max_divider=None,attempts=2,retry_fill=False):
 
 
 def offline_review(cmd, images, timeout=600):
-    python = ROOT/'local/preview315/bin/python'
+    python = preview_python(ROOT)
     if not python.is_file():
         return [text('Run ./install.sh --previews first.')]
     try:
@@ -431,8 +441,14 @@ def call(name, args):
         return [text(str(path_view.run(**args)))]
     if name=='dtp_benchmark':
         from dtp import benchmark
-        counts,errors = benchmark.run()
+        counts,errors = benchmark.run(phrasing=args.get('phrasing') is True)
         return [text(json.dumps(dict(counts=counts,failures=errors)))]
+    if name=='dtp_orca_replay':
+        from dtp import orca
+        try:
+            return [text(json.dumps(orca.replay(args['name']),allow_nan=False))]
+        except (orca.zipfile.BadZipFile,orca.studio.ET.ParseError) as exc:
+            raise ValueError('Invalid export') from exc
     if name=='dtp_replay_plate':
         if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,64}',args['name']):
             raise ValueError

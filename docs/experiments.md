@@ -7,7 +7,7 @@ Use this for single-material vertical detail gauges. Start with a trusted, unsli
 Run `./install.sh --previews` once in the daily workspace. Bambu Studio must be installed in /Applications. The following example assumes a private job called gauge-base containing gauge-base.3mf and model.stl. To prepare it, run `python3 -m dtp demo detail`, import that job's model.stl into Studio, select the exact presets and save an editable project named after the job. Substitute that actual job name below.
 
 ```sh
-local/preview315/bin/python -m dtp.experiment run study-01 \
+local/preview-env/bin/python -m dtp.experiment run study-01 \
   --template jobs/gauge-base/gauge-base.3mf --mesh jobs/gauge-base/model.stl \
   --widths 0.42 0.32 --heights 0.20 --minimums 85 75 65 --probe-y 1.5 3.5 5.4
 ```
@@ -21,7 +21,7 @@ An assistant can also call dtp_experiment with name study-01, jobs ["gauge-base"
 Use Bambu MCP inspect_print_file on every result with the correct model, plate_index 0, nozzle_diameters, bed_type and include_preview. Save each receipt as inspection.json in its own job. Record the inspected digest and evidence in review.json. Keep checks pending where incomplete. Re-run in a fresh summary directory to include new receipts.
 
 ```sh
-local/preview315/bin/python -m dtp.experiment compare reviewed-01 \
+local/preview-env/bin/python -m dtp.experiment compare reviewed-01 \
   --jobs study-01-01 study-01-02 study-01-03 study-01-04 \
          study-01-05 study-01-06 study-01-07 study-01-08 --probe-y 1.5 3.5 5.4
 ```

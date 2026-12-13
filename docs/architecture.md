@@ -12,7 +12,15 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 | Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
 | Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
 
+## Integration boundaries
+
+The shared resolver in `dtp.integrations` locates the CAD CLI, Studio executable, preset catalogue and preview interpreter. The client owns MCP sessions. The Studio launcher owns the graphics guard. Only the separate Bambu server can communicate with the printer. The [Windows checkout tests](windows.md) exercise offline commands independently of desktop setup.
+
+The [Orca reader](orcaslicer.md) consumes saved archives and returns pending evidence. It reuses narrow geometry and linear motion checks only after selecting the expected archive layout. Producer identity, missing support and open questions travel with the report. Bambu Studio remains the default. No saved export grants permission to use a live tool.
+
 ## Offline studies and interaction
+
+The design study combines extracted dimensions with required features, exclusions, interfaces and permitted choices. It retains them on resume and filters candidates before ranking. A separate set of 16 phrasing tests exercises the same planner. Calibration advice compares median signed errors from explicitly matched physical jobs. Only a fresh coupon can test that recommendation.
 
 The [offline tools](offline.md) work from sanitized inputs. A known planar rectangle maps pixel annotations to estimated dimensions. CAD sections project back into the reference for comparison. Parametric studies keep each body in a separate job. Assembly checks read exported sections and keep measured fit separate. Engineering calculations compare signed tolerance extremes, cantilever estimates and costs. Archived process comparisons require matching mesh, placement, machine, material and Studio version. The 60-case benchmark uses the same planning, building and tray analysis code as ordinary jobs.
 
@@ -30,7 +38,7 @@ A summary job references distinct plate jobs. The studio module checks template 
 
 ## Correction from sliced paths
 
-For a verified standalone tray, [dtp_repair](repair.md) checks the source mesh against a trusted Studio project. It reads a bound slice or slices a private copy. Missing divider paths can trigger a SolidCraft rebuild with larger internal walls. The loop replaces the mesh in a new project, keeps placement and settings fixed and checks every pocket layer again. Unsupported geometry or changed settings stop the loop. A recovered path still requires inspection and physical review.
+For a verified standalone tray, [dtp_repair](repair.md) checks the source mesh against a trusted Studio project. It reads a bound slice or slices a private copy. Saved Studio results are checked before retries and hashed in new divider reports. A missing result leaves a warning. A [comparison job](organizer.md) recomputes the original paths without reslicing. Missing divider paths can trigger a SolidCraft rebuild with larger internal walls. The loop replaces the mesh in a new project, keeps placement and settings fixed and checks every pocket layer again. Unsupported geometry or changed settings stop the loop. A recovered path still requires inspection and physical review.
 
 The [guide trial](slot.md) consumes a matched blade and guide pair. A measured baseline drives three separate guide revisions. Each keeps its own CAD and slice. A plate command combines reviewed guides into one editable project and one slice in a new job. It compares every guide's position, object identity and paths with its single slice. Both correction loops resolve inherited system profiles and included templates, then compare the bed polygon and machine program hashes. The slot result records commanded gaps. Physical retention remains a separate observation.
 

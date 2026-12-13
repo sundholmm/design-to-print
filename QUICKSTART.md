@@ -2,7 +2,7 @@
 
 ## 1. Try it without hardware
 
-Use Git and Python 3.15 with SQLite. If GitHub asks for access, sign in with an account that can clone this repository. Open Terminal and run the following.
+Use Git and Python 3.12 or newer with SQLite. If GitHub asks for access, sign in with an account that can clone this repository. Open Terminal and run the following.
 
 ```sh
 git clone https://github.com/sundholmm/design-to-print.git

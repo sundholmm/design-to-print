@@ -8,6 +8,7 @@ import tempfile
 
 from .local import FIELDS, context, missing
 from .paths import ROOT
+from .integrations import CATALOG
 
 KEYS = dict(printer='printer_model',machine_preset='printer_settings_id',nozzle_mm='nozzle_diameter',
             plate='curr_bed_type',filament_preset='filament_settings_id',process_preset='print_settings_id')
@@ -29,8 +30,6 @@ def effective(settings):
         row[key] = value
     return row
 
-
-CATALOG = Path('/Applications/BambuStudio.app/Contents/Resources/profiles/BBL.json')
 
 
 def machine_evidence(settings):

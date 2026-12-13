@@ -153,6 +153,20 @@ class FeedbackTests(unittest.TestCase):
         (part/'dividers.json').write_text('{}')
         self.assertIn('missing, mismatched or changed divider evidence',workflow.check(part))
 
+    def test_saved_case(self):
+        from dtp import case_study
+        self.enterContext(patch.object(case_study,'ROOT',self.jobs.parent))
+        result = repair.run('source','seed-r1',.8)
+        names = [row['job'] for row in result['attempts']]
+        with patch.object(studio,'slice_project',side_effect=AssertionError):
+            report = case_study.run('comparison',names)
+        data = repair.read(report.parent/'comparison.json')
+        self.assertEqual([len(t['missing']) for t in data['trays']],[2,0])
+        self.assertFalse(data['print_ready'])
+        (self.jobs/names[0]/'dividers.json').write_text('{}')
+        with self.assertRaises(ValueError):
+            case_study.run('changed',names)
+
     def test_bottom_fill_trial(self):
         files = template((self.source/'model.stl').read_bytes())
         baseline = SETTINGS|dict(bottom_surface_pattern='monotonic',initial_layer_line_width='0.4',
@@ -223,7 +237,30 @@ class FeedbackTests(unittest.TestCase):
         result = repair.run('bound','seed-r1',.8)
         self.assertEqual(result['status'],'paths_recovered',result)
         self.assertEqual(result['attempts'][0]['sha256'],workflow.digest(path))
+        self.assertTrue(any('Studio result missing' in n for n in result['attempts'][0]['pending']))
         self.assertEqual(self.slice.call_count,1)
+
+    def test_saved_studio_result(self):
+        path = self.source/'seed-r1.gcode.3mf'
+        save(path,template((self.source/'model.stl').read_bytes())|{studio.PLATE:commands(.2)})
+        review = repair.read(self.source/'review.json')
+        review.update(plate=1,sliced_file=path.name,sha256=workflow.digest(path))
+        redesign.write(self.source/'review.json',review)
+        for name,code,plate in [('failed',1,1),('wrong',0,2),('warn',0,1)]:
+            redesign.write(self.source/'result.json',dict(return_code=code,
+                sliced_plates=[dict(id=plate,warning_message='check plate')]))
+            result = repair.run(name,'seed-r1',.8,retry_fill=True)
+            if code or plate!=1:
+                self.assertEqual(result['status'],'blocked')
+                self.assertNotIn('selected',result)
+                continue
+            self.assertIn('Studio plate warning. Inspect result.json.',result['attempts'][0]['pending'])
+            job = self.jobs/result['selected']
+            self.assertFalse(any('divider' in e for e in workflow.check(job)))
+            (job/'result.json').write_text('{}')
+            self.assertIn('missing, mismatched or changed divider evidence',workflow.check(job))
+            self.assertEqual(repair.run('changed',job.name,.8)['status'],'blocked')
+        self.slice.assert_not_called()
 
     def test_incomplete_or_foreign_paths(self):
         obs = repair.read(self.source/'measurements.json')

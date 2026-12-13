@@ -3,7 +3,7 @@
 Use the preview environment. Keep model.stl upright in mm at Z = 0 and save NAME.3mf and NAME.gcode.3mf separately in jobs/NAME. Record the expected bed face and translated origin independently before checking the paths. This command never dispatches, runs G-code or writes to an existing project.
 
 ```sh
-local/preview315/bin/python -m dtp.layers NAME 2 1 4 10 --xy 110 104 --allowance 0.05
+local/preview-env/bin/python -m dtp.layers NAME 2 1 4 10 --xy 110 104 --allowance 0.05
 ```
 
 The example chooses plate 2 and layers 1, 4 and 10. Supply the actual XY translation in mm and a justified comparison allowance in mm. Layer 1 is always included. Add `--footprints` for illustrative widths, or `--filters model roof bridge support` to focus the image. Filters do not change calculations. The client tool `dtp_layers` returns the report location and up to four images.
@@ -49,7 +49,7 @@ A probe measures each material interval intersecting its segment and how much is
 
 Optional `claims` entries carry decision, value, unit, source, edition, reviewed and expires (ISO dates) and conditions keyed by the profile fields. Only in-scope, in-date, consistent claims remain applicable. The reviewer verifies source authenticity and selects the review interval.
 
-Run `local/preview315/bin/python -m dtp.compare_layers PATH_A/layers.json PATH_B/layers.json` to compare matching process trials. The command checks inputs and images, excludes unresolved cases and ranks remaining options by unsupported path length after support, support area and outer wall starts on selected layers. Ties remain visible. Set project-specific priorities through [dtp_rank](quality.md) when these proxies do not reflect the intended outcome. Verify time, waste and physical results separately.
+Run `local/preview-env/bin/python -m dtp.compare_layers PATH_A/layers.json PATH_B/layers.json` to compare matching process trials. The command checks inputs and images, excludes unresolved cases and ranks remaining options by unsupported path length after support, support area and outer wall starts on selected layers. Ties remain visible. Set project-specific priorities through [dtp_rank](quality.md) when these proxies do not reflect the intended outcome. Verify time, waste and physical results separately.
 
 ## First-layer and end-program diagnostics
 

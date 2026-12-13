@@ -1,6 +1,7 @@
 """Bounded missing-divider correction on fresh, private tray revisions. No dispatch."""
 import argparse
 from dataclasses import asdict
+from hashlib import sha256
 import json
 import re
 import shutil
@@ -70,6 +71,20 @@ def check_profile(settings):
     return profile,installed
 
 
+def studio_result(job):
+    """Read Studio metadata before attempting any correction, including a fill retry."""
+    path = job/'result.json'
+    if not path.is_file():
+        return None,['Studio result missing. Verify slice completion and warnings.']
+    raw = path.read_bytes()
+    result = json.loads(raw)
+    plate, = result['sliced_plates']
+    if result['return_code'] != 0 or str(plate['id']) != '1':
+        raise ValueError('Studio did not finish plate 1')
+    notes = ['Studio plate warning. Inspect result.json.'] if plate['warning_message'] else []
+    return sha256(raw).hexdigest(),notes
+
+
 def assess(job, profile, settings, origin, observed, probe_layer):
     project,editable,project_hash = studio.archive(job/(job.name+'.3mf'),False)
     sliced,actual,digest = studio.archive(job/(job.name+'.gcode.3mf'),True)
@@ -86,6 +101,7 @@ def assess(job, profile, settings, origin, observed, probe_layer):
     for key in ('layer_height','initial_layer_print_height','outer_wall_line_width','wall_generator'):
         if f'; {key} = {settings[key]}' not in lines:
             raise ValueError('Missing or conflicting G-code setting: '+key)
+    diagnostics,notes = studio_result(job)
     checks = dividers.inspect(gcode,origin,observed,settings)
     if probe_layer is None:
         probe_layer = (checks['missing'][0][0] if checks['missing'] else
@@ -96,20 +112,12 @@ def assess(job, profile, settings, origin, observed, probe_layer):
             or report['files']['model.stl']!=observed['mesh']['sha256'] or not report['studio']
             or not report['profile']['matched']):
         raise ValueError('Incomplete or changed slice provenance')
-    notes = []
-    if (job/'result.json').is_file():
-        result = read(job/'result.json')
-        plate, = result['sliced_plates']
-        if result['return_code']!=0 or int(plate['id'])!=1:
-            raise ValueError('Studio did not finish plate 1')
-        if plate['warning_message']:
-            notes.append('Studio plate warning. Inspect result.json.')
     if (job/'slice.log').is_file():
         log = (job/'slice.log').read_text(errors='replace')
         if re.search(r'\[(error|warning|fatal)\]|Invalid T command',log,re.I):
             notes.append('Studio diagnostic. Inspect slice.log.')
     checks.update(revision=job.name,plate=1,sha256=digest,project_sha256=project_hash,
-                  mesh_sha256=observed['mesh']['sha256'],warnings=notes)
+                  mesh_sha256=observed['mesh']['sha256'],warnings=notes,studio_result_sha256=diagnostics)
     write(job/'dividers.json',checks)
     review = read(job/'review.json')
     review.update(plate=1,sliced_file=job.name+'.gcode.3mf',sha256=digest,
@@ -126,6 +134,7 @@ def retry_bottom(job,profile,settings,origin,obs,probe_layer=None):
     """Change one fill strategy on a new copy after a verified first-layer defect."""
     if settings.get('bottom_surface_pattern')!='monotonic':
         raise ValueError('Bottom trial requires a monotonic baseline')
+    original_hash,warnings = studio_result(job)
     review,_,_,_,verified_obs = verified(job)
     if verified_obs['mesh']['sha256']!=obs['mesh']['sha256']:
         raise ValueError('Baseline geometry changed')
@@ -147,7 +156,9 @@ def retry_bottom(job,profile,settings,origin,obs,probe_layer=None):
     result = assess(trial,profile,revised,origin,obs,probe_layer)
     if not (trial/'result.json').is_file():
         raise ValueError('Missing Studio result')
+    result['pending'].extend('Baseline — '+w for w in warnings)
     result['baseline'] = dict(reason='First layer does not cover the expected solid bottom',
+                              studio_result_sha256=original_hash,warnings=warnings,
                               job=job.name,files=baseline['files'],footprint=footprint)
     return trial,result
 
@@ -233,9 +244,20 @@ def run(name,source,max_divider=None,attempts=2,retry_fill=False):
                     raise ValueError('Stale or unbound source plate. Check review.json')
                 shutil.copyfile(original/(source+'.3mf'),job/(job.name+'.3mf'))
                 shutil.copyfile(existing,job/(job.name+'.gcode.3mf'))
-                for key in ('inspection.json','plate_1.gcode','slice.log'):
+                for key in ('inspection.json','plate_1.gcode','slice.log','result.json'):
                     if (original/key).exists():
                         shutil.copyfile(original/key,job/key)
+                if 'divider_report' in review:
+                    prior_path = original/'dividers.json'
+                    if workflow.digest(prior_path)!=review['divider_report']:
+                        raise ValueError('Changed source divider report')
+                    saved = read(prior_path)
+                    if (saved['sha256']!=review['sha256'] or saved['project_sha256']!=template_hash
+                            or saved['mesh_sha256']!=item['mesh_sha256']):
+                        raise ValueError('Changed source divider inputs')
+                    if ('studio_result_sha256' in saved and
+                            saved['studio_result_sha256'] != studio_result(job)[0]):
+                        raise ValueError('Changed source Studio result')
             else:
                 if not i and (review['sha256'] or review['sliced_file']):
                     raise ValueError('Missing declared source slice')

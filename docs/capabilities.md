@@ -2,7 +2,7 @@
 
 | Stage | Owner | Evidence and coverage |
 |---|---|---|
-| [Brief and strategy](studies.md) | dtp_design | Structured facts and limited English parsing, private photo references, tray and cup alternatives. Assistant verifies intent |
+| [Brief and strategy](studies.md) | dtp_design | Structured facts and feature constraints, limited English parsing, private photo references, tray and cup alternatives. Assistant verifies intent |
 | [Print quality](quality.md) | dtp_quality and dtp_rank | Offline design suggestions, defect trials and comparison of reviewer inputs. Selected layer region checks and matched process comparisons. Physical validation pending |
 | [Missing divider](repair.md) | dtp_repair | Bounded CAD rebuild and re-slice of a symmetric tray, checked across pocket layers. Reproduced with real Studio paths. Physical checks pending |
 | [Removable guide](slot.md) | python -m dtp.slot | Full-scale blade and guide, automatic clearance trials with matched Studio slices, and a checked shared plate for several guides. Demonstration joint only |
@@ -21,7 +21,8 @@
 | Toolpaths | inspect_print_file + Studio Preview | Digest-bound top and underside supported by MCP. Layer inspection requires separate evidence |
 | Review | workflow.py | Local checks cannot establish physical readiness |
 | Monitoring | Bambu MCP on request | Status tested. No physical trial or camera assessment |
-| Calibration | Private SQLite | Manual observations. No correction applied automatically |
+| Calibration | Private SQLite | Matched measurements suggest a coupon change. No automatic adjustment |
 | Detail comparison | Optional dtp.preview and dtp_compare | Common-scale offset and line-width PNG from binary STL. Geometric estimate only |
+| [Orca export screening](orcaslicer.md) | dtp_orca_replay | Synthetic single-object archives only. Native MCP and real exports pending |
 | Client setup | macOS installer | Codex, Claude Code and Claude Desktop config generation. Check each live client after restart |
 | Example playback | Local demo command or dtp_demo | Offline jobs with real meshes and references. Native rebuild requires SolidCraft CLI |

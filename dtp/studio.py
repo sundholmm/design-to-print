@@ -5,7 +5,6 @@ import json
 import os
 import sys
 from bisect import bisect_left
-from pathlib import Path
 import re
 import subprocess
 import uuid
@@ -14,8 +13,8 @@ import zipfile
 
 from .mesh import FACET
 from .local import missing
+from .integrations import STUDIO
 
-STUDIO = Path('/Applications/BambuStudio.app/Contents/MacOS/BambuStudio')
 SETTINGS = 'Metadata/project_settings.config'
 PLATE = 'Metadata/plate_1.gcode'
 WIDTHS = ('line_width', 'outer_wall_line_width', 'inner_wall_line_width', 'initial_layer_line_width',

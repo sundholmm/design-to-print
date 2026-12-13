@@ -6,14 +6,14 @@ A CAD divider may be absent from the paths a slicer commands. For a standalone t
 
 1. Use a verified [tray revision](redesign.md), such as the selected job from a [design study](studies.md). A wall chosen by the strategy has a separate internal divider parameter. A user-specified wall stays fixed. Supply an independent divider to the tray builder only if the design allows it.
 2. Keep the revision's native model, mesh, measurements, requirements and review intact. Save a trusted unsliced Bambu Studio project as `jobs/SOURCE/SOURCE.3mf` with that exact model.stl. Use a single unpainted part on plate 1 in the original orientation, with translation only. Use a confirmed local profile, installed BBL system presets, one filament, supports off, constant layer height, numeric outer wall width in mm, linear moves and relative extrusion. Additional features.json constraints require manual registration.
-3. For an existing slice use `SOURCE.gcode.3mf` and record its filename, plate 1 and exact SHA-256 in review.json. The loop reuses its bytes and checks a saved inspection receipt if present. Without a slice it invokes Studio locally on a copy. A stale declared slice blocks the run.
+3. For an existing slice use `SOURCE.gcode.3mf` and record its filename, plate 1 and exact SHA-256 in review.json. The loop reuses its bytes, checks any saved inspection receipt and copies Studio result.json when available. A failed result or wrong plate stops the study before correction. Warnings remain visible and missing diagnostics need manual review. New divider reports bind the Studio result digest. Without a slice it invokes Studio locally on a copy. A stale declared slice blocks the run.
 4. Set the largest acceptable divider thickness from the brief. Omit the limit for inspection only. A fixed wall, missing evidence or an infeasible constraint stops automatic redesign.
 
 For example, the following commands describe a deliberately thin test piece. The first builds the geometry. Complete the Studio project step before the second command. The sample numbers are regression inputs, not recommended manufacturing settings.
 
 ```sh
-local/preview315/bin/python -m dtp.redesign thin --seed 35 --divider 0.2
-local/preview315/bin/python -m dtp.repair correction thin-r1 --max-divider 0.8 --attempts 2
+local/preview-env/bin/python -m dtp.redesign thin --seed 35 --divider 0.2
+local/preview-env/bin/python -m dtp.repair correction thin-r1 --max-divider 0.8 --attempts 2
 ```
 
 The client tool `dtp_repair` accepts name, source, max_divider and attempts. Restart the client after updating the bridge. The default budget of two includes the baseline. The maximum is four. Each revision has its own job. Nothing is sent to the printer.

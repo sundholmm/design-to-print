@@ -35,6 +35,32 @@ class LocalTests(unittest.TestCase):
         self.assertTrue(camera_ffmpeg(b'ffmpeg version N-1-gabc')[1].startswith('unrecognised'))
         self.assertIn('camera_ffmpeg', doctor(self.root))
 
+    def test_coupon_advice(self):
+        from dtp.engineering import fit
+        from dtp.local import FIELDS
+        self.profile.write_text(json.dumps({k:.4 if k=='nozzle_mm' else 'test' for k in FIELDS}))
+        conditions = dict(material_lot='PLA-1',conditioning='sealed',process='0.2 layer 3 walls')
+        a = dict(feature='slot',orientation='up',nominal_mm=2.2,tolerance_mm=.05)
+        b = dict(feature='blade',orientation='flat',nominal_mm=2,tolerance_mm=.05)
+        def advice():
+            return fit(a,b,conditions=conditions,root=self.root)['advice']
+        for name in ('one','two'):
+            job = self.root/'jobs'/name
+            job.mkdir()
+            (job/'review.json').write_text('{}')
+            for _ in range(2):
+                history(self.root,(name,'slot','up',2.2,2.1),conditions=conditions)
+                history(self.root,(name,'blade','flat',2,2.05),conditions=conditions)
+            if name=='one':
+                self.assertEqual(advice()['status'],'pending')
+        self.assertAlmostEqual(advice()['trial_total_gap_change_mm'],.15)
+        self.assertFalse(fit(a,b,conditions=conditions,root=self.root)['fit_verified'])
+        for key in conditions:
+            self.assertEqual(fit(a,b,conditions=conditions|{key:'other'},root=self.root)['advice']['status'],'pending')
+        self.assertEqual(fit(a,b,root=self.root)['advice']['status'],'pending')
+        with self.assertRaises(ValueError):
+            fit(a,b,root=self.root,conditions={})
+
     def test_log(self):
         job = self.root / 'jobs/sample'
         job.mkdir()

@@ -7,7 +7,7 @@ import re
 import subprocess
 
 import workflow
-from . import quality, redesign, mesh, choices
+from . import quality, redesign, mesh, choices, intent as features
 from .paths import ROOT
 from .organizer import Brief, DividerBrief
 from .vessel import Cup
@@ -21,7 +21,7 @@ VALUE = r'(\d+(?:\.\d+)?)'
 UNIT = r'\s*(mm|cm|in)\b'
 
 
-def intake(idea, facts=None, photos=()):
+def intake(idea, facts=None, photos=(), intent=None):
     if facts is not None and not isinstance(facts,dict):
         raise ValueError('Provide a mapping of named facts')
     if not isinstance(idea,str) or not (idea.strip() or photos):
@@ -96,9 +96,9 @@ def intake(idea, facts=None, photos=()):
         questions.append('Define the mating part, measured travel, clearance and retention for a coupon.')
     if re.search(r'\b(replica|replicate|exact copy|snap|mount|mating|screw|press fit|lid|clip)\b',text):
         questions.append('Identify measured interfaces, datums and clearances before modeling. Supply scale for a replica.')
-    if re.search(r'\b(removable|adjustable|sliding) dividers?\b',text) and not re.search(
-            r'optional removable|removable dividers? (?:are )?optional',text):
-        questions.append('Fixed dividers excluded. Define retention and clearances for a removable divider trial.')
+    intent = features.extract(text,intent)
+    if family=='tray':
+        questions.extend(features.blockers(intent,'tray-v1'))
     if re.search(r'\b(no|not|without|avoid|except) (?:a )?(?:round|square|fixed|dividers?)\b',text):
         questions.append('Resolve excluded geometry before choosing a pattern.')
     studies = [key for key,pattern in {
@@ -133,7 +133,7 @@ def intake(idea, facts=None, photos=()):
         for key in ('length','width','height','span'):
             if key in requirements and re.search(r'[×x]|\bby\b',requirements[key]['source']):
                 requirements[key]['relation'] = 'maximum'
-    return dict(idea=idea,photos=list(photos),family=family,requirements=requirements,study_patterns=studies,
+    return dict(idea=idea,intent=intent,photos=list(photos),family=family,requirements=requirements,study_patterns=studies,
                 questions=questions,quality=quality.plan(idea or 'Photo reference'),
                 objective='material' if re.search('less material|little material|lightweight|minimi[sz]e material',text)
                 else 'capacity',print_ready=False)
@@ -183,7 +183,16 @@ def strategy(record):
                                 volume_mm3=cup.volumes[-1],capacity_mm3=(height-floor)*cup.inside**2*
                                 (1 if shape=='square' else math.pi/4),
                                 tradeoff='Round uses less material. Square gives more capacity and a corner to hide the seam.'))
+    rejected = []
+    for option in options:
+        if option['feasible']:
+            reasons = features.blockers(record['intent'],option['pattern'],option['parameters'].get('shape'))
+            if reasons:
+                option.update(feasible=False,reason=' '.join(reasons))
+                rejected.extend(reasons)
     viable = [o for o in options if o['feasible']]
+    if rejected and not viable:
+        return dict(status='needs_input',questions=list(dict.fromkeys(rejected)),options=options)
     if not viable:
         return dict(status='infeasible',options=options,reason='No feasible pattern. Review shape constraints and shortfall in mm.')
     def cost(o):
@@ -198,7 +207,7 @@ def strategy(record):
                 'Check bed contact, top edges and stability. Unspecified floor 3 mm and wall range 2–3 mm are design choices.')
 
 
-def run(name,idea='',facts=None,photos=(),build=False,resume=None):
+def run(name,idea='',facts=None,photos=(),build=False,resume=None,intent=None):
     if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',name):
         raise ValueError('Use a simple new study name')
     job = ROOT/'jobs'/name
@@ -214,6 +223,7 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None):
             if workflow.digest(parent/filename)!=previous['files'][filename]:
                 raise ValueError('Study changed. Reconcile edited brief before continuing.')
         old = json.loads((parent/'requirements.json').read_text())
+        intent = features.merge(old.get('intent'),intent)
         idea = (old['idea']+' '+idea).strip()
         for ref in old['photos']:
             if workflow.digest(parent/ref['file'])!=ref['sha256']:
@@ -234,11 +244,13 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None):
         copy = job/f'reference-{len(refs)}{path.suffix.lower()}'
         copy.write_bytes(path.read_bytes())
         refs.append(dict(file=copy.name,sha256=workflow.digest(copy),scale='unverified'))
-    record = intake(idea,facts,refs)
+    record = intake(idea,facts,refs,intent)
     redesign.write(job/'requirements.json',record)
     plan = strategy(record)
+    plan['intent'] = record['intent']
     redesign.write(job/'candidates.json',plan)
-    lines = ['# Design study',idea,*record['questions'],plan.get('choices',''),
+    lines = ['# Design study',idea,*plan.get('questions',[]),plan.get('choices',''),
+             *(k.title()+' — '+', '.join(v) for k,v in record['intent'].items() if v),
              '| Feature | mm | Relation | Source | Confidence |','|---|---|---|---|---|']
     for r in record['requirements'].values():
         lines.append('| {id} | {mm} | {relation} | {source} | {confidence} |'.format(**r))
@@ -283,7 +295,7 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None):
     result['study_patterns'] = record['study_patterns']
     result['next_step'] = choices.prompt({'needs_input':'brief','geometry_verified':'geometry',
                                           'planned':'design'}.get(result['status'],'review'))
-    summary = ['# Design decision',idea,result['status'],result.get('reason',''),*record['questions']]
+    summary = ['# Design decision',idea,result['status'],result.get('reason',''),*plan.get('questions',[])]
     for option in result['options']:
         summary.append('- '+option['pattern']+' '+str(option.get('parameters',''))+' — '+
                        option.get('reason',option.get('tradeoff',''))+
@@ -300,6 +312,7 @@ if __name__ == '__main__':
     parser.add_argument('idea',nargs='?',default='')
     parser.add_argument('--resume')
     parser.add_argument('--facts',type=json.loads)
+    parser.add_argument('--intent',type=json.loads)
     parser.add_argument('--photos',nargs='+',default=[])
     parser.add_argument('--build',action='store_true',help='Use only after checking extracted constraints')
     try:
