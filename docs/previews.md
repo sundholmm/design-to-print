@@ -2,7 +2,7 @@
 
 Use an unmodified binary STL in the job, exported in mm with the intended layer plane parallel to XY. Verify it first. Install the optional preview environment once with `./install.sh --previews`. This downloads the packages pinned in requirements-preview.txt. It uses Python 3.12 or newer with uv or venv and pip. Run it inside your daily workspace. Older preview environments are left untouched.
 
-## Reproduce the README image
+## Generate a detail comparison
 
 ```sh
 python3 -m dtp demo detail

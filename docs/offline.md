@@ -88,6 +88,15 @@ The layout uses 10 mm between bounding boxes and a 10 mm edge margin. It can rej
 
 Review plate.json, paths.html and both archives. Run `python3 workflow.py check combined` after recording evidence. A new review starts pending. Nothing transfers print approval from a source job.
 
+### Mixed plate results
+
+In a two-part Bambu Studio test, both objects shared a 0.20 mm first layer. The exported G-code showed different settings on subsequent layers.
+
+| Part | Layer increment after layer one | Walls sampled on layer two | Ironing paths |
+|---|---:|---:|---|
+| Guide | 0.12 mm | 3 | Present |
+| Blade | 0.20 mm | 4 | Absent |
+
 ## AMS 2 Pro
 
 Run `python3 -m dtp drying local/load.json` or use `dtp_drying`. The four entries correspond to display slots 1–4. Use null only for known empty slots and `{"family":"unknown"}` for an unidentified spool. Pass a sanitized observation, never a connection file. A single-part layer review also reads and hashes an optional ams2.json in the job.

@@ -6,7 +6,7 @@ A tray can have three pockets in CAD and only one in the slicer. A different que
 
 ## A fixed divider that disappeared
 
-The design study in the [README](../README.md#start-with-the-outcome) fits a 120 × 80 × 42 mm envelope. Three openings need at least 110 mm in total. Four 3 mm walls would leave 108 mm. Four 2 mm walls leave 112 mm. The strategy keeps the 40 mm middle and allocates 36 mm on each side.
+The [design study](studies.md) calls for a 120 × 80 × 42 mm tray with a 40 mm middle opening and at least 35 mm on each side. The three openings need at least 110 mm in total. Four 3 mm walls would leave 108 mm. Four 2 mm walls leave 112 mm. The strategy keeps the 40 mm middle and allocates 36 mm on each side.
 
 A separate [thin-divider trial](repair.md) deliberately varies the internal walls. SolidCraft exports the native model, STEP and STL. The checker measures the mesh, registers the editable project and slice against it, then looks for material along each wall on every pocket layer. A matched Studio trial reproduced three outcomes.
 
