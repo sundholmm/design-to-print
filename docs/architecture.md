@@ -6,7 +6,7 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 
 | Producer | Output | Consumer and invariant |
 |---|---|---|
-| Brief and references | Lettered pictures with a key for each arrow and chat replies mapped to a feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |
+| Brief and references | Numbered pictures with letter tables and one reply template. Answers are mapped to a feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |
 | SolidCraft | Native copy, measured solids, topology and views, STEP, per-body STL | Independent verifier compares in the same orientation and declared mm. Unknown geometry stays pending |
 | Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings, selected plate metadata | Inspector and reviewer use the exact sliced bytes |
 | Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |

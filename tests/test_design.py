@@ -21,9 +21,13 @@ class Planning(unittest.TestCase):
             with patch.object(design,'ROOT',root),patch.object(workflow,'ROOT',root),patch.object(client_bridge,'ROOT',root):
                 for name,idea in [('tray','three-pocket tray'),('cup','pen cup'),
                                   ('square-cup','square cup'),('faceplate','faceplate')]:
-                    report,image,key = client_bridge.call('dtp_design',dict(name=name,idea=idea))
+                    report,heading,image,key = client_bridge.call('dtp_design',dict(name=name,idea=idea))
                     guide = json.loads(report['text'])['measurement_guide']
                     self.assertEqual(guide['pattern'],name)
+                    self.assertIn('millimetres.',heading['text'])
+                    self.assertIn('### 1.',heading['text'])
+                    self.assertEqual(key['text'].count('```text'),1)
+                    self.assertTrue(key['text'].endswith('```text\n'+guide['reply']+'\n```'))
                     self.assertEqual(guide['labels'].keys(),guide['missing'].keys())
                     for letter,label in guide['labels'].items():
                         self.assertIn(f'| {letter} | {label} |',key['text'])
@@ -36,12 +40,18 @@ class Planning(unittest.TestCase):
                 self.assertEqual(partial['measurement_guide']['missing'],{'B':'shaft_diameter'})
                 self.assertEqual(list(partial['measurement_guide']['labels']),list('ABC'))
                 self.assertIn('gray circle',partial['measurement_guide']['labels']['B'])
+                fallback = partial['next_step']['fallback']
+                self.assertIn('A = 80 mm, C = 24 mm',fallback)
+                self.assertTrue(fallback.endswith('```text\nB =\n```'))
                 self.assertNotIn('options',partial['next_step']['questions'][0])
                 held = design.run('held',resume='partial',facts={'shaft_diameter':10})
                 self.assertIsNone(held['measurement_guide'])
                 self.assertEqual(held['status'],'needs_input')
                 tray = design.run('sized',resume='tray',facts={'length':120,'width':80,'side_min':35,'center_min':40})
-                self.assertEqual(tray['measurement_guide']['reply'],'C = … mm')
+                self.assertEqual(tray['measurement_guide']['reply'],'C =')
+                limited = design.intake('Three-pocket tray to fit 120 x 80 mm side 35 mm')['measurement_guide']
+                self.assertEqual(limited['known'],['A ≤ 120 mm','B ≤ 80 mm','D ≥ 35 mm'])
+                self.assertEqual(limited['reply'],'C =\nE =')
                 self.assertEqual(design.run('done',resume='sized',facts={'depth_min':39})['status'],'planned')
 
     def test_strategy(self):

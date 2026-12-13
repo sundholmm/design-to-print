@@ -331,11 +331,12 @@ def improve(name, mode, source=None, file='model.stl', **options):
 def study_content(result):
     content = [text(json.dumps(result,allow_nan=False))]
     if result.get('measurement_guide'):
-        from dtp.design import measurement_table
+        from dtp.design import measurement_prompt
+        content.append(text(result['measurement_guide']['heading']))
         picture = ROOT/'jobs'/result['job']/'measurements.png'
         content.append({'type':'image', 'mimeType':'image/png',
                         'data':base64.b64encode(picture.read_bytes()).decode()})
-        content.append(text(measurement_table(result['measurement_guide'])))
+        content.append(text(measurement_prompt(result['measurement_guide'])))
     return content
 
 

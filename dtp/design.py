@@ -53,9 +53,30 @@ def measurement_guide(pattern, requirements):
     missing = {letter: key for letter,key in fields.items() if key not in requirements
                and not (key == 'height' and 'depth_min' in requirements)}
     if missing:
-        return dict(pattern=pattern, image='measurements.png', missing=missing,
+        titles = {'tray':'Tray and pockets', 'cup':'Round cup', 'square-cup':'Square cup',
+                  'faceplate':'Plate, holes and space behind the plate'}
+        symbols = {'maximum':'≤', 'minimum':'≥', 'nominal':'='}
+        known = []
+        for letter,key in fields.items():
+            if key in requirements:
+                row = requirements[key]
+                if not row.get('conflicts'):
+                    known.append(f"{letter} {symbols[row['relation']]} {row['mm']:g} mm")
+        if 'depth_min' in requirements and 'height' not in requirements:
+            known.append(f"inside depth ≥ {requirements['depth_min']['mm']:g} mm")
+        return dict(pattern=pattern, image='measurements.png', missing=missing, known=known,
+                    heading='Please give the missing sizes in millimetres.\n\n### 1. '+titles[pattern],
                     labels={letter: MEASUREMENT_LABELS[key] for letter,key in fields.items()},
-                    reply=', '.join(f'{letter} = … mm' for letter in missing))
+                    reply='\n'.join(f'{letter} =' for letter in missing))
+
+
+def measurement_prompt(guide):
+    parts = [measurement_table(guide)]
+    if guide['known']:
+        parts.append('Already recorded — ' + ', '.join(guide['known']) + '.')
+    parts.extend(["Copy this template and use `?` for anything you can't measure.",
+                  '```text\n' + guide['reply'] + '\n```'])
+    return '\n\n'.join(parts)
 
 
 def intake(idea, facts=None, photos=(), intent=None):
@@ -160,7 +181,6 @@ def intake(idea, facts=None, photos=(), intent=None):
     if family:
         fields = ('length','width','side_min','center_min') if family=='tray' else ('span',)
         pattern = 'square-cup' if family == 'cup' and 'square' in text else family
-        guide = measurement_guide(pattern, requirements)
         allowed = {*fields,'wall','wall_min','height','floor','depth_min'}
         if family=='cup':
             allowed.add('opening_min')
@@ -172,8 +192,10 @@ def intake(idea, facts=None, photos=(), intent=None):
         for key in ('length','width','height','span'):
             if key in requirements and re.search(r'[×x]|\bby\b',requirements[key]['source']):
                 requirements[key]['relation'] = 'maximum'
+    if family:
+        guide = measurement_guide(pattern, requirements)
     if guide:
-        questions.insert(0, 'Use the arrows in the picture. Reply with '+guide['reply']+' or use ? for unknown sizes.')
+        questions.insert(0, 'Enter '+', '.join(guide['missing'])+' in millimetres. Use ? for unknown sizes.')
     return dict(measurement_guide=guide,idea=idea,intent=intent,photos=list(photos),family=family,requirements=requirements,study_patterns=studies,
                 questions=questions,quality=quality.plan(idea or 'Photo reference'),
                 objective='material' if re.search('less material|little material|lightweight|minimi[sz]e material',text)
@@ -295,8 +317,8 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None,intent=None):
     if guide:
         picture = SYSTEM/'docs'/f"measure-{guide['pattern']}.png"
         (job/guide['image']).write_bytes(picture.read_bytes())
-        plan_intro = ['![Illustrative measurements](measurements.png)\n\n' + measurement_table(guide) + '\n',
-                      *plan['questions']]
+        plan_intro = [*plan['questions'][1:], '\n' + guide['heading'] + '\n\n'
+                      '![Illustrative measurements](measurements.png)\n\n' + measurement_prompt(guide) + '\n']
     else:
         plan_intro = plan.get('questions',[])
     lines = ['# Design study',idea,*plan_intro,plan.get('choices',''),
@@ -347,7 +369,7 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None,intent=None):
                                           'planned':'design'}.get(result['status'],'review'))
     if guide:
         question = plan['questions'][0]
-        result['next_step'] = dict(questions=[dict(title=question)],fallback=question,authorization=False)
+        result['next_step'] = dict(questions=[dict(title=question)],fallback=plan_intro[-1].strip(),authorization=False)
     summary = ['# Design decision',idea,result['status'],result.get('reason',''),*plan_intro]
     for option in result['options']:
         summary.append('- '+option['pattern']+' '+str(option.get('parameters',''))+' — '+

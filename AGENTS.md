@@ -12,9 +12,14 @@ At every decision or handoff, use the client's native question UI (Codex request
 
 ## Asking for measurements
 
-Every time you ask for measurements, including follow-ups and physical trials, first show an inline picture of what to measure. Use a matching study guide, annotate the user's photo or draw a simple sketch. Show precise endpoints with arrows and big letters A, B, C. Explain every visible letter in plain language in the picture or in a table immediately below it, including on follow-ups and text diagrams. Describe both ends of each arrow. Add a side view for hidden gaps. Label sketches as illustrative. If inline images are unavailable, draw a lettered text diagram in chat. Never send a terms-only request or just a link.
+Every measurement request, including follow-ups and physical trials, uses this format.
 
-Ask only for missing letters in plain language. Invite one free-text chat reply like `A = 10 mm, B = 4 mm, C = ?`. Use a free-text native question for values and reserve choices for decisions. Never prefill measurements. Keep letters stable and show the picture again for missing values. Map replies to named features with units and source in the brief, leaving unknowns pending. Examples and drawings supply no measurements.
+1. Start with millimetres and mention the measuring tool when useful. Group related features under short numbered headings.
+2. Under each heading show a matching inline picture with clear views and lettered arrows between precise endpoints. Use a study guide, annotate the user's photo or draw an illustrative sketch. Add a side view for hidden gaps. If inline images are unavailable, draw a lettered text diagram in chat.
+3. Immediately below each picture add a two-column table headed `Letter` and `What to measure`. Explain every visible letter in plain language, including both endpoints and what to exclude. Continue letters across sections and keep them stable on follow-up. Repeat the relevant picture and full key.
+4. Acknowledge known sizes separately. End with one copyable plain-text code block for all sections, one blank line per missing letter (`A =`, `B =`, etc.). Invite a single chat reply and allow `?` for unknowns. Never prefill measurements.
+
+Use a free-text native question for values and reserve choices for decisions. Map replies to named features with units and source in the brief, leaving unknowns pending. Examples and drawings supply no measurements.
 
 ## Offline work and Studio
 

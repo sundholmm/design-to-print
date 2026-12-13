@@ -14,7 +14,9 @@ The first command stops for missing height or depth. Review the extracted facts 
 
 ## Measurement pictures
 
-Show the picture before asking for sizes. For the tray above, only C is missing. Ask for `C = … mm` and map the answer to `height`. If the user supplies the inside depth instead, sketch from the inside floor to the rim and use `depth_min`. Keep the same letters for the same features across replies.
+Please give the missing size in millimetres.
+
+### 1. Tray and pockets
 
 ![Tray with A along the long edge, B front to back, C bottom to rim, D inside a side pocket and E inside the middle pocket](measure-tray.png)
 
@@ -26,7 +28,17 @@ Show the picture before asking for sizes. For the tray above, only C is missing.
 | D | Smallest width you need between the inside walls of each side pocket |
 | E | Smallest width you need between the inside walls of the middle pocket |
 
-Show the full key on every follow-up and ask only for missing letters. The bridge returns a PNG followed by the label table with the study's `measurement_guide` when a standard diagram applies. The CLI saves it in the job. The assistant maps chat answers to named facts before resuming. For other features or a different layout, draw the matching picture before asking. Check existing answers first, especially for custom parts such as faceplates that stay outside automatic modeling.
+Already recorded for the tray above are A ≤ 120 mm, B ≤ 80 mm, D ≥ 35 mm and E ≥ 40 mm.
+
+Copy this template and use `?` for anything you can't measure.
+
+```text
+C =
+```
+
+### How to handle replies
+
+Map C to `height`. If the user supplies the inside depth instead, sketch from the inside floor to the rim and use `depth_min`. For multiple groups, continue lettering across pictures and put all missing letters in one block at the end. Show the full key on every follow-up and ask only for missing letters. The bridge returns a PNG followed by the label table with the study's `measurement_guide` when a standard diagram applies. The CLI saves it in the job. The assistant maps chat answers to named facts before resuming. For other features or a different layout, draw the matching picture before asking. Check existing answers first, especially for custom parts such as faceplates that stay outside automatic modeling.
 
 ## Capturing intent
 
