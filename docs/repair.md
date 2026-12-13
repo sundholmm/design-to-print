@@ -29,3 +29,7 @@ The client tool `dtp_repair` accepts name, source, max_divider and attempts. Res
 Projection does not establish a continuous bonded wall or detect every local flaw. Disconnected segments can overlap in projection. Tests exercise native CAD when available and synthetic Studio-style archives, including missing and restored paths. A real matched Studio trial also reproduced the loss and recovery. Intermediate paths were missing on only two layers, so a single preview would have missed the defect. First-layer compensation and slicer diagnostics still need independent review.
 
 Both correction commands compare the bed polygon and start and end programs against the installed machine preset, including inherited templates. A project can carry the right name and still contain generic defaults. Resolve such conflicts in the editable project before proceeding.
+
+## Optional bottom fill trial
+
+Pass `--retry-fill` or MCP `retry_fill: true` only when the bottom pattern may change. After a protected first-layer coverage failure the workflow checks the residual area against planned rectangular compensation. A monotonic baseline with missing material and no significant excess can trigger one separate concentric fill trial. The trial uses its own job and digest. Its baseline record retains the failed source and gap evidence. Further divider attempts keep the revised pattern fixed. Inspect bottom appearance, adhesion and Studio warnings on the selected plate.

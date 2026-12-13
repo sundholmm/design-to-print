@@ -122,7 +122,37 @@ def assess(job, profile, settings, origin, observed, probe_layer):
                 preview=str((out/f'layer-{probe_layer}.png').relative_to(job)),pending=report['pending']+notes)
 
 
-def run(name,source,max_divider=None,attempts=2):
+def retry_bottom(job,profile,settings,origin,obs,probe_layer=None):
+    """Change one fill strategy on a new copy after a verified first-layer defect."""
+    if settings.get('bottom_surface_pattern')!='monotonic':
+        raise ValueError('Bottom trial requires a monotonic baseline')
+    review,_,_,_,verified_obs = verified(job)
+    if verified_obs['mesh']['sha256']!=obs['mesh']['sha256']:
+        raise ValueError('Baseline geometry changed')
+    project = job/(job.name+'.3mf')
+    files,original,digest = studio.archive(project,False)
+    before = layers.run(job.name,1,[1],origin[:2],.05,footprints=True)
+    baseline = read(before/'layers.json')
+    footprint = baseline['layers'][0].get('rectangular_base')
+    if (original!=settings or digest!=baseline['files'][project.name] or not footprint
+            or footprint['residual']['missing_mm2']<=1e-5 or footprint['residual']['excess_mm2']>1e-5
+            or not baseline['profile']['matched'] or check_profile(settings)[0]!=profile):
+        raise ValueError('Unresolved footprint or changed profile. Inspect the first layer.')
+    trial = job.with_name(job.name+'-rings')
+    revised = dict(settings,bottom_surface_pattern='concentric')
+    _,installed = check_profile(revised)
+    clone(job,trial,review)
+    write(trial/'installed.json',installed)
+    studio.slice_project(trial,files,revised)
+    result = assess(trial,profile,revised,origin,obs,probe_layer)
+    if not (trial/'result.json').is_file():
+        raise ValueError('Missing Studio result')
+    result['baseline'] = dict(reason='First layer does not cover the expected solid bottom',
+                              job=job.name,files=baseline['files'],footprint=footprint)
+    return trial,result
+
+
+def run(name,source,max_divider=None,attempts=2,retry_fill=False):
     if any(not isinstance(v,str) or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',v)
            for v in (name,source)):
         raise ValueError('Use simple study and source names')
@@ -215,9 +245,16 @@ def run(name,source,max_divider=None,attempts=2):
                     raise ValueError('Missing Studio result')
             if workflow.digest(project)!=template_hash:
                 raise ValueError('Source project changed during study')
-            item.update(assess(job,profile,settings,origin,obs,probe_layer))
-            if not i and existing.exists() and item['sha256']!=review['sha256']:
+            if not i and existing.exists() and workflow.digest(job/(job.name+'.gcode.3mf'))!=review['sha256']:
                 raise ValueError('Source slice changed while copying')
+            try:
+                item.update(assess(job,profile,settings,origin,obs,probe_layer))
+            except dividers.FootprintError:
+                if retry_fill is not True or i:
+                    raise
+                job,outcome = retry_bottom(job,profile,settings,origin,obs,probe_layer)
+                item.update(job=job.name,**outcome)
+                settings = dict(settings,bottom_surface_pattern='concentric')
             probe_layer = item['layer']
             shutil.copyfile(job/item['preview'],summary/(job.name+'.png'))
             missing = set(map(tuple,item['missing']))
@@ -258,6 +295,7 @@ if __name__=='__main__':
     parser.add_argument('source')
     parser.add_argument('--max-divider',type=float)
     parser.add_argument('--attempts',type=int,default=2)
+    parser.add_argument('--retry-fill',action='store_true')
     try:
         result = run(**vars(parser.parse_args()))
         print(json.dumps(result,indent=2))

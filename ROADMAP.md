@@ -3,6 +3,10 @@
 **You bring the idea.**<br>
 Your AI assistant brings the expertise of a product designer, a mechanical designer and a 3D printing specialist.
 
+## Offline coverage
+
+The [offline pilot](docs/offline.md) includes a 60-case intake benchmark with optional native builds and Studio tray trials, annotated planar measurements, six additional synthetic pattern families, assembly and load estimates, a sampled path viewer, mixed object processes and a four-slot AMS 2 Pro planner. Next, compare held-out briefs against measured real interfaces and check mixed plates across more Studio versions. Keep physical evidence separate.
+
 ## Current priorities
 
 The priorities below set the work order. The phases describe dependencies and demonstrations. A working pilot covers only the cases listed.
@@ -18,7 +22,7 @@ The priorities below set the work order. The phases describe dependencies and de
 | P2 | #8, #20 Learning | Private observations and job records | Learn from new trials after checking comparable conditions |
 | Backlog | #21 Historical imports | Optional future work | Revisit when users need outside print history |
 
-**Next engineering priority.** Resolve the remaining footprint and slicer diagnostics. A first guide trial found a working clearance by feel on a shared plate. Measure it next. Real Studio slices reproduced missing and recovered tray dividers and a second [clearance correction loop](docs/slot.md). An inverted cup exercised support detection inside a pocket. The offline suite uses synthetic paths and native CAD where available. Continue to hold physical interfaces for fit trials.
+**Next engineering priority.** Check the limits of the new rectangular footprint correction and classified slicer diagnostics on additional projects. A first guide trial found a working clearance by feel on a shared plate. Measure it next. Real Studio slices reproduced missing and recovered tray dividers and a second [clearance correction loop](docs/slot.md). An inverted cup exercised support detection inside a pocket. The offline suite uses synthetic paths and native CAD where available. Continue to hold physical interfaces for fit trials.
 
 ## From an idea to an editable, verified design
 

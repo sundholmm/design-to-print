@@ -124,6 +124,22 @@ def check(job):
                 errors.append('unresolved divider paths')
         except (ValueError,TypeError,KeyError,OSError,AttributeError):
             errors.append('missing, mismatched or changed divider evidence')
+    if 'mixed_report' in data:
+        try:
+            path = artifact('plate.json')
+            if not path or digest(path)!=data['mixed_report']:
+                raise ValueError
+            plate = json.loads(path.read_text())
+            if (plate['job']!=job.name or data['revision']!=job.name or str(data['plate'])!='1'
+                    or data['sliced_file']!=job.name+'.gcode.3mf' or plate['sha256']!=data['sha256']
+                    or plate['files'][job.name+'.3mf']!=plate['project_sha256']):
+                raise ValueError
+            for key,signature in plate['files'].items():
+                target = artifact(key)
+                if not target or digest(target)!=signature:
+                    raise ValueError
+        except (ValueError,TypeError,KeyError,OSError,AttributeError):
+            errors.append('missing, mismatched or changed mixed plate evidence')
     if 'layer_report' in data:
         try:
             record = data['layer_report']

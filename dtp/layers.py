@@ -12,7 +12,7 @@ import shapely as geo
 from shapely.affinity import translate
 
 import workflow
-from . import mesh, profiles, quality, studio
+from . import mesh, profiles, quality, studio, drying
 from .local import context
 from .paths import ROOT
 from .preview import font
@@ -116,8 +116,12 @@ def rectangular_base(target, layer, settings, allowance):
     # Match the round line ends used by paths(). Infer no contact beyond them.
     reference = centres.buffer(width/2,quad_segs=4)
     model = paths(layer,MODEL)
-    return dict(inset_mm=inset,outer_width_mm=width,expected_bounds=reference.bounds,
-                observed_bounds=model.bounds,residual=differences(reference,model,allowance))
+    residual = differences(reference,model,allowance)
+    gaps = [p for p in geo.get_parts(reference.difference(model.buffer(allowance))) if p.area]
+    largest = sorted(gaps,key=lambda p:p.area,reverse=True)[:5]
+    return dict(gap_count=len(gaps),largest_gaps=[dict(area_mm2=p.area,bounds=p.bounds) for p in largest],
+                inset_mm=inset,outer_width_mm=width,expected_bounds=reference.bounds,
+                observed_bounds=model.bounds,residual=residual)
 
 
 def probes(target,model,features,layer):
@@ -209,13 +213,27 @@ def render(report,target,bounds,filters,footprints):
     return img
 
 
+def studio_diagnostics(log,terminal,matched):
+    """Retain line numbers without exposing log contents or masking unrelated errors."""
+    known,other = [],[]
+    for i,line in enumerate(log.splitlines(),1):
+        if not re.search(r'\[(error|warning|fatal)\]|Invalid T command',line,re.I):
+            continue
+        if (matched and terminal.get('matches_project_window') and terminal.get('after_model')
+                and re.search(r'\[error\]\s+\[GCodeProcessor.cpp:\d+ process_T\] Invalid T command \(T65535\)\.$',line)):
+            known.append(i)
+        else:
+            other.append(i)
+    return dict(end_program_lines=known,other_lines=other)
+
+
 def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
     stl = source_path(job,'model.stl')
     root = stl.parent
     if not math.isfinite(allowance) or allowance<0 or len(xy)!=2 or not all(map(math.isfinite,xy)):
         raise ValueError('Declare XY translation and nonnegative comparison allowance in mm')
     files = ['model.stl',job+'.3mf',job+'.gcode.3mf']
-    for name in ('inspection.json','installed.json','features.json','requirements.json'):
+    for name in ('inspection.json','installed.json','features.json','requirements.json','slice.log','ams2.json'):
         if (root/name).exists():
             files.append(name)
     if any((root/k).is_symlink() for k in files):
@@ -234,7 +252,7 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
     match = profiles.compare(profile,installed,project=profiles.effective(editable),
                              sliced=profiles.effective(settings))
     match['catalog_version'] = installed.get('catalog_version')
-    pending = []
+    pending,advisories = [],[]
     if terminal['command_lines']:
         lines = gcode.splitlines()
         n = terminal['command_lines'][0]
@@ -243,6 +261,15 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
             3<=n<=len(lines)-2 and '\n'.join(lines[n-3:n+2]) in stock)
         if not (terminal['after_model'] and terminal['matches_project_window']):
             pending.append('Unexpected T65535 location or sequence')
+    if 'slice.log' in files:
+        machine = profiles.machine_evidence(settings)
+        matched = len(machine)==3 and machine==installed.get('machine_evidence') and match['matched']
+        diagnostics = studio_diagnostics((root/'slice.log').read_text(errors='replace'),terminal,matched)
+        terminal['diagnostics'] = diagnostics
+        if diagnostics['other_lines']:
+            pending.append('Unresolved Studio diagnostics in slice.log')
+        if diagnostics['end_program_lines']:
+            advisories.append('Studio flagged T65535 in the matched machine end program. Verify compatibility before dispatch.')
     if not match['matched']:
         pending.append('Profile conflict or missing installed evidence')
     if editable!=settings:
@@ -287,9 +314,12 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
                   settings={k:settings.get(k) for k in (*studio.VARIABLES,'seam_position','wall_loops',
                             'enable_support','support_type','top_shell_layers','sparse_infill_density')},
                   allowance_mm=allowance,translation_mm=xy,layer_count=len(parsed),layers=[],
-                  pending=pending,artifacts={},print_ready=False,
+                  pending=pending,advisories=advisories,artifacts={},print_ready=False,
                   limits='Upright single STL. Review sparse infill, custom moves, seams, support access, '
                          'registration and compensation manually. Width buffers estimate commanded coverage.')
+    if 'ams2.json' in files:
+        report['conditioning'] = drying.plan(**optional('ams2.json'))
+        advisories.append('Verify AMS slot mapping, conditioning and actual filament against the plate.')
     features = optional('features.json')
     for item in features.get('probes',[]):
         if item['layer'] not in selected:
@@ -310,7 +340,11 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
         if i==1 and not row['face_distinct']:
             row['orientation_note'] = 'Top and bottom sections indistinguishable. Check a second datum.'
         if i==1 and max(row['difference'][k] for k in ('missing_mm2','excess_mm2'))>1e-5:
-            pending.append('First layer differs from intended face')
+            residual = row.get('rectangular_base',{}).get('residual')
+            if residual and max(residual['missing_mm2'],residual['excess_mm2'])<=1e-5:
+                row['footprint_note'] = 'Difference explained by rectangular compensation within allowance.'
+            else:
+                pending.append('First layer differs from intended face')
         name = f'layer-{i}.png'
         render(row,target,bounds,filters or list(COLORS),footprints).save(out/name)
         report['artifacts'][name] = workflow.digest(out/name)
@@ -326,7 +360,7 @@ def run(job,plate,layers,xy,allowance,filters=None,footprints=False):
         raise ValueError('Inputs changed during analysis')
     (out/'layers.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     (out/'report.md').write_text('# Commanded paths\n\n'+report['limits']+'\n\n'+'\n'.join(
-        ['- '+p for p in pending]+[f'\n![{k}]({k})' for k in report['artifacts']]))
+        ['- '+p for p in pending+advisories]+[f'\n![{k}]({k})' for k in report['artifacts']]))
     return out
 
 

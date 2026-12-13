@@ -21,17 +21,28 @@
 - **🔁 Explore alternatives.** [Compare revisions](docs/improve.md) side by side, see what improved and keep the original.
 - **📦 Keep the files.** Take the editable model, STEP and STL exports, slicer project and review notes with you. You decide when to print.
 
+## Offline design tools
+
+The assistant keeps working through agreed steps. At a decision or handoff, it offers next actions using your client's buttons where supported, with numbered choices as a fallback.
+
+- [Measure an annotated photo](docs/offline.md#photo-measurements) against a known rectangle and overlay a model section.
+- [Explore parametric parts](docs/offline.md#parametric-bodies-and-fit) including enclosures, sliding and snap joints, mounting brackets, adapter plates and cable combs. Compare radii, usable space, material, fit tolerances and estimated bending.
+- [Compare cost and paths](docs/offline.md#engineering-calculations) using saved slices. Rotate sampled paths, inspect unsupported spans and try a fresh concentric bottom on supported trays when first-layer gaps remain.
+- [Mix object settings](docs/offline.md#mixed-processes-on-one-plate) on a shared plate. Check each object's actual layer increments, wall samples and ironing commands.
+- [Plan AMS 2 Pro drying](docs/offline.md#ams-2-pro) with a four-slot snapshot. Check grade, spool limits and storage. Air humidity alone cannot establish filament moisture.
+- [Run the offline benchmark](docs/offline.md#regression-and-visualization) with 60 briefs and optional CAD and slicing stages. On macOS, the exporter blocks Studio launches inside the restricted Codex sandbox to prevent graphics startup crashes.
+
 ## Start with the outcome
 
 > “I need a three-pocket tray for a 120 × 80 mm space. The middle needs 40 mm of clear width, each side needs 35 mm, and the tray should be 42 mm tall.”
 
 The assistant can compare divider layouts, explain which constraints rule out a design and check the openings in a new CAD export. In this example, four 3 mm walls would leave the pockets 2 mm short. Four 2 mm walls leave room for a 40 mm middle and two 36 mm sides. The assistant still needs to check the material, finish and print settings before recommending a print.
 
-The [design study](docs/studies.md) also supports round and square desk cups. It works from the first idea, with no print history required. Other shapes still need assistant-led modeling. The [layer review](docs/layers.md) shows where a supported Studio slice commands extrusion and flags potential problems on important surfaces.
+The [design study](docs/studies.md) also supports round and square desk cups. It works from the first idea, with no print history required. The additional part families use explicit parameters. Custom interfaces still need measurements and trials. The [layer review](docs/layers.md) shows where a supported Studio slice commands extrusion and flags potential problems on important surfaces.
 
 For rectangular bases, layer review separates planned first-layer compensation from unexplained gaps. It also checks the position and surrounding lines of T65535 against the project end program.
 
-The assistant plans compatible parts together to save calibration time and bed changes. Single-part studies can stay digital. A shared plate gets its own slice and review before printing.
+The assistant plans compatible parts together to save calibration time and bed changes. Single-part studies can stay digital. Compatible objects may use distinct layer heights, wall counts, infill, seams and ironing while sharing the first layer. A shared plate gets its own slice and review before printing.
 
 ## How it works
 

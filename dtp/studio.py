@@ -2,6 +2,8 @@
 from hashlib import sha256
 import io
 import json
+import os
+import sys
 from bisect import bisect_left
 from pathlib import Path
 import re
@@ -114,11 +116,25 @@ def geometry(files, data):
     return tuple(round(x+y-z,5) for x,y,z in zip(shift,origin,low))
 
 
-def slice_project(job, template, settings):
+def require_graphics():
+    # Even CLI-only 3MF export can initialize AppKit via GLFW to draw thumbnails.
+    # In Codex seatbelt that can abort the process before Studio can return an error.
+    if sys.platform=='darwin' and os.environ.get('CODEX_SANDBOX')=='seatbelt':
+        raise ValueError('Studio export needs macOS graphics access. No Studio process started. '
+                         'Use an approved graphics session or analyze an existing slice.')
+
+
+def write_project(job, template, settings):
     project = job/(job.name+'.3mf')
     with zipfile.ZipFile(project,'x',zipfile.ZIP_DEFLATED) as z:
         for name, value in template.items():
             z.writestr(name,json.dumps(settings, indent=2) if name==SETTINGS else value)
+    return project
+
+
+def slice_project(job, template, settings):
+    require_graphics()
+    project = write_project(job,template,settings)
     with (job/'slice.log').open('xb') as log:
         subprocess.run([STUDIO,'--orient','0','--arrange','0','--slice','1','--export-3mf',
                         job.name+'.gcode.3mf','--outputdir',str(job),project.name],

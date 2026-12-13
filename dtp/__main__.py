@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
-from . import demo, onboard, quality
+from . import demo, onboard, quality, drying
 
 from .cad import compare
 from .mesh import inspect, checked
@@ -19,6 +19,7 @@ def main():
     commands = parser.add_subparsers(dest='action', required=True)
     for name in ('setup', 'history', 'setup-printer', 'setup-lan', 'wizard'):
         commands.add_parser(name)
+    commands.add_parser('drying', help='Offline AMS 2 Pro snapshot').add_argument('file',type=Path)
     advice = commands.add_parser('quality', help='Plan finish, function and print checks offline')
     advice.add_argument('brief')
     advice.add_argument('--topic', choices=list(quality.EXTRA), action='append')
@@ -80,7 +81,9 @@ def main():
                 result['errors'].extend(k for k in contacts['errors'] if k not in result['errors'])
             print(json.dumps(result, indent=2))
             return int(bool(result['errors']))
-        if args.action == 'quality':
+        if args.action == 'drying':
+            result = drying.plan(**json.loads(args.file.read_text()))
+        elif args.action == 'quality':
             result = quality.plan(args.brief, args.topic)
         elif args.action == 'rank':
             data = json.loads(args.file.read_text())
@@ -105,7 +108,7 @@ def main():
         parser.error('Setup cancelled')
     except subprocess.SubprocessError:
         parser.error('External command failed. Check installation and the last saved stage.')
-    except (OSError, ValueError, sqlite3.Error) as exc:
+    except (OSError, TypeError, ValueError, sqlite3.Error) as exc:
         parser.error(str(exc))
 
 

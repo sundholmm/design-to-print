@@ -153,6 +153,30 @@ class FeedbackTests(unittest.TestCase):
         (part/'dividers.json').write_text('{}')
         self.assertIn('missing, mismatched or changed divider evidence',workflow.check(part))
 
+    def test_bottom_fill_trial(self):
+        files = template((self.source/'model.stl').read_bytes())
+        baseline = SETTINGS|dict(bottom_surface_pattern='monotonic',initial_layer_line_width='0.4',
+                                 elefant_foot_compensation='0')
+        files[studio.SETTINGS] = json.dumps(baseline).encode()
+        self.project.unlink()
+        save(self.project,files)
+        def slice_fill(job,files,settings):
+            self.assertEqual(settings,baseline|dict(bottom_surface_pattern='concentric' if job.name.endswith('rings') else 'monotonic'))
+            files = files|{studio.SETTINGS:json.dumps(settings).encode()}
+            fake_slice(job,files,settings,[])
+            if settings==baseline:
+                # Remove one entire extrusion, leaving an interior first-layer strip.
+                gcode = commands(.2).replace('G1 X10 Y20.2\nG1 X130 E1\n','')
+                gcode = gcode.replace('G1 X10 Y','G1 X10.2 Y').replace('G1 X130 E1','G1 X129.8 E1')
+                (job/(job.name+'.gcode.3mf')).unlink()
+                save(job/(job.name+'.gcode.3mf'),files|{studio.PLATE:gcode})
+        self.slice.side_effect = slice_fill
+        self.assertEqual(repair.run('hold','seed-r1')['status'],'blocked')
+        result = repair.run('fill','seed-r1',retry_fill=True)
+        self.assertEqual(result.get('selected'),'fill-base-rings',result)
+        self.assertEqual(result['attempts'][0]['baseline']['job'],'fill-base')
+        self.assertEqual(self.slice.call_count,3)
+
     def test_locked_budget_and_no_op(self):
         self.defects = [[(7,1)],[(7,1)],[],[(7,1)]]
         for name,cap,n,expected in [('one',None,2,'locked'),('two',.2,2,'infeasible'),

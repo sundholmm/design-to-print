@@ -7,7 +7,7 @@ import re
 import subprocess
 
 import workflow
-from . import quality, redesign, mesh
+from . import quality, redesign, mesh, choices
 from .paths import ROOT
 from .organizer import Brief, DividerBrief
 from .vessel import Cup
@@ -27,6 +27,10 @@ def intake(idea, facts=None, photos=()):
     if not isinstance(idea,str) or not (idea.strip() or photos):
         raise ValueError('Describe the object or attach a reference')
     text = idea.lower()
+    # Normalize common variants before matching. Keep the original brief in the record.
+    text = re.sub(r'\b(millimet(?:er|re)s?|centimet(?:er|re)s?|inches|inch)\b',
+                  lambda m: {'mi':'mm','ce':'cm','in':'in'}[m[0][:2]], text)
+    text = re.sub(r'(?<=\d)\s*(mm|cm|in)\s*(?:x|×|by)\s*(?=\d)', r' \1 by ', text)
     requirements, questions = {}, []
     def add(key, number, unit, source, confidence):
         if key not in DIMENSIONS or unit not in UNITS or type(number) not in (int,float):
@@ -46,16 +50,23 @@ def intake(idea, facts=None, photos=()):
             requirements[key] = row
 
     covered = []
+    for m in re.finditer(VALUE+UNIT+r' by '+VALUE+UNIT+r'(?: by '+VALUE+UNIT+r')?',text):
+        covered.append(m.span())
+        for key,i in zip(('length','width','height'),(1,3,5)):
+            if m[i]:
+                add(key,float(m[i]),m[i+1],m[0],'user')
     for match in re.finditer(VALUE+r'\s*(?:[x×]|by)\s*'+VALUE+r'(?:\s*(?:[x×]|by)\s*'+VALUE+r')?'+UNIT,text):
+        if any(a <= match.start() < b for a,b in covered):
+            continue
         covered.append(match.span())
         for key,val in zip(('length','width','height'),match.groups()[:3]):
             if val:
                 add(key,float(val),match[4],match[0],'user')
     names = '|'.join((*DIMENSIONS,*LABELS))
-    for m in re.finditer(r'\b('+names+r')\b(?: pockets?)?(?: needs?| is| of| at least|[:= ])*'+VALUE+UNIT,text):
+    for m in re.finditer(r'\b('+names+r')\b(?: pockets?| openings?| compartments?)?(?: needs? at least| needs?| is| of| at least|[:= ])*'+VALUE+UNIT,text):
         covered.append(m.span())
         add(LABELS.get(m[1],m[1]),float(m[2]),m[3],m[0],'user')
-    reverse = LABELS | {'long':'length','wide':'width','tall':'height','high':'height','deep':'depth_min','walls':'wall','sides':'side_min'}
+    reverse = LABELS | {'long':'length','wide':'width','tall':'height','high':'height','deep':'depth_min','walls':'wall','sides':'side_min','across':'span'}
     for m in re.finditer(VALUE+UNIT+r'\s+(?:thick |each )?('+ '|'.join((*DIMENSIONS,*reverse))+r')\b',text):
         if not any(a<=m.start()<b for a,b in covered):
             covered.append(m.span())
@@ -90,6 +101,20 @@ def intake(idea, facts=None, photos=()):
         questions.append('Fixed dividers excluded. Define retention and clearances for a removable divider trial.')
     if re.search(r'\b(no|not|without|avoid|except) (?:a )?(?:round|square|fixed|dividers?)\b',text):
         questions.append('Resolve excluded geometry before choosing a pattern.')
+    studies = [key for key,pattern in {
+        'enclosure':r'enclosures?|case with (?:a )?lid|removable lid',
+        'slide':r'rails?|slides?|sliding|slide-in',
+        'snap':r'latches?|snap(?:[ -]fit)?s?',
+        'adapter':r'adapters?|mounting plates?',
+        'bracket':r'brackets?',
+        'cables':r'cable (?:clips?|organi[sz]ers?|combs?)'
+    }.items() if re.search(r'\b(?:'+pattern+r')\b',text)]
+    if studies or re.search(r'\b(enclosures?|adapters?|brackets?|snap[- ]fits?|slide[- ]in|sliding|rails?|fasteners?|mounting|hinges?|cable clips?)\b',text):
+        questions.append('Identify the mating faces, load direction, travel and measured limits. Plan a full-scale joint trial.')
+    if re.search(r'\b(two|four|five|six|[024-9]|[1-9]\d+)[ -](pocket|compartment)s?\b',text):
+        questions.append('Resolve the pocket count before using a symmetric three-pocket pattern.')
+    if family == 'cup' and 'round' in text and 'square' in text and ' or ' not in text:
+        questions.append('Choose one outside shape or explicitly allow both.')
     if family:
         fields = ('length','width','side_min','center_min') if family=='tray' else ('span',)
         missing = [k for k in fields if k not in requirements]
@@ -108,7 +133,7 @@ def intake(idea, facts=None, photos=()):
         for key in ('length','width','height','span'):
             if key in requirements and re.search(r'[×x]|\bby\b',requirements[key]['source']):
                 requirements[key]['relation'] = 'maximum'
-    return dict(idea=idea,photos=list(photos),family=family,requirements=requirements,
+    return dict(idea=idea,photos=list(photos),family=family,requirements=requirements,study_patterns=studies,
                 questions=questions,quality=quality.plan(idea or 'Photo reference'),
                 objective='material' if re.search('less material|little material|lightweight|minimi[sz]e material',text)
                 else 'capacity',print_ready=False)
@@ -141,7 +166,7 @@ def strategy(record):
         options.append(dict(pattern='removable',feasible=False,reason='Extra parts and unverified retention fit'))
     else:
         for shape in ('round','square'):
-            if (('round' in text or 'diameter' in text) and shape!='round'
+            if not re.search(r'round or square|square or round',text) and (('round' in text or 'diameter' in text) and shape!='round'
                     or 'square' in text and shape!='square'):
                 options.append(dict(pattern=shape,feasible=False,reason='Shape conflicts with brief'))
                 continue
@@ -255,6 +280,9 @@ def run(name,idea='',facts=None,photos=(),build=False,resume=None):
             result.update(status='tool_failure',reason=str(exc))
         except (ValueError,KeyError,TypeError) as exc:
             result.update(status='verification_failed',reason=str(exc))
+    result['study_patterns'] = record['study_patterns']
+    result['next_step'] = choices.prompt({'needs_input':'brief','geometry_verified':'geometry',
+                                          'planned':'design'}.get(result['status'],'review'))
     summary = ['# Design decision',idea,result['status'],result.get('reason',''),*record['questions']]
     for option in result['options']:
         summary.append('- '+option['pattern']+' '+str(option.get('parameters',''))+' — '+

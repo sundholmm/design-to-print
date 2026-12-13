@@ -1,0 +1,31 @@
+"""Portable handoff prompts. The host owns the question UI and user consent."""
+INSTRUCTIONS = (
+    "Keep doing authorized work through verification. Never end with just an acknowledgment or promise. "
+    "At every decision or handoff, show native choice buttons with the recommended next action first. "
+    "Use the host question tool, or a short numbered list if unavailable. Adapt dtp_choices to the job. "
+    "Never infer permission to print, heat, dry or interrupt from an acknowledgment or default choice."
+)
+
+PROMPTS = {
+    'brief': ('How should we resolve the open dimensions?',
+              'Enter the missing measurements', 'Mark them on a scaled photo', 'Keep a concept study only'),
+    'design': ('Which design should we explore next?',
+               'Build and verify the recommended concept', 'Compare alternatives', 'Revise the dimensions'),
+    'geometry': ('What would you like to check next?',
+                 'Slice a separate local copy', 'Compare orientations', 'Review the CAD dimensions'),
+    'plate': ('How should we compare these parts?',
+              'Check a shared plate with per-object settings', 'Compare separate plates', 'Edit the part list'),
+    'conditioning': ('How should we check filament preparation?',
+                     'Review all four AMS slots and spool limits', 'Compare drying options', 'Stay with offline design'),
+    'review': ('What should we do with the slice findings?',
+               'Investigate the unresolved checks', 'Compare a revised slice', 'Save the evidence and pause'),
+    'delivery': ('What would you like to do next?',
+                 'Review the finished files', 'Start a separate revision', 'Finish here'),
+}
+
+
+def prompt(stage):
+    title,*options = PROMPTS[stage]
+    return dict(questions=[dict(title=title,options=options)],
+                fallback=title+'\n'+'\n'.join(f'{i}. {item}' for i,item in enumerate(options,1)),
+                authorization=False)

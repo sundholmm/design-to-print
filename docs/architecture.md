@@ -12,9 +12,17 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 | Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
 | Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
 
+## Offline studies and interaction
+
+The [offline tools](offline.md) work from sanitized inputs. A known planar rectangle maps pixel annotations to estimated dimensions. CAD sections project back into the reference for comparison. Parametric studies keep each body in a separate job. Assembly checks read exported sections and keep measured fit separate. Engineering calculations compare signed tolerance extremes, cantilever estimates and costs. Archived process comparisons require matching mesh, placement, machine, material and Studio version. The 60-case benchmark uses the same planning, building and tray analysis code as ordinary jobs.
+
+The agent instructions and MCP initialization request native choices at decision points and handoffs. The host renders them. Acknowledgments continue previously agreed work only. The drying planner reads a four-slot snapshot and optional local recipes. It reports blockers and never starts hardware. A job's optional ams2.json becomes a hashed input to layer review. macOS Studio exports stop before process creation under Codex seatbelt. Existing archive analysis is independent of Studio launch.
+
 ## Plate planning
 
 A physical plate can contain multiple compatible parts. Keep single-object studies as analysis inputs. Compare shared and separate runs including startup, handling, waste and failure risk. For a shared run, record the source hashes and verify every transform, spacing and toolpath on the final plate. Where the automated reader cannot register multiple objects, inspect them in Studio. Approval applies only to the reviewed combined archive.
+
+The mixed plate workflow selects a common process and promotes compatible differences to object metadata. It validates each object in the editable and sliced archives and groups paths by object before measuring layer increments. Review binds plate.json to the slice digest, placement plan, meshes, project, sampled viewer, Studio results and log. Wall crossings are local samples. Support, brim, hidden overrides and ambiguous paths require manual handling. The stricter guide workflow remains separate.
 
 ## Experiment evidence
 
@@ -41,3 +49,5 @@ Keep pending or failed results with reasons. A missing preset stops slicing. A m
 Codex and Claude Code can run the Python utilities in the daily workspace. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers fixed demos, the shared guide, a redacted doctor, [geometry checks](screen.md), [correction studies](improve.md), a job-specific section comparison and controlled [Studio experiments](experiments.md). These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
 
 The optional Bambu launcher reads private LAN settings only when starting the vendor server, checks file permissions and compares the saved model to the active profile. It passes settings through the child process environment. Never share local/, jobs/ or generated client configuration. The setup wizard writes only missing entries and leaves existing server definitions unchanged.
+
+An optional monotonic-to-concentric trial keeps a failed tray bottom and its gap evidence, clones the verified geometry and repeats the checks in a fresh plate job. The viewer projects selected commanded lines in a local HTML file. The report retains the original bed comparison, residual gap locations and categorized Studio log line numbers. Unexpected commands and matched end-program warnings still need review.

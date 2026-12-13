@@ -7,6 +7,10 @@ from . import layers
 from .toolpaths import parse
 
 
+class FootprintError(ValueError):
+    """The protected bottom region does not match the first layer."""
+
+
 def wider(brief, center, width, maximum):
     """Grow into spare side clearances only. Round the upper bound inward."""
     from dataclasses import replace
@@ -45,7 +49,7 @@ def inspect(gcode, origin, observed, settings):
     # Allow edge compensation only around the perimeter, never a missing interior.
     if (not base.buffer(.05).covers(target.buffer(-width)) or
             not target.buffer(width).covers(base)):
-        raise ValueError('First layer does not cover the expected solid bottom')
+        raise FootprintError('First layer does not cover the expected solid bottom')
     y0,y1 = pockets[0][1]+width,pockets[0][3]-width
     if y1-y0<2*width or min(p[2]-p[0] for p in pockets)<=2*width:
         raise ValueError('Insufficient room for independent wall and opening checks')

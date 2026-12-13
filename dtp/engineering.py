@@ -1,0 +1,154 @@
+"""Offline screening calculations. Never substitute these for physical acceptance."""
+import argparse
+import json
+import math
+from pathlib import Path
+import re
+
+from . import local
+from .paths import ROOT
+
+
+def positive(*values):
+    if not all(local.positive(x) and 1e-6<=x<=1e9 for x in values):
+        raise ValueError('Expected positive finite engineering inputs')
+
+
+def beam(length_mm,width_mm,thickness_mm,force_n,modulus_mpa,concentration=1):
+    """Fixed rectangular cantilever, transverse end load, linear elastic small displacement."""
+    l,b,t,f,e = length_mm,width_mm,thickness_mm,force_n,modulus_mpa
+    positive(l,b,t,f,e,concentration)
+    if concentration<1 or l<8*t:
+        raise ValueError('Use a slender beam and a stress concentration factor of at least one')
+    stress = 6*f*l/(b*t*t)
+    displacement = 4*f*l**3/(e*b*t**3)
+    return dict(nominal_mpa=stress,local_estimate_mpa=stress*concentration,
+                tip_mm=displacement,large_deflection=displacement>.05*l,
+                limits='Small-deflection solid beam only. Check actual section, layer direction, creep and root geometry.',
+                strength_verified=False)
+
+
+def fit(opening,insert,*,root=ROOT):
+    """Bound signed total clearance. Widen tolerances to include comparable measured errors."""
+    records = local.history(root)
+    profile = local.context(root)
+    def interval(part):
+        feature,pose = part['feature'],part['orientation']
+        n,t = part['nominal_mm'],part['tolerance_mm']
+        positive(n,t)
+        if t>=n or not all(isinstance(s,str) and s.strip() for s in (feature,pose)):
+            raise ValueError('Identify the feature, orientation and symmetric manufacturing tolerance')
+        matches = [r for r in records if r['feature']==feature and r['orientation']==pose
+                   and r['nominal']==n and json.loads(r['profile'])==profile and not local.missing(profile)]
+        measured = [r['measured'] for r in matches]
+        return dict(low=min([n-t,*measured]),high=max([n+t,*measured]),
+                    observations=[r['id'] for r in matches])
+    a,b = interval(opening),interval(insert)
+    low,high = a['low']-b['high'],a['high']-b['low']
+    return dict(opening=a,insert=b,total_gap_mm=[low,high],centred_per_side_mm=[low/2,high/2],
+                possible_contact=low<=0,fit_verified=False,
+                trial='Verify material lot, conditioning and process comparability. Test a full-scale coupon.')
+
+
+def duration(value):
+    match = re.fullmatch(r'(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?',value.strip())
+    if not match:
+        raise ValueError('Expected Studio duration in h m s')
+    seconds = sum(int(n or 0)*scale for n,scale in zip(match.groups(),(3600,60,1)))
+    positive(seconds)
+    return seconds
+
+
+def compare(candidates,per_kg,per_hour,objective='cost'):
+    """Compare equivalent outcomes, including multiple startup and calibration cycles."""
+    if objective not in ('cost','seconds','grams','stress_mpa','finish_penalty'):
+        raise ValueError('Unknown objective')
+    positive(per_kg,per_hour)
+    rows = []
+    for option in candidates:
+        name = option['name']
+        if not name or any(row['name']==name for row in rows) or not option['plates']:
+            raise ValueError('Name distinct alternatives with at least one plate each')
+        grams = seconds = 0
+        for plate in option['plates']:
+            mass = float(plate['mass_g'])
+            positive(mass)
+            grams += mass
+            seconds += duration(plate['time'])
+        row = dict(name=name,grams=grams,seconds=seconds,cost=grams*per_kg/1000+seconds*per_hour/3600,
+                   eligible=option.get('constraints_met') is True,assumptions=option.get('settings',{}))
+        if 'beam' in option:
+            estimate = beam(**option['beam'])
+            row.update(beam=estimate,stress_mpa=estimate['local_estimate_mpa'])
+            if estimate['large_deflection']:
+                row['eligible'] = False
+        if 'finish_penalty' in option:
+            score = option['finish_penalty']
+            if type(score) not in (int,float) or not 0<=score<=10:
+                raise ValueError('Use a comparable 0–10 finish penalty')
+            row['finish_penalty'] = score
+        if objective not in row:
+            row['eligible'] = False
+        rows.append(row)
+    best = min((r[objective] for r in rows if r['eligible']),default=None)
+    return dict(options=rows,objective=objective,preferred=[r['name'] for r in rows if r['eligible']
+                and math.isclose(r[objective],best)],print_ready=False)
+
+
+def archive_cost(jobs,per_kg,per_hour,objective='cost'):
+    """Read Studio estimates directly from matching archived geometry and machine contexts."""
+    from . import studio, profiles
+    import workflow
+    baseline = None
+    candidates = []
+    for job in jobs:
+        if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job):
+            raise ValueError('Use local job names')
+        folder = ROOT/'jobs'/job
+        paths = [folder/key for key in ('model.stl',job+'.3mf',job+'.gcode.3mf')]
+        if any(p.is_symlink() for p in [folder.parent,folder,*paths]):
+            raise ValueError('Expected regular files')
+        stl,project,slice_file = paths
+        editable,settings,_ = studio.archive(project,False)
+        sliced,actual,digest = studio.archive(slice_file,True)
+        data = stl.read_bytes()
+        origin = studio.geometry(editable,data)
+        if settings!=actual or studio.geometry(sliced,data)!=origin:
+            raise ValueError('Studio geometry, placement or settings changed')
+        code = sliced[studio.PLATE].decode()
+        def extract(pattern):
+            value, = re.findall(pattern,code,re.M)
+            return value.strip()
+        plate = dict(time=extract(r'^; .*total estimated time: ([^\n]+)'),
+                     mass_g=extract(r'^; total filament weight \[g\] : ([\d.]+)'))
+        profile = profiles.effective(settings)
+        profile.pop('process_preset')
+        if local.missing(profile):
+            raise ValueError('Missing machine or filament identity')
+        signature = (workflow.digest(stl),profile,extract(r'^; BambuStudio (\S+)'),origin)
+        if baseline is not None and baseline!=signature:
+            raise ValueError('Compare the same mesh, placement, Studio version, printer, plate and material')
+        baseline = signature
+        keys = ('layer_height','wall_loops','sparse_infill_density','sparse_infill_pattern',
+                'seam_position','ironing_type','bottom_surface_pattern','enable_support')
+        # Eligibility here means comparable estimates only. No manufacturing decision.
+        candidates.append(dict(name=job,plates=[plate],constraints_met=True,
+                               settings=dict(sha256=digest,**{k:settings.get(k) for k in keys})))
+    if len(candidates)<2 or objective not in ('cost','seconds','grams'):
+        raise ValueError('Compare at least two slices by cost, seconds or grams')
+    result = compare(candidates,per_kg,per_hour,objective)
+    result['lowest_estimate'] = result.pop('preferred')
+    result['limits'] = 'Studio estimates only. Check warnings, finish, quality and fit before choosing a process.'
+    return result
+
+
+if __name__=='__main__':
+    commands = dict(beam=beam,fit=fit,compare=compare,archives=archive_cost)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=commands)
+    parser.add_argument('file',type=Path)
+    args = parser.parse_args()
+    inputs = json.loads(args.file.read_text())
+    if 'root' in inputs:
+        parser.error('Use the current workspace')
+    print(json.dumps(commands[args.action](**inputs),indent=2,allow_nan=False))

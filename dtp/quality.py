@@ -1,10 +1,12 @@
 """Offline design advice. The assistant resolves intent, the reviewer supplies evidence."""
+from . import drying
 import math
 import re
 
 PRUSA = 'https://help.prusa3d.com/article/'
 GITHUB = 'https://github.com/'
 SOURCES = {
+    'ams': drying.SPEC,
     'design': GITHUB + 'wilsonwaters/3d-printing',
     'measure': GITHUB + 'mfranzon/print3d',
     'preflight': GITHUB + 'heyixuan2/bambu-studio-ai',
@@ -29,6 +31,11 @@ def rule(choice, reason, verify, sources):
 
 # Always address finish, even if the request contains no quality adjectives.
 BASE = {
+    'conditioning': rule(
+        'For AMS 2 Pro use dtp_drying with all four slots, grade-specific settings and spool ratings.',
+        'Air RH alone cannot establish filament moisture. The chamber heats every loaded spool.',
+        'Check storage, prior drying and the 65 °C limit. Keep the printer idle for planned trials.',
+        'ams'),
     'form': rule(
         'Mark the normal viewing direction, touch edges, protected interfaces and hidden faces. '
         'Align reveals and repeated gaps. Try a consistent radius family and a simpler silhouette.',
@@ -194,7 +201,7 @@ def plan(brief, topics=None):
     return dict(status='advisory', instructions='Confirm relevance against the brief. Ask only for '
                 'missing facts that change the outcome. Treat diagnostics as hypotheses. '
                 'No CAD, slice or physical results have been verified.',
-                checks=checks, diagnostics=symptoms, sources={s: SOURCES[s] for s in sorted(refs)})
+                ams2_pro=drying.hints(brief), checks=checks, diagnostics=symptoms, sources={s: SOURCES[s] for s in sorted(refs)})
 
 
 def compare(required, priorities, candidates):
