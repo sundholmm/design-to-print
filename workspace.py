@@ -87,7 +87,7 @@ def stage(directory, update, local):
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp)
         shutil.copytree(directory, probe / 'system')
-        links(probe, create=True)
+        links(probe, sync=True)
         subprocess.run([sys.executable, '-B', 'workflow.py', 'init', 'smoke'],
                        cwd=probe, stdout=subprocess.DEVNULL, check=True, timeout=60)
         if not (probe / 'jobs/smoke/review.json').is_file():
@@ -104,17 +104,28 @@ def validate_root(path):
     return root
 
 
-def links(root, create=False):
+def links(root, release=None, sync=False):
+    """Check the entry points of a release, by default the installed one. A release may add or drop entries.
+
+    With sync, link what the installed release ships and unlink what it no longer has.
+    Anything else found in the place of an entry stops the operation."""
+    system = root / 'system'
     for entry in ENTRIES:
         path = root / entry
         if path.parent.is_symlink():
             raise ValueError(f'Unsafe workspace directory: {path.parent.name}')
-        expected = os.path.relpath(root / 'system' / entry, path.parent)
-        if create:
-            path.parent.mkdir(exist_ok=True)
-            path.symlink_to(expected)
-        elif not path.is_symlink() or os.readlink(path) != expected:
-            raise ValueError(f'Changed workspace entry: {entry}')
+        expected = os.path.relpath(system / entry, path.parent)
+        linked = path.is_symlink() and os.readlink(path) == expected
+        if not (release or system).joinpath(entry).exists():
+            if linked and sync:
+                path.unlink()
+        elif not linked:
+            # Only an entry that a newer release brings may be absent, and only until that release is installed.
+            if path.is_symlink() or path.exists() or not (sync or release):
+                raise ValueError(f'Changed workspace entry: {entry}')
+            if sync:
+                path.parent.mkdir(exist_ok=True)
+                path.symlink_to(expected)
 
 
 def install(path, update=False, local=False, rollback=False):
@@ -155,6 +166,8 @@ def install(path, update=False, local=False, rollback=False):
                 print('Installed software already matches this snapshot.')
                 return
             if current:
+                # Refuse before the swap if an entry this release adds would replace a private file.
+                links(root, candidate)
                 if verify(system) != current:
                     raise ValueError('Software changed during installation')
                 backup = backups / str(time.time_ns())
@@ -164,12 +177,13 @@ def install(path, update=False, local=False, rollback=False):
                 except BaseException:
                     backup.rename(system)
                     raise
+                links(root, sync=True)
                 print('Previous software saved in', backup)
             else:
                 for folder in ('jobs', 'local', 'backups'):
                     (root / folder).mkdir(mode=0o700)
                 candidate.rename(system)
-                links(root, create=True)
+                links(root, sync=True)
                 shutil.copyfile(system / 'profile.example.json', root / 'local/profile.json')
             label = saved['commit'][:12] + (' (working tree)' if saved['local'] else '')
             print(f'Installed {label} in {root}')

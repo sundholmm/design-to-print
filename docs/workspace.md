@@ -31,6 +31,7 @@ The resolver accepts absolute paths via `DTP_SOLIDCRAFT_CLI`, `DTP_STUDIO` and `
 - For an existing installation, close active jobs and copy your selected job directories into jobs/ and existing profile into local/profile.json. Preserve a private backup first. Copy a calibration database only while closed. Leave caches, virtual environments and .git in the checkout. Never paste access codes into chat. Recreate LAN settings through setup if needed.
 - Client entries can point to an older checkout. Review existing paths manually before switching. The wizard leaves same-name servers alone. Keep unrelated client settings. Set the SolidCraft export folder to your daily jobs directory if configured separately.
 - Never edit managed files through root links. Save personal notes separately. If a managed file is changed, added or removed, the next update or rollback stops and reports the affected paths. Copy edits elsewhere and reconcile the managed files before retrying.
+- A release may add or drop a linked entry point. The update links what it ships and unlinks what it no longer has. A private file with the name of a new entry stops the update before anything is replaced. Move it and retry.
 - Each changed installation saves its previous software under backups/. Identical updates do nothing. Backups exclude personal data. **Back up jobs/ and local/ separately** to a private destination. If an interruption leaves system/ absent during a swap, inspect the newest backup before restoring that directory as system/.
 
 ## Development checks

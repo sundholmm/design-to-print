@@ -25,8 +25,8 @@ class WorkspaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'outside all Git'):
             ws.install(self.root / 'Nested')
 
-    def test_release_lifecycle(self):
-        # A small local origin exercises the same Git fetch path as an online update.
+    def publish(self):
+        """A small local origin exercises the same Git fetch path as an online update."""
         origin, checkout = self.root / 'origin', self.root / 'dev'
         origin.mkdir()
         for name in ws.ENTRIES:
@@ -46,6 +46,36 @@ class WorkspaceTests(unittest.TestCase):
         git('commit', '-m', 'baseline')
         git('clone', str(origin), str(checkout))
         self.enterContext(patch.object(ws, 'SOURCE', checkout))
+        return origin, checkout, git
+
+    def test_release_may_add_and_drop_entries(self):
+        self.publish()
+        target, added = self.target, ws.ENTRIES[-1]
+        with patch.object(ws, 'ENTRIES', ws.ENTRIES[:-1]):
+            ws.install(target)
+        self.assertFalse((target / added).exists())
+        # A private file in the place of the new entry stops the update before anything is replaced.
+        (target / added).write_text('private notes')
+        with self.assertRaisesRegex(ValueError, 'Changed workspace entry: ' + added):
+            ws.install(target, update=True)
+        self.assertEqual((target / added).read_text(), 'private notes')
+        self.assertEqual(list((target / 'backups').iterdir()), [])
+        (target / added).unlink()
+        ws.install(target, update=True)
+        self.assertTrue((target / added).is_symlink())
+        self.assertEqual((target / added).read_bytes(), (ws.SOURCE / added).read_bytes())
+        # Deleting an entry point of the installed release is still reported.
+        (target / added).unlink()
+        with self.assertRaisesRegex(ValueError, 'Changed workspace entry: ' + added):
+            ws.install(target, update=True)
+        (target / added).symlink_to('system/' + added)
+        # Going back to the release without the entry takes its link away again.
+        ws.install(target, rollback=True)
+        self.assertFalse((target / added).is_symlink() or (target / added).exists())
+        self.assertTrue((target / 'README.md').is_file())
+
+    def test_release_lifecycle(self):
+        origin, checkout, git = self.publish()
         target = self.target
         ws.install(target)
         self.assertFalse((target / '.git').exists())
