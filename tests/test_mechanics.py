@@ -108,7 +108,6 @@ APPROACHES = [
      field(decision='standard_hardware', doubts=[dict(CRITIQUE, favours='current')]), []),
     ('first idea dropped from the table, simpler mechanism chosen',
      lambda r: (options(lambda k: k != 'current')(r), field(decision='simpler_mechanism')(r)), []),
-    ('the feature turns out not to be needed', field(decision='eliminate'), []),
     ('two simpler mechanisms compared', lambda r: r['approach']['options'].append(dict(EXTRA)), []),
     ('objection settled by a planned test', doubts(dict(CRITIQUE, settled_by='test')), []),
     ('objection settled by a design change', doubts(dict(CRITIQUE, settled_by='change')), []),
@@ -118,6 +117,8 @@ APPROACHES = [
     ('earlier failure compared and answered as a doubt',
      cited(dict(failure=1, doubt='An arm like this cracked at its root', response='Kept the arm with a longer bend', settled_by='change')), [], True),
 
+    ('the feature is dropped on paper but still designed', field(decision='eliminate'),
+     ['the approach chose to do without the feature, yet arm-1 is still recorded as critical']),
     ('straight to the mechanism, nothing compared', lambda r: r.pop('approach'), ['Restate what the assembly must do']),
     ('the comparison is one confident sentence', lambda r: r.update(approach='A snap is obviously best'), ['Restate what the assembly must do']),
     ('only the first idea is on the table', options(lambda k: k == 'current'),
@@ -470,7 +471,7 @@ class Preflight(unittest.TestCase):
                     for error, reason in zip(errors, held):
                         self.assertIn(reason, error)
         # Deferred work is shown, never dropped. An open doubt still holds it.
-        defer = APPROACHES[8][1]
+        defer = APPROACHES[7][1]
         self.assertTrue(any(n.startswith('compare ways to meet the need') for n in approach_case(defer)[1]))
         errors, _ = approach_case(lambda r: (defer(r), r.update(approach=dict(doubts=[dict(doubt='A screw may replace the arm')]))))
         self.assertEqual(errors, [OPEN+' — A screw may replace the arm. Answer it and say whether evidence, a change or a test '

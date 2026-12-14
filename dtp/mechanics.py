@@ -568,6 +568,9 @@ def inspect(data, artifact, stage, root, job):
             errors.append(f'open doubt about the approach{named}. Answer it and say whether evidence, a change or a test '
                           'settles it before the next revision')
     if critical and not lacking:
+        if any(o.get('name') == approach['decision'] and o.get('kind') == 'eliminate' for o in approach['options']):
+            gap(f"the approach chose to do without the feature, yet {', '.join(f['id'] for f in critical)} is still recorded as critical. "
+                'Remove what was dropped or choose the option that keeps it')
         if not doubts:
             gap('the chosen approach has no recorded critique. Argue against it as a reviewer looking for flaws would '
                 'and record each objection as a doubt with its answer')

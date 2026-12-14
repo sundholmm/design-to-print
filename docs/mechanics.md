@@ -46,6 +46,7 @@ A design that is reviewed only after it breaks has already cost the prints. The 
 - At least one objection must favour a compared option other than the chosen one. A critique that never speaks for an alternative has not tested the choice.
 - A doubt without a response and what settles it is an error at every stage, including coupons and exploratory work.
 - An incomplete comparison names each missing item, such as the option kind that was not compared.
+- Choosing to do without the feature while it is still recorded as critical is held. Remove what was dropped or choose the option that keeps it.
 - A fix that creates a new problem, growing complexity, a surprise in a trial and a remark from the user are doubts. Add them when they arise.
 - Exploratory work may defer the comparison itself. It is then printed as a note.
 
