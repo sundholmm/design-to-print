@@ -20,6 +20,7 @@ Design to Print gives the assistant a procedure to follow and tools to check its
 - **It plans the print before the shape.** Forces, bed face and print orientation are decided before CAD, because a part can slice cleanly and still split along its layers the first time it is used.
 - **It shows evidence.** A check passes only with a measured model, a screened mesh or the actual sliced toolpaths behind it. Everything else stays pending and visible.
 - **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part.
+- **It stops repeating a failure.** After two similar failures the assistant pauses, restates what the part must do and compares a simpler mechanism or standard hardware before another revision.
 - **You stay in control.** Nothing prints, heats or changes an open design without your explicit approval. Your files stay on your computer.
 
 ## What it looks like
@@ -112,7 +113,7 @@ Design to Print is experimental and under active development. Commands, records 
 
 - **Platforms.** The full workflow is developed on macOS. CI runs the offline tests on Linux with Python 3.12 to 3.15 and the offline core on Windows x64. See the [Windows plan](docs/windows.md).
 - **Slicer.** Bambu Studio is the supported slicer. [OrcaSlicer](docs/orcaslicer.md) support is a pilot.
-- **No strength calculation.** The checks cover geometry, orientation and bookkeeping. Physical fit, strength and finish need a printed trial.
+- **No strength calculation.** The checks cover geometry, orientation and bookkeeping. Physical fit, strength and finish need a printed trial. A test piece that fits shows fit under the tested conditions. Durability needs a trial with representative loads, cycles, temperature and time.
 - **Photos.** Scale is not recovered automatically. Measurements from a photo need a known reference in the same plane.
 - **Generic by design.** The tools carry no templates for particular parts. Your assistant models the part and the tools check the result.
 
@@ -125,6 +126,7 @@ The [capability matrix](docs/capabilities.md) lists what each stage covers today
 | First run, client setup and printer connection | [Setup guide](QUICKSTART.md) |
 | How the assistant designs for a good print | [Print quality](docs/quality.md) |
 | Loads, layer direction and print orientation | [Force and orientation review](docs/mechanics.md) |
+| Six lessons for functional parts and where each is checked | [Engineering lessons](docs/lessons.md) |
 | Thin walls, overhangs and build directions | [Geometry screen](docs/screen.md) |
 | Photo measurements, tolerances, costs and shared plates | [Offline tools](docs/offline.md) |
 | Workspace, updates, rollback and private files | [Workspace and privacy](docs/workspace.md) |
