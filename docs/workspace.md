@@ -1,6 +1,6 @@
 # Daily work and software updates
 
-The Git checkout holds reusable code and examples. Open **~/DesignToPrint** in Codex or Claude Code for daily work. The installer creates this private directory outside Git and links the assistants, commands and documentation to the active software under system/. It uses Python 3.12 or newer with SQLite on macOS. No Git repository is created there.
+The Git checkout holds reusable code. Open **~/DesignToPrint** in Codex or Claude Code for daily work. The installer creates this private directory outside Git and links the assistants, commands and documentation to the active software under system/. It uses Python 3.12 or newer with SQLite on macOS. No Git repository is created there.
 
 ## Find prior work
 

@@ -26,7 +26,7 @@ jobs:
       - run: |
           ./install.sh --workspace "$RUNNER_TEMP/Daily work" --offline
           cd "$RUNNER_TEMP/Daily work"
-          python -m dtp demo organizer
+          python workflow.py init smoke
           test ! -e .git
   windows-core:
     runs-on: windows-latest
@@ -47,7 +47,7 @@ jobs:
           architecture: x64
       - run: python -m dtp setup
         working-directory: 'Offline étude'
-      - run: python -m dtp demo organizer
+      - run: python workflow.py init smoke
         working-directory: 'Offline étude'
       - run: python -m unittest -v tests.test_mesh tests.test_quality tests.test_fit tests.test_local tests.test_orca
         working-directory: 'Offline étude'

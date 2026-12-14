@@ -18,7 +18,7 @@ except ModuleNotFoundError as e:
         raise
     screen = None
 
-EXAMPLES = Path(__file__).resolve().parents[1]/'examples'
+DATA = Path(__file__).resolve().parent/'data'
 
 
 def box(x=10,y=10,z=10):
@@ -52,7 +52,7 @@ class Screens(unittest.TestCase):
             np.testing.assert_allclose(p['areas_mm2'],100)
 
     def test_fin_widths_and_air(self):
-        data = (EXAMPLES/'detail/model.stl').read_bytes()
+        data = (DATA/'fins.stl').read_bytes()
         r,tree,samples,*_ = screen.analyze(data,line=.42,minimum=.3)
         p,ids,_,values = samples
         for i in range(9):
@@ -69,7 +69,7 @@ class Screens(unittest.TestCase):
         self.assertIsNotNone(r['profiles']['X']['neck'])
 
     def test_bracket(self):
-        r = assess((EXAMPLES/'bracket/model.stl').read_bytes(),angle=45)
+        r = assess((DATA/'angle.stl').read_bytes(),angle=45)
         self.assertAlmostEqual(r['thickness']['minimum_mm'],4,places=4)
         self.assertGreater(r['thickness']['unknown'],0)
         self.assertGreater(r['root_edges'],0)

@@ -10,13 +10,13 @@ import tempfile
 import tomllib
 import warnings
 
-from .demo import SOLIDCRAFT
-from .integrations import preview_python
+from .integrations import CAD, preview_python
 from .local import FIELDS, context, missing, setup
 
 CLIENTS = ('codex', 'claude-code', 'claude-desktop')
 SERVERS = ('design-to-print', 'solidcraft', 'bambu-printer')
 PACKAGE = 'bambu-printer-mcp@1.1.119'
+SOLIDCRAFT = str(CAD)
 
 
 def yes(prompt):
@@ -94,7 +94,7 @@ def connection(root):
         print('Use a trusted local network. Read the printer warnings before enabling Developer Mode.')
         if not yes('Is Settings → LAN Only enabled on the P2S?') or not yes(
                 'Is Settings → LAN Only → Developer Mode enabled for direct LAN control?'):
-            print('Skipped LAN setup. Offline demos still work.')
+            print('Skipped LAN setup. Offline tools still work.')
             return
         print('Find the access code on the printer LAN settings screen.')
     else:
@@ -233,7 +233,7 @@ def wizard(root):
     if (context(root).get('printer') and not (root / 'local/connection.json').exists()
             and yes('Set up a private direct LAN connection for a new Bambu MCP entry?')):
         connection(root)
-    print('Desktop demo requires design-to-print. SolidCraft and Bambu servers are optional.')
+    print('Desktop use without a shell requires design-to-print. SolidCraft and Bambu servers are optional.')
     for client in CLIENTS:
         if not yes(f'Configure {client}?'):
             continue

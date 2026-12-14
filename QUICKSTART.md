@@ -9,12 +9,13 @@ git clone https://github.com/sundholmm/design-to-print.git
 cd design-to-print
 ./install.sh --workspace "$HOME/DesignToPrint" --offline
 cd ~/DesignToPrint
-python3 -m dtp demo organizer
+python3 -m dtp doctor
+python3 workflow.py init first-part
 ```
 
 This creates a non-Git workspace from the checked-out commit. Keep using that folder for the steps below. To run the setup wizard immediately instead, use `./install.sh` from the checkout. See [workspace management](docs/workspace.md) for migration, updates and rollback.
 
-Look for **mesh_pass true** and **print_ready false**. Open the reported Markdown file. The first run uses jobs/demo-organizer-001/. Each repeat gets a new directory. No CAD app, account with a printer vendor, credentials or network connection is needed after cloning. Missing optional apps and printer settings are normal. A workflow review should still say incomplete.
+The doctor lists what is installed and what is optional. The second command creates jobs/first-part/ with an empty brief and a pending review. The system ships no sample parts, so the first job is your own. No CAD app, account with a printer vendor, credentials or network connection is needed after cloning. Missing optional apps and printer settings are normal. A workflow review should still say incomplete.
 
 ## 2. Choose a client
 
@@ -22,11 +23,11 @@ Run `./install.sh` in your own Terminal for interactive setup. Press Return to s
 
 | Client | First try |
 |---|---|
-| Codex | Open ~/DesignToPrint as a project. Ask “Run the getting-started demo and show the result.” The repository skill uses the shell. |
+| Codex | Open ~/DesignToPrint as a project. Ask “Run getting started and show what is installed.” The repository skill uses the shell. |
 | Claude Code | Run `claude` from ~/DesignToPrint, then `/getting-started`. Review any project MCP approval prompts. |
-| Claude Desktop | In the wizard choose claude-desktop and add **design-to-print**. Quit and reopen Claude, check the local tools, then ask “Read dtp_guide, run dtp_demo for organizer and show the image and measurements.” |
+| Claude Desktop | In the wizard choose claude-desktop and add **design-to-print**. Quit and reopen Claude, check the local tools, then ask “Read dtp_guide, run dtp_doctor and show what is installed.” |
 
-The design-to-print server is optional for clients with shell access. It offers dtp_guide, dtp_doctor, dtp_demo, [dtp_quality and dtp_rank](docs/quality.md), [dtp_screen](docs/screen.md), [dtp_improve](docs/improve.md), dtp_compare and [dtp_experiment](docs/experiments.md). The last tool can run local Studio slices when explicitly requested. It does not expose a shell or print commands. Only approve sharing outputs you intend the client to see.
+The design-to-print server is optional for clients with shell access. It offers dtp_guide, dtp_doctor, [dtp_quality and dtp_rank](docs/quality.md), [dtp_screen](docs/screen.md), [dtp_improve](docs/improve.md), dtp_compare and [dtp_experiment](docs/experiments.md). The last tool can run local Studio slices when explicitly requested. It does not expose a shell or print commands. Only approve sharing outputs you intend the client to see.
 
 For a single addition, preview the command below, then repeat with `--apply`. Client choices are codex, claude-code and claude-desktop. Server choices are design-to-print, solidcraft and bambu-printer.
 
@@ -38,15 +39,15 @@ The installer targets the Codex home config.toml, project .mcp.json for Claude C
 
 ## 3. Try editable CAD or visual comparisons
 
-Install SolidCraft in /Applications. Run `python3 -m dtp demo coupon --rebuild` for native .sc files, STEP, new meshes and measurements. This runs the SolidCraft CLI independently from your open tabs.
+Install SolidCraft in /Applications. `python3 -m dtp doctor` reports the app and its version.
 
 To let a client work with the open app, enable **Let agents connect** manually in SolidCraft. Choose the solidcraft server in setup and enter the port shown by your app. A blank port selects headless mode. Test the live connection with `python3 -m dtp doctor --solidcraft-port PORT`, replacing PORT with that number. Look for **app connected**. If unconfirmed, check permissions, the port and whether the app is running. After client restart ask for SolidCraft version and documents. Confirm the intended copy before editing. The new server entry allows the jobs folder for exports.
 
-For visual comparisons run `./install.sh --previews` and follow [Compare details](docs/previews.md). Try asking “Run the detail demo. Compare 0.42 and 0.32 mm lines at Z 1.01, then add a +0.10 mm outline offset with the 0.42 mm line. Show the PNG.”
+For visual comparisons run `./install.sh --previews` and follow [Compare details](docs/previews.md). Try asking “Compare 0.42 and 0.32 mm lines on my part at a height through the thin detail. Show the PNG.”
 
 ## 4. Optional printer connection
 
-Skip this section for demos. If an existing server works, keep it and skip credential setup.
+Skip this section for offline work. If an existing server works, keep it and skip credential setup.
 
 1. Install Bambu Studio and select your actual printer, nozzle, bed and filament. Run `python3 -m dtp setup-printer` for the six profile fields. Use a short model such as P2S. Leave unknowns blank. Never put credentials in the profile.
 2. For direct LAN access on a **P2S**, check **Settings → LAN Only**. Enabling it disables cloud access including Bambu Handy. On a trusted network, read the printer warnings and check **Settings → LAN Only → Developer Mode**. The wizard asks about both separately. It changes neither. Other firmware or models may differ. See the [P2S manual, section 7.3](https://csm.bblcdn.com/hub/9425242c00344b0e801b6179f9a243aa.pdf#page=69) and the [Bambu MCP setup guide](https://github.com/DMontgomery40/bambu-printer-mcp/blob/main/docs/SETUP.md#enabling-developer-mode-for-direct-lan).

@@ -10,7 +10,7 @@ except ModuleNotFoundError as e:
         raise
     section = None
 
-EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
+DATA = Path(__file__).resolve().parent / 'data'
 
 
 @unittest.skipIf(section is None, 'optional preview environment')
@@ -28,7 +28,7 @@ class PreviewTests(unittest.TestCase):
             section(raw,.5)
 
     def test_detail(self):
-        shape = section((EXAMPLES/'detail/model.stl').read_bytes(), 1.01)
+        shape = section((DATA/'fins.stl').read_bytes(), 1.01)
         self.assertAlmostEqual(shape.area, 36, places=4)
         wide = compare(shape, 0, .42)[2]
         narrow = compare(shape, 0, .32)[2]
@@ -40,7 +40,7 @@ class PreviewTests(unittest.TestCase):
     def test_coupon(self):
         with tempfile.TemporaryDirectory() as tmp:
             sample = Path(tmp)/'model.stl'
-            sample.write_bytes((EXAMPLES/'coupon/model.stl').read_bytes())
+            sample.write_bytes((DATA/'coupon.stl').read_bytes())
             self.assertEqual(compare(section(sample.read_bytes(), 1.01), 0, .4)[2]['holes'], 3)
             out = generate(sample, 1.01, [(0, .4), (10, .4)])
             review = json.loads((out/'comparison.json').read_text())['quality']

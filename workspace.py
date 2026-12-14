@@ -13,7 +13,7 @@ import time
 
 SOURCE = Path(__file__).resolve().parent
 # Stable entry points. Client-specific settings beside the skill directories stay private.
-ENTRIES = ('dtp', 'examples', 'docs', '.agents/skills', '.claude/skills',
+ENTRIES = ('dtp', 'docs', '.agents/skills', '.claude/skills',
            'workflow.py', 'client_bridge.py', 'install.sh', 'requirements-preview.txt',
            'profile.example.json', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'QUICKSTART.md', 'ROADMAP.md')
 MARKER = '.release.json'
@@ -88,9 +88,9 @@ def stage(directory, update, local):
         probe = Path(tmp)
         shutil.copytree(directory, probe / 'system')
         links(probe, create=True)
-        subprocess.run([sys.executable, '-B', '-m', 'dtp', 'demo', 'detail'],
+        subprocess.run([sys.executable, '-B', 'workflow.py', 'init', 'smoke'],
                        cwd=probe, stdout=subprocess.DEVNULL, check=True, timeout=60)
-        if not (probe / 'jobs/demo-detail-001/mesh.json').is_file():
+        if not (probe / 'jobs/smoke/review.json').is_file():
             raise ValueError('Staged software failed the workspace smoke test')
     return saved
 

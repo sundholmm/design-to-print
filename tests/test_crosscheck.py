@@ -22,7 +22,7 @@ class CrossChecks(unittest.TestCase):
     @unittest.skipUnless(EXTRAS, 'optional engineering environment')
     def test_checked_screen(self):
         from dtp.screen import analyze
-        raw = (Path(__file__).resolve().parents[1]/'examples/bracket/model.stl').read_bytes()
+        raw = (Path(__file__).resolve().parent/'data/angle.stl').read_bytes()
         original = analyze(raw)[0]
         checked = analyze(raw,crosscheck=True)[0]
         secondary = checked.pop('crosscheck')

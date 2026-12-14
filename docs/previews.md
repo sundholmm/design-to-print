@@ -5,12 +5,11 @@ Use an unmodified binary STL in the job, exported in mm with the intended layer 
 ## Generate a detail comparison
 
 ```sh
-python3 -m dtp demo detail
-local/preview-env/bin/python -m dtp.preview jobs/demo-detail-001/model.stl \
+local/preview-env/bin/python -m dtp.preview jobs/my-part/model.stl \
   --z 1.01 --variant 0 0.42 --variant 0 0.32 --variant 0.10 0.42
 ```
 
-Substitute the new job name on repeat runs. The command prints a fresh directory holding comparison.png and comparison.json. The JSON includes the mesh SHA-256, inputs, section area, components, holes and estimated uncovered area. Claude Desktop can call dtp_compare with the job name, file model.stl, z 1.01 and variants [[0,0.42],[0,0.32],[0.10,0.42]]. Approve access only to a job you intend to share with that client.
+Replace `my-part` with your job and choose a height through the detail. The command prints a fresh directory holding comparison.png and comparison.json. The JSON includes the mesh SHA-256, inputs, section area, components, holes and estimated uncovered area. Claude Desktop can call dtp_compare with the job name, file model.stl, z 1.01 and variants [[0,0.42],[0,0.32],[0.10,0.42]]. Approve access only to a job you intend to share with that client.
 
 Choose a Z inside the feature, away from mesh vertices. For raised lettering choose a height above the supporting face. Optional `--window XMIN YMIN XMAX YMAX` selects whole section components inside a rectangle. It omits intersecting and outside components. Verify the selected shape against CAD. The window option is CLI only.
 

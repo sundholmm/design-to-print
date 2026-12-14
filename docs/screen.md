@@ -2,20 +2,19 @@
 
 Ask the assistant to **screen my STL, show me the thin areas and compare build directions**. Start with one closed binary STL in mm per body under a private job. Use the actual design minimum if specified. If that value is unknown, the tool reports sampled distances and leaves the decision open.
 
-![Bracket geometry review](../examples/bracket/screen.png)
+![Example geometry review of an angled part](screen-example.png)
 
-The bracket's wide base is a promising first orientation. With +Z up the model has about 1,113 mm² of flat contact. Turning it to −Y up reduces that to 192 mm² and puts a large horizontal face over empty space. The screen also locates the sharp inside corner and reduced material through the mounting holes. Review these features against the actual fasteners and loading before proposing a fillet, gusset or larger section. A mounting surface may have to remain flat.
+In this illustration the wide base is a promising first orientation. With +Z up the model has about 1,113 mm² of flat contact. Turning it to −Y up reduces that to 192 mm² and puts a large horizontal face over empty space. The screen also locates the sharp inside corner and reduced material through the mounting holes. Review these features against the actual fasteners and loading before proposing a fillet, gusset or larger section. A mounting surface may have to remain flat.
 
 ## Try it
 
-In the personal workspace run `./install.sh --previews` once. The local assistant tool is `dtp_screen`. For a terminal demo use the job name returned by the first command in the second.
+In the personal workspace run `./install.sh --previews` once. The local assistant tool is `dtp_screen`. Replace `my-part` with a job that holds a binary STL in mm.
 
 ```sh
-python3 -m dtp demo bracket
-local/preview-env/bin/python -m dtp.screen demo-bracket-001
+local/preview-env/bin/python -m dtp.screen my-part
 ```
 
-The optional arguments below use the same names on the command line and in the client. For instance, to explore the nine-fin example with an assumed extrusion width, run `python3 -m dtp demo detail` followed by `local/preview-env/bin/python -m dtp.screen demo-detail-001 --line 0.42` with the returned job name.
+The optional arguments below use the same names on the command line and in the client. For instance, add `--line 0.42` to compare thin walls with an assumed extrusion width.
 
 | Argument | Meaning |
 |---|---|
@@ -47,16 +46,16 @@ Trimesh checks closure and winding. SciPy counts face-connected shells. Manifold
 
 ## Speed
 
-Sections and the wall scan run as NumPy array operations. The coarse thickness comparison reuses the rays of triangles that neither resolution subdivides. Reports and section areas are identical to the earlier implementation on all four bundled models.
+Sections and the wall scan run as NumPy array operations. The coarse thickness comparison reuses the rays of triangles that neither resolution subdivides. Reports and section areas are identical to the earlier implementation on four reference meshes.
 
 | Model | Triangles | One section before, ms | After, ms | Full screen before, s | After, s | With cross-check, s |
 |---|---|---|---|---|---|---|
-| detail | 1,370 | 2.8 | 0.9 | 0.035 | 0.039 | 0.041 |
-| bracket | 13,840 | 10.5 | 0.7 | 0.59 | 0.39 | 0.40 |
-| coupon | 26,566 | 24.4 | 3.2 | 1.17 | 0.75 | 0.78 |
-| organizer | 89,698 | 70.0 | 5.1 | 3.75 | 2.48 | 2.57 |
+| Mesh 1 | 1,370 | 2.8 | 0.9 | 0.035 | 0.039 | 0.041 |
+| Mesh 2 | 13,840 | 10.5 | 0.7 | 0.59 | 0.39 | 0.40 |
+| Mesh 3 | 26,566 | 24.4 | 3.2 | 1.17 | 0.75 | 0.78 |
+| Mesh 4 | 89,698 | 70.0 | 5.1 | 3.75 | 2.48 | 2.57 |
 
-Best of five sections and three screens on an Apple M2 Max with Python 3.15.2, NumPy 2.5.5 and Shapely 2.2.0, measured 2026-12-12. The small detail model shows no gain on the full screen. Expect different absolute times on other machines.
+Best of five sections and three screens on an Apple M2 Max with Python 3.15.2, NumPy 2.5.5 and Shapely 2.2.0, measured 2026-12-12. The smallest mesh shows no gain on the full screen. Expect different absolute times on other machines.
 
 ## Acting on findings
 

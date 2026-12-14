@@ -51,7 +51,7 @@ esac
 if [ "$#" -eq 1 ] && [ "$1" = --offline ]; then
   "$python" -m dtp setup
   "$python" -m dtp doctor
-  echo 'Try the offline demo with python3 -m dtp demo'
+  echo 'Start a first job with python3 workflow.py init NAME'
   exit 0
 fi
 if [ "$#" -eq 0 ] && [ -t 0 ] && ! command -v npx >/dev/null && command -v brew >/dev/null; then

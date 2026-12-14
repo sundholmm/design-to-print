@@ -6,7 +6,7 @@ from unittest.mock import patch
 import workflow
 import client_bridge
 from tests.test_mesh import binary
-from tests.test_screen import box, EXAMPLES
+from tests.test_screen import box, DATA
 
 try:
     from dtp import improve, screen, support
@@ -60,7 +60,7 @@ class ImproveTests(unittest.TestCase):
         self.assertEqual(len(r['candidates']),1)
 
     def test_upside_down(self):
-        data = (EXAMPLES/'bracket/model.stl').read_bytes()
+        data = (DATA/'angle.stl').read_bytes()
         poses = screen.analyze(data)[0]['orientations']['candidates']
         pose = next(r for r in poses if r['up']=='-Y')
         tilted = support.oriented(data,pose)

@@ -51,7 +51,7 @@ Planning baseline, 12 December 2026. These checks support the [autonomous design
 
 1. Retain stable triangle indices. Use a bounding-box hierarchy to narrow candidate pairs, then test triangle intersections with robust orientation predicates and a coplanar overlap test. Exclude only the shared vertex or edge allowed by adjacency. Check adjacent faces for overlap beyond that boundary.
 2. Distinguish crossings, duplicate faces, coplanar overlap, non-adjacent touching and numerically uncertain pairs. Output counts, affected face IDs, coordinates and highlighted views. Record precision and any work limit. Leave incomplete scans pending. Keep the source mesh unchanged.
-3. Integrate with the mesh report. Flag signed volume as unreliable on self-crossing geometry. Benchmark candidate counts, memory and elapsed time on the bundled examples and a dense synthetic part before choosing an optional geometry dependency.
+3. Integrate with the mesh report. Flag signed volume as unreliable on self-crossing geometry. Benchmark candidate counts, memory and elapsed time on reference meshes and a dense synthetic part before choosing an optional geometry dependency.
 
 **Acceptance.** Detect a self-crossing closed shell that passes edge pairing, overlapping adjacent faces and a reversed duplicate. Clean triangulated planes, a cube and narrowly separated faces must produce no false crossings. Compare small fixtures against exhaustive pair checks. A forced early stop must report incomplete coverage.
 
@@ -63,7 +63,7 @@ Planning baseline, 12 December 2026. These checks support the [autonomous design
 2. Produce a color scale in mm, section views, minimum **sampled** thickness, coordinates, area below a specified threshold, sample spacing and a distinct unknown mask. Rerun at finer spacing and report how the minimum changes. Avoid claims of a global minimum or mechanical strength.
 3. Keep the design minimum separate from process warnings. Compare the map to effective extrusion widths from 2 and corresponding deposited paths from 1. Where no requirement is specified, show measurements without a pass threshold.
 
-**Acceptance.** Use known parallel walls, a curved shell, taper, separated ribs and the nine [detail fins](../examples/detail/brief.md). For flat fin interiors target ±0.02 mm on the synthetic fixture, with the thinnest 0.20 mm fin located correctly. Declare separate tolerances for curved fixtures from tessellation and sampling. Changing line width changes process warnings while measured geometric thickness stays fixed.
+**Acceptance.** Use known parallel walls, a curved shell, taper, separated ribs and a set of thin fins. For flat fin interiors target ±0.02 mm on the synthetic fixture, with the thinnest 0.20 mm fin located correctly. Declare separate tolerances for curved fixtures from tessellation and sampling. Changing line width changes process warnings while measured geometric thickness stays fixed.
 
 ## 5. Overhang and bridge heatmaps
 
@@ -75,7 +75,7 @@ Planning baseline, 12 December 2026. These checks support the [autonomous design
 
 ## 6. Automatic fit coupon generation
 
-**Starting point.** Generalize the [pin and bore example](../examples/coupon/brief.md), `dtp/demo.py` rebuild stages and `dtp/fit.py` checks. Begin with cylindrical clearance fits. Add slots and tabs after that workflow passes.
+**Starting point.** Generalize the `dtp/fit.py` checks to a pin and bore coupon. Begin with cylindrical clearance fits. Add slots and tabs after that workflow passes.
 
 1. Read an interface specification with shared parameter names, nominal dimensions, uncertainty, fit purpose, tolerances, engagement depth, approach, orientation, surface finish and process. Require a supported nominal or explicit test range. Ask for missing critical inputs if a faithful test cannot be defined. Keep the assembly pending.
 2. Generate a fresh schema 2 coupon job at scale 1. Vary one named dimension across labeled offsets. State radial versus diametral gaps. Check spacing, remaining walls and label legibility. Keep labels off mating faces. Preserve the relevant root, lead-in and insertion path. Reject geometry the template cannot reproduce.

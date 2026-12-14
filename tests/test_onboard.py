@@ -114,7 +114,7 @@ class Onboarding(unittest.TestCase):
 
     def test_bridge(self):
         requests = [('initialize', {'protocolVersion':'2025-03-26'}), ('tools/list', {}),
-                    ('tools/call', {'name':'dtp_guide'}), ('tools/call', {'name':'dtp_demo',
+                    ('tools/call', {'name':'dtp_guide'}), ('tools/call', {'name':'dtp_doctor',
                      'arguments': {'name':'../other'}}), ('tools/call', {'name':'print'})]
         lines = [json.dumps(dict(jsonrpc='2.0', id=i, method=m, params=p))
                  for i,(m,p) in enumerate(requests)]

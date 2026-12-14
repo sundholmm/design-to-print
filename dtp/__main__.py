@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import sqlite3
 import subprocess
-from . import demo, onboard, quality, drying
+from . import onboard, quality, drying
 
 from .cad import compare
 from .mesh import inspect, checked
@@ -40,9 +40,6 @@ def main():
     config.add_argument('server', choices=onboard.SERVERS)
     config.add_argument('--solidcraft-port', type=int)
     config.add_argument('--apply', action='store_true', help='Add only a missing entry')
-    example = commands.add_parser('demo', help='Create a fresh private demonstration job')
-    example.add_argument('name', nargs='?', choices=demo.NAMES, default='organizer')
-    example.add_argument('--rebuild', action='store_true', help='Rebuild native CAD with SolidCraft on macOS')
     record = commands.add_parser('record')
     record.add_argument('--conditions',type=json.loads,help='JSON with material_lot, conditioning and process')
     for field in ('job', 'feature', 'orientation'):
@@ -74,10 +71,6 @@ def main():
             setup(ROOT)
             return {'setup-printer': onboard.printer, 'setup-lan': onboard.connection,
                     'wizard': onboard.wizard}[args.action](ROOT)
-        if args.action == 'demo':
-            result = demo.run(ROOT, args.name, demo.SOLIDCRAFT if args.rebuild else None)
-            print(json.dumps(result, indent=2))
-            return int(not result['mesh_pass'])
         if args.action == 'setup':
             setup(ROOT)
             print('Private directories and profile available. Run python3 -m dtp doctor.')

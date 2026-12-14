@@ -22,4 +22,3 @@
 | Detail comparison | Optional dtp.preview and dtp_compare | Common-scale offset and line-width PNG from binary STL. Geometric estimate only |
 | [Orca export screening](orcaslicer.md) | dtp_orca_replay | Synthetic single-object archives only. Native MCP and real exports pending |
 | Client setup | macOS installer | Codex, Claude Code and Claude Desktop config generation. Check each live client after restart |
-| Example playback | Local demo command or dtp_demo | Offline jobs with real meshes and references. Native rebuild requires SolidCraft CLI |

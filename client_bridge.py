@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT, find_jobs
 from dtp.integrations import preview_python
 
-from dtp import studio, demo, local, onboard, quality, drying, choices, engineering, mechanics
+from dtp import studio, local, onboard, quality, drying, choices, engineering, mechanics
 import workflow
 
 def offline_tool(name,description,required,properties):
@@ -106,10 +106,6 @@ TOOLS = [
                               'checks':{'type':'object'},'metrics':{'type':'object'}}}}}}),
     dict(name='dtp_doctor', description='Check local design-to-print tools without contacting hardware.',
          inputSchema={'type': 'object', 'properties': {}, 'additionalProperties': False}),
-    dict(name='dtp_demo', description='Create a fresh private example job and check supplied STL geometry. '
-         'Return the report and reference image. No printing or printer connection.',
-         inputSchema={'type': 'object', 'properties': {'name': {'type': 'string', 'enum': list(demo.NAMES)}},
-                      'additionalProperties': False}),
     dict(name='dtp_compare', description='Show a geometric line-width and outline comparison for a local job. '
          'Requires ./install.sh --previews. Supply offset and width pairs in mm.',
          inputSchema={'type':'object', 'required':['job','file','z','variants'], 'additionalProperties':False,
@@ -397,19 +393,12 @@ def call(name, args):
         return experiment(**args)
     if name == 'dtp_compare':
         return comparison(**args)
-    if not isinstance(args, dict) or set(args) - ({'name'} if name == 'dtp_demo' else set()):
+    if not isinstance(args, dict) or args:
         raise ValueError
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
         return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/experiments.md', 'docs/quality.md', 'docs/offline.md')]
-    if name == 'dtp_demo':
-        result = demo.run(ROOT, args.get('name', 'organizer'))
-        job = ROOT / 'jobs' / result['job']
-        return [text(json.dumps(result)), text((job / 'report.md').read_text()),
-                text((job / 'brief.md').read_text()),
-                {'type': 'image', 'mimeType': 'image/png',
-                 'data': base64.b64encode((job / 'model.png').read_bytes()).decode()}]
     raise ValueError
 
 
@@ -430,7 +419,7 @@ def reply(request):
         try:
             result = dict(content=call(params['name'], params.get('arguments', {})))
         except (OSError, ValueError, TypeError, KeyError):
-            result = dict(isError=True, content=[text('Check tool arguments, local setup and demo files.')])
+            result = dict(isError=True, content=[text('Check tool arguments and local setup.')])
     else:
         return response | dict(error=dict(code=-32601, message='Method not found'))
     return response | dict(result=result)

@@ -13,7 +13,7 @@ Our first milestone is one functional part with a real mating interface that pas
 
 ## Platform work in parallel
 
-- **P1 · [Native Windows](docs/windows.md).** Start with x64 checkout tests, SQLite and the bundled demo. Next verify preview dependencies, workspace updates and rollback, then CAD and slicer integration. Qualify each separately.
+- **P1 · [Native Windows](docs/windows.md).** Start with x64 checkout tests, SQLite and a fresh job. Next verify preview dependencies, workspace updates and rollback, then CAD and slicer integration. Qualify each separately.
 - **P1 · [OrcaSlicer native MCP](docs/orcaslicer.md).** Target stable 2.6.0. Verify the shipped tools and replay matching single-object and mixed-plate exports on macOS and Windows. Qualify export, single-object review and mixed plates independently. Bambu Studio remains the default.
 
 [Current capabilities](docs/capabilities.md) · [Engineering backlog and acceptance tests](docs/backlog.md) · [Architecture](docs/architecture.md)
