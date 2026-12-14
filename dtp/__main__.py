@@ -9,7 +9,7 @@ from . import onboard, quality, drying
 
 from .cad import compare
 from .mesh import inspect, checked
-from .local import doctor, history, setup
+from .local import DIRECTIONS, FEATURES, doctor, history, setup
 
 from .paths import ROOT, find_jobs
 
@@ -42,8 +42,9 @@ def main():
     config.add_argument('--apply', action='store_true', help='Add only a missing entry')
     record = commands.add_parser('record')
     record.add_argument('--conditions',type=json.loads,help='JSON with material_lot, conditioning and process')
-    for field in ('job', 'feature', 'orientation'):
-        record.add_argument(field)
+    record.add_argument('job')
+    record.add_argument('feature', choices=FEATURES)
+    record.add_argument('orientation', choices=DIRECTIONS, help='direction of the measured size relative to the layers')
     for field in ('nominal', 'measured'):
         record.add_argument(field, type=float)
     mesh = commands.add_parser('mesh', help='Compare one binary STL to CAD in mm')

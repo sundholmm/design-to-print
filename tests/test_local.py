@@ -1,4 +1,6 @@
+from contextlib import closing
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -40,8 +42,8 @@ class LocalTests(unittest.TestCase):
         from dtp.local import FIELDS
         self.profile.write_text(json.dumps({k:.4 if k=='nozzle_mm' else 'test' for k in FIELDS}))
         conditions = dict(material_lot='PLA-1',conditioning='sealed',process='0.2 layer 3 walls')
-        a = dict(feature='slot',orientation='up',nominal_mm=2.2,tolerance_mm=.05)
-        b = dict(feature='blade',orientation='flat',nominal_mm=2,tolerance_mm=.05)
+        a = dict(feature='slot',orientation='across_layers',nominal_mm=2.2,tolerance_mm=.05)
+        b = dict(feature='tab',orientation='in_plane',nominal_mm=2,tolerance_mm=.05)
         def advice():
             return fit(a,b,conditions=conditions,root=self.root)['advice']
         for name in ('one','two'):
@@ -49,11 +51,22 @@ class LocalTests(unittest.TestCase):
             job.mkdir()
             (job/'review.json').write_text('{}')
             for _ in range(2):
-                history(self.root,(name,'slot','up',2.2,2.1),conditions=conditions)
-                history(self.root,(name,'blade','flat',2,2.05),conditions=conditions)
+                history(self.root,(name,'slot','across_layers',2.2,2.1),conditions=conditions)
+                history(self.root,(name,'tab','in_plane',2,2.05),conditions=conditions)
             if name=='one':
                 self.assertEqual(advice()['status'],'pending')
         self.assertAlmostEqual(advice()['trial_total_gap_change_mm'],.15)
+        # An unrelated part with other sizes in the same size class learns from these. Too far in size does not.
+        other = fit(a|dict(nominal_mm=3),b|dict(nominal_mm=2.5),conditions=conditions,root=self.root)
+        self.assertAlmostEqual(other['advice']['trial_total_gap_change_mm'],.15)
+        self.assertEqual(fit(a|dict(nominal_mm=9),b,conditions=conditions,root=self.root)['opening']['observations'],[])
+        # Renaming every source job changes nothing. No lookup depends on which part was printed.
+        before = fit(a,b,conditions=conditions,root=self.root)
+        with closing(sqlite3.connect(self.root/'local/calibration.sqlite3')) as conn, conn:
+            conn.execute("UPDATE measurements SET job='renamed-'||job")
+        self.assertEqual(fit(a,b,conditions=conditions,root=self.root),before)
+        with self.assertRaises(ValueError):
+            history(self.root,('one','clip tooth','up',2.2,2.1))
         self.assertFalse(fit(a,b,conditions=conditions,root=self.root)['fit_verified'])
         for key in conditions:
             self.assertEqual(fit(a,b,conditions=conditions|{key:'other'},root=self.root)['advice']['status'],'pending')
@@ -65,7 +78,7 @@ class LocalTests(unittest.TestCase):
         job = self.root / 'jobs/sample'
         job.mkdir()
         (job / 'review.json').write_text('{}')
-        trial = ('sample', 'pin', 'Z', 5, 5.2)
+        trial = ('sample', 'shaft', 'across_layers', 5, 5.2)
         self.assertEqual(history(self.root), [])
         with self.assertRaises(ValueError):
             history(self.root, trial)

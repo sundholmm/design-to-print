@@ -116,29 +116,29 @@ def trial_context(values):
     return json.dumps({k:v.strip() for k,v in values.items()},sort_keys=True)
 
 
+# What was measured and how it lies relative to the layers. Fixed lists keep one part's results usable by the next.
+FEATURES = ('hole', 'shaft', 'slot', 'tab', 'wall', 'outer', 'gap')
+DIRECTIONS = ('in_plane', 'across_layers', 'tilted')
+
+
 def history(root, observation=None, *, conditions=None):
     db = root / 'local/calibration.sqlite3'
     if observation is None and not db.exists():
         return []
     with closing(sqlite3.connect(db)) as conn, conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS trials (
+        conn.execute("""CREATE TABLE IF NOT EXISTS measurements (
             id INTEGER PRIMARY KEY, recorded TEXT DEFAULT CURRENT_TIMESTAMP,
-            profile TEXT NOT NULL, job TEXT NOT NULL, feature TEXT NOT NULL,
-            orientation TEXT NOT NULL, nominal REAL NOT NULL, measured REAL NOT NULL)""")
+            profile TEXT NOT NULL, job TEXT NOT NULL, feature TEXT NOT NULL, orientation TEXT NOT NULL,
+            nominal REAL NOT NULL, measured REAL NOT NULL, conditions TEXT)""")
         if observation is not None:
             job, feature, orientation, nominal, measured = observation
             profile = context(root)
             if missing(profile) or not all(map(positive, (nominal, measured))):
                 raise ValueError('Complete the profile and supply positive finite dimensions')
-            if not feature.strip() or not orientation.strip() or not (root / 'jobs' / job / 'review.json').is_file():
-                raise ValueError('Expected a job, feature and orientation')
-            tag = trial_context(conditions)
-            if tag and not any(row[1]=='conditions' for row in conn.execute('PRAGMA table_info(trials)')):
-                conn.execute('ALTER TABLE trials ADD COLUMN conditions TEXT')
-            result = conn.execute('INSERT INTO trials(profile,job,feature,orientation,nominal,measured) VALUES(?,?,?,?,?,?)',
-                                  (json.dumps(profile), job, feature, orientation, nominal, measured))
-            if tag:
-                conn.execute('UPDATE trials SET conditions=? WHERE id=?',(tag,result.lastrowid))
+            if feature not in FEATURES or orientation not in DIRECTIONS or not (root / 'jobs' / job / 'review.json').is_file():
+                raise ValueError('Expected a job, a feature from '+' '.join(FEATURES)+' and a direction from '+' '.join(DIRECTIONS))
+            conn.execute('INSERT INTO measurements(profile,job,feature,orientation,nominal,measured,conditions) VALUES(?,?,?,?,?,?,?)',
+                         (json.dumps(profile), job, feature, orientation, nominal, measured, trial_context(conditions)))
         conn.row_factory = sqlite3.Row
         return [dict(row) for row in conn.execute(
-            'SELECT *, measured - nominal AS deviation_mm FROM trials ORDER BY id DESC')]
+            'SELECT *, measured - nominal AS deviation_mm FROM measurements ORDER BY id DESC')]

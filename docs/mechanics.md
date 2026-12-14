@@ -75,7 +75,7 @@ One review runs behind every entry point. `python3 workflow.py STAGE JOB` and th
 
 | Stage | Command | Required |
 |---|---|---|
-| Preflight | `workflow.py preflight JOB` | Classification, function, loads, failure modes, pose alternatives and a decision. Works before a mesh exists. Earlier failures in the same lineage are shown |
+| Preflight | `workflow.py preflight JOB` | Classification, function, loads, failure modes, pose alternatives and a decision. Works before a mesh exists. Earlier failures of the same feature type are shown |
 | Design | `workflow.py design JOB` | Preflight plus mesh digests per printed object, section evidence, root thickness, width, radius and bend length, snap travel from the opening and hook span, motion evidence, intended material and process, and a current table and diagram |
 | Check | `workflow.py check JOB` | Design plus the actual pose of every object in the slice, path previews, material and process read from the slice, the slice digest and matching physical trials |
 
@@ -125,7 +125,9 @@ python3 -m dtp mechanics fail clip-r2 arm-1 \
 
 The command writes the observation into the job with facts and hypotheses under separate headings. It marks the linked interface failed, sets the fit and manufacturing checks to fail, invalidates approval of that revision and stores the failure in the private history under local/. The client equivalent is `dtp_mechanics` with action `fail`.
 
-Every later job with the same `lineage` shows the failure at preflight. It must cite the failure in `prior_failures` with a comparison file, an explanation and what `changed` among geometry, pose, load_path, material and process. A different material or process alone does not clear it for a full part. Change geometry, pose or load path, or pass a matched coupon first. A coupon that changes one variable remains reviewable because it is the experiment.
+The history stores conditions, not parts: feature kind, failure mode, layer alignment, root section, travel, bending strain, material and process. The source job is kept for audit and never matched. Snaps, clips, latches, hooks, hinges and cantilevers share one history because they fail alike. Strain is 1.5 × root thickness × tip travel ÷ bend length², the outer-fibre value for a straight rectangular cantilever. It is a screening number and not a material limit.
+
+Every later job with a critical feature of that type shows the failure at preflight. Unless its alignment or strain is below 80% of the failed value, it must cite the failure in `prior_failures` with a comparison file, an explanation and what `changed` among geometry, pose, load_path, material and process. A different material or process alone does not clear it for a full part. Change geometry, pose or load path, or pass a matched coupon first. A coupon that changes one variable remains reviewable because it is the experiment.
 
 A fracture flush along a layer is consistent with root bending opening a layer interface. It does not prove a specific material or bonding defect. Keep causes as hypotheses until a trial separates them.
 
@@ -145,7 +147,7 @@ No printer, CAD or private data is needed.
 python3 -m dtp mechanics preflight docs/mechanics-example.json
 python3 -m dtp mechanics poses docs/mechanics-example.json
 python3 -m dtp mechanics snap 9 10.8 --clearance 1
-python3 -m dtp mechanics failures
+python3 -m dtp mechanics failures --kind snap
 python3 -m unittest -v tests.test_mechanics
 ```
 
@@ -159,7 +161,7 @@ The client tool `dtp_mechanics` offers `preflight`, `poses`, `snap`, `report`, `
 - To migrate, add `"mechanics": {"version": 1, "classification": "pending"}` to review.json, classify the part and run `python3 workflow.py preflight JOB`. Set `"schema": 3` once the record is complete.
 - A record on an older review is always validated in full.
 
-Record fields are `version`, `classification`, `exemption`, `status`, `experiment`, `lineage`, `function`, `features`, `poses`, `selected`, `split`, `prior_failures`, `objects`, `binding`, `physical`, `exceptions` and `report`. The [example](mechanics-example.json) shows the fields needed at preflight. A pose takes a proper 3 by 3 `rotation` from part to bed, or an `axis` and `angle_deg` with optional `roll_deg` about the bed normal, plus an optional `translation_mm`.
+Record fields are `version`, `classification`, `exemption`, `status`, `experiment`, `function`, `features`, `poses`, `selected`, `split`, `prior_failures`, `objects`, `binding`, `physical`, `exceptions` and `report`. The [example](mechanics-example.json) shows the fields needed at preflight. A pose takes a proper 3 by 3 `rotation` from part to bed, or an `axis` and `angle_deg` with optional `roll_deg` about the bed normal, plus an optional `translation_mm`.
 
 ## Limits
 
@@ -167,4 +169,4 @@ Record fields are `version`, `classification`, `exemption`, `status`, `experimen
 - The checker cannot find loaded features that the record omits. It cannot measure sections, read previews or judge an observation.
 - A rotated export is compared by sorted coordinates per axis. A symmetric part can match in more than one rotation, so confirm identity by eye.
 - Per-object poses are read from Bambu Studio 3MF archives. Other slicers and raw G-code stay pending.
-- Failure history is local to one workspace and matched by lineage name.
+- Failure history is local to one workspace. It matches by feature type and severity only. The 80% threshold and the cantilever strain formula are review cues. Tapered or curved arms need their own assessment.

@@ -38,10 +38,11 @@ def fit(opening,insert,*,root=ROOT,conditions=None):
         feature,pose = part['feature'],part['orientation']
         n,t = part['nominal_mm'],part['tolerance_mm']
         positive(n,t)
-        if t>=n or not all(isinstance(s,str) and s.strip() for s in (feature,pose)):
-            raise ValueError('Identify the feature, orientation and symmetric manufacturing tolerance')
+        if t>=n or feature not in local.FEATURES or pose not in local.DIRECTIONS:
+            raise ValueError('Identify the feature type, its direction to the layers and a symmetric tolerance')
+        # Any earlier part teaches this one: same feature type, direction and machine setup, within a size class.
         matches = [r for r in records if r['feature']==feature and r['orientation']==pose
-                   and r['nominal']==n and json.loads(r['profile'])==profile and not local.missing(profile)]
+                   and n/2<=r['nominal']<=n*2 and json.loads(r['profile'])==profile and not local.missing(profile)]
         # Keep the conservative envelope even when the process context is unknown.
         # Only give directional advice for explicitly matched trials. Repeated
         # readings of one specimen must not count as independent jobs.
@@ -49,8 +50,8 @@ def fit(opening,insert,*,root=ROOT,conditions=None):
         for r in matches:
             if tag and r.get('conditions')==tag:
                 grouped.setdefault(r['job'],[]).append(r['deviation_mm'])
-        measured = [r['measured'] for r in matches]
-        return dict(low=min([n-t,*measured]),high=max([n+t,*measured]),
+        errors = [r['deviation_mm'] for r in matches]
+        return dict(low=n+min([-t,*errors]),high=n+max([t,*errors]),
                     observations=[r['id'] for r in matches],
                     matched_ids=[r['id'] for r in matches if tag and r.get('conditions')==tag],
                     matched_jobs=len(grouped),

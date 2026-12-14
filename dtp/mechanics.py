@@ -24,9 +24,11 @@ SUPPORT = ('none', 'removable', 'inaccessible', 'unknown')
 CHANGES = ('geometry', 'pose', 'load_path', 'material', 'process')
 SECTION = ('root_thickness_mm', 'root_width_mm', 'bend_length_mm', 'root_radius_mm')
 # A change to any of these makes the saved comparison stale.
-DECISION = ('classification', 'exemption', 'status', 'experiment', 'lineage', 'function',
+DECISION = ('classification', 'exemption', 'status', 'experiment', 'function',
             'features', 'poses', 'selected', 'split', 'prior_failures')
 HIGH, PARTIAL = .8, .35
+# Below this share of a failed feature's alignment or strain, conditions count as different.
+MILDER = .8
 NAME = '[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}'
 IDENTITY = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]
 GUIDE = 'docs/mechanics.md'
@@ -143,6 +145,17 @@ def snap_motion(opening_mm, hook_span_mm, seated_span_mm=None, clearance_mm=None
     return dict(insertion_travel_mm=round(travel, 4), sides=sides, geometric_clearance=room,
                 seated_interference_mm=seated, elastic_capacity='unverified',
                 limits='Geometric room only. Elastic recovery, retention and cracking need a matched physical trial.')
+
+
+def family(kind):
+    """Feature types that fail alike share one history. Other matches nothing."""
+    return 'bending' if kind in BENDING else kind if kind in KINDS[:-1] else None
+
+
+def strain(section, travel_mm):
+    """Outer-fibre strain of a straight rectangular cantilever at this tip travel. A screening number, not a limit."""
+    t, length = section.get('root_thickness_mm'), section.get('bend_length_mm')
+    return round(1.5*t*travel_mm/length**2, 5) if num(t, 1e-6) and num(length, 1e-6) and num(travel_mm) else None
 
 
 def magnitude(value):
@@ -278,8 +291,8 @@ def slice_objects(path, plate):
     return rows, settings
 
 
-def history(root, entry=None, lineage=None):
-    """Private failure history beside the calibration records. Facts and hypotheses stay separate."""
+def history(root, entry=None, kind=None):
+    """Private failure history by feature type and conditions. The source job is kept for audit and never matched."""
     folder = root/'local'
     db = folder/'calibration.sqlite3'
     if folder.is_symlink() or db.is_symlink():
@@ -288,25 +301,22 @@ def history(root, entry=None, lineage=None):
         return []
     if entry is not None:
         folder.mkdir(mode=0o700, exist_ok=True)
-    fields = ('lineage', 'job', 'feature', 'kind', 'mode', 'pose', 'alignment', 'material',
-              'process', 'mesh_sha256', 'facts', 'hypotheses')
+    fields = ('kind', 'mode', 'alignment', 'strain', 'travel_mm', 'section', 'material', 'process',
+              'facts', 'hypotheses', 'source')
     with closing(sqlite3.connect(db)) as conn, conn:
-        if entry is None and not conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='failures'").fetchone():
-            return []
-        conn.execute("""CREATE TABLE IF NOT EXISTS failures (
-            id INTEGER PRIMARY KEY, recorded TEXT DEFAULT CURRENT_TIMESTAMP, lineage TEXT NOT NULL,
-            job TEXT NOT NULL, feature TEXT NOT NULL, kind TEXT, mode TEXT, pose TEXT, alignment REAL,
-            material TEXT, process TEXT, mesh_sha256 TEXT, facts TEXT NOT NULL, hypotheses TEXT NOT NULL)""")
+        conn.execute("""CREATE TABLE IF NOT EXISTS learnings (
+            id INTEGER PRIMARY KEY, recorded TEXT DEFAULT CURRENT_TIMESTAMP, kind TEXT NOT NULL, mode TEXT,
+            alignment REAL, strain REAL, travel_mm REAL, section TEXT NOT NULL, material TEXT, process TEXT,
+            facts TEXT NOT NULL, hypotheses TEXT NOT NULL, source TEXT)""")
         if entry is not None:
-            row = dict(entry, facts=json.dumps(entry['facts']), hypotheses=json.dumps(entry['hypotheses']))
-            conn.execute('INSERT INTO failures(%s) VALUES(%s)' % (','.join(fields), ','.join('?'*len(fields))),
+            row = {k: json.dumps(v) if k in ('section', 'facts', 'hypotheses') else v for k, v in entry.items()}
+            conn.execute('INSERT INTO learnings(%s) VALUES(%s)' % (','.join(fields), ','.join('?'*len(fields))),
                          [row.get(k) for k in fields])
         conn.row_factory = sqlite3.Row
-        rows = [dict(r) for r in conn.execute('SELECT * FROM failures ORDER BY id')]
+        rows = [dict(r) for r in conn.execute('SELECT * FROM learnings ORDER BY id')]
     for row in rows:
-        row.update(facts=json.loads(row['facts']), hypotheses=json.loads(row['hypotheses']))
-    return [r for r in rows if lineage is None or r['lineage'] == lineage]
+        row.update({k: json.loads(row[k]) for k in ('section', 'facts', 'hypotheses')})
+    return [r for r in rows if kind is None or family(r['kind']) == family(kind)]
 
 
 def mismatch(trial, feature, share, binding, travel, artifact):
@@ -399,10 +409,6 @@ def inspect(data, artifact, stage, root, job):
         if stage == 'check' and not coupon:
             errors.append('exploratory design cannot pass full-part review')
         notices.append('Exploratory. Not production ready. Experiment needed — '+str(record.get('experiment')))
-    lineage = record.get('lineage')
-    if not isinstance(lineage, str) or not re.fullmatch(NAME, lineage):
-        errors.append('name the design lineage so earlier failures can be found')
-        lineage = None
     function = record.get('function') if isinstance(record.get('function'), dict) else {}
     for key in FUNCTION:
         if not isinstance(function.get(key), str) or not function[key].strip():
@@ -583,6 +589,7 @@ def inspect(data, artifact, stage, root, job):
             entry = next(r for r in table['poses'] if r['pose'] == pose_of(f))['features'][fid]
             share = entry.get('alignment')
         travel = None
+        section = f.get('section') if isinstance(f.get('section'), dict) else {}
         if f.get('kind') in ELASTIC and stage != 'preflight':
             motion = f.get('motion') if isinstance(f.get('motion'), dict) else {}
             try:
@@ -607,7 +614,6 @@ def inspect(data, artifact, stage, root, job):
         if stage != 'preflight':
             if not artifact(f.get('sections')):
                 gap(f'{fid} needs section evidence at the likely fracture')
-            section = f.get('section') if isinstance(f.get('section'), dict) else {}
             if f.get('kind') in BENDING:
                 if any(not num(section.get(k)) for k in SECTION) or not num(section.get('root_thickness_mm'), 1e-6):
                     gap(f'{fid} needs root thickness width radius and bend length from the actual sections')
@@ -631,7 +637,8 @@ def inspect(data, artifact, stage, root, job):
                 (why.extend if reasons else passed.append)(reasons or trial)
         capacity[fid] = dict(alignment=share, flag=None if share is None else band(share),
                              geometric_clearance=row['geometric_clearance'] if row else 'not applicable',
-                             insertion_travel_mm=travel, elastic_capacity='matched physical pass' if passed else 'unverified')
+                             insertion_travel_mm=travel, strain=strain(section, travel),
+                             elastic_capacity='matched physical pass' if passed else 'unverified')
         if share is not None and band(share) == 'high' and not passed:
             better = sorted((bool(r['conflicts']), r['features'][fid]['alignment'], r['pose'], r['conflicts'])
                             for r in table['poses'] if r['feasible'] and r['features'][fid].get('alignment', 1) < PARTIAL)
@@ -652,25 +659,31 @@ def inspect(data, artifact, stage, root, job):
                                                     for k in ('recovery', 'retention')):
                 errors.append(f'{fid} needs measured recovery and retention from a matching trial{reason}')
 
-    if root is not None and lineage:
+    if root is not None and critical:
         try:
-            earlier = history(root, lineage=lineage)
+            earlier = history(root)
         except (OSError, ValueError, sqlite3.Error):
             earlier = []
             errors.append('failure history unreadable')
         cited = {r.get('failure'): r for r in record.get('prior_failures') or [] if isinstance(r, dict)} \
             if isinstance(record.get('prior_failures'), list) else {}
         for row in earlier:
-            fact = (row['facts'] or ['no observation recorded'])[0]
-            notices.append(f"Earlier failure {row['id']} in {row['job']} at {row['feature']} — observed: {fact}")
-            if job and row['job'] == job:
-                errors.append(f"{row['feature']} failed physical trial in this revision (failure {row['id']})")
+            # Match on feature type and severity only. Nothing here may depend on which part failed.
+            alike = [f['id'] for f in critical if family(f.get('kind')) and family(f.get('kind')) == family(row['kind'])]
+            if not alike:
+                continue
+            seen = ', '.join(f"{k} {row[k]:g}" for k in ('alignment', 'strain') if num(row.get(k)))
+            notices.append(f"Earlier {row['kind']} failure {row['id']} in {row['material'] or 'unknown material'}"
+                           f"{' at '+seen if seen else ''} — observed: {(row['facts'] or ['no observation recorded'])[0]}")
+            if not [fid for fid in alike if not any(num(capacity[fid].get(k)) and num(row.get(k))
+                                                    and capacity[fid][k] < row[k]*MILDER for k in ('alignment', 'strain'))]:
                 continue
             ref = cited.get(row['id'])
             changed = ref.get('changed') if ref and isinstance(ref.get('changed'), list) else []
             if (not ref or not said(ref.get('explanation')) or not changed or set(changed)-set(CHANGES)
                     or (stage != 'preflight' and not artifact(ref.get('comparison')))):
-                errors.append(f"earlier failure {row['id']} in {row['job']} needs a comparison and what changed before this design is reused")
+                errors.append(f"earlier {row['kind']} failure {row['id']} under similar conditions needs a comparison "
+                              f"and what changed ({', '.join(alike)})")
             elif not set(changed)-{'material', 'process'} and not coupon and not (
                     capacity and all(v['elastic_capacity'] != 'unverified' for v in capacity.values())):
                 errors.append(f"a different material or process alone does not clear failure {row['id']}. "
@@ -889,9 +902,6 @@ def record_failure(root, name, feature, facts, hypotheses=()):
     facts, hypotheses = list(facts), list(hypotheses)
     if not item or not facts or not all(isinstance(s, str) and s.strip() for s in facts+hypotheses):
         raise ValueError('Name a recorded feature and at least one observed fact')
-    lineage = record.get('lineage')
-    if not isinstance(lineage, str) or not re.fullmatch(NAME, lineage):
-        raise ValueError('Record the design lineage first')
     selected = record.get('selected') if isinstance(record.get('selected'), dict) else {}
     objects = [o for o in record.get('objects') or [] if isinstance(o, dict)]
     placed = next((o for o in objects if o.get('name') == item.get('object')), objects[0] if objects else {})
@@ -911,10 +921,14 @@ def record_failure(root, name, feature, facts, hypotheses=()):
     note = folder/f'failure-{count}.md'
     note.write_text('\n'.join([f'# Failure at {feature}', '', '## Observed', *('- '+s.strip() for s in facts), '',
                                '## Possible causes, unverified', *('- '+s.strip() for s in hypotheses), '']))
-    row = history(root, dict(lineage=lineage, job=name, feature=feature, kind=item.get('kind'),
-                             mode=(item.get('failure') or {}).get('mode'), pose=pose, alignment=share,
+    section = item.get('section') if isinstance(item.get('section'), dict) else {}
+    motion = item.get('motion') if isinstance(item.get('motion'), dict) else {}
+    spans = [motion.get(k) for k in ('opening_mm', 'hook_span_mm')]
+    travel = round(max(0., (spans[1]-spans[0])/motion.get('sides', 2)), 4) if all(num(x, 1e-6) for x in spans) and motion.get('sides', 2) in (1, 2) else None
+    row = history(root, dict(kind=item.get('kind') or 'other', mode=(item.get('failure') or {}).get('mode'), alignment=share,
+                             strain=strain(section, travel), travel_mm=travel, section={k: section.get(k) for k in SECTION},
                              material=binding.get('material'), process=binding.get('process'),
-                             mesh_sha256=placed.get('sha256'), facts=facts, hypotheses=hypotheses), lineage)[-1]
+                             facts=facts, hypotheses=hypotheses, source=name))[-1]
     record.setdefault('physical', []).append(dict(
         id=f'failure-{row["id"]}', feature=feature, loads=[], result='failed', observation=f'mechanics/{note.name}',
         sha256=digest(note), alignment=share, material=binding.get('material'), process=binding.get('process'),
@@ -930,8 +944,8 @@ def record_failure(root, name, feature, facts, hypotheses=()):
             data['checks'][key]['status'] = 'fail'
     data.setdefault('approvals_invalidated', []).append(f'{feature} failed a physical trial (failure {row["id"]})')
     (job/'review.json').write_text(json.dumps(data, indent=2)+'\n')
-    return dict(job=name, failure=row['id'], lineage=lineage, observation=f'mechanics/{note.name}',
-                next='Compare the failed section, load direction, travel and pose with any revision before reuse. '
+    return dict(job=name, failure=row['id'], kind=row['kind'], strain=row['strain'], observation=f'mechanics/{note.name}',
+                next='Any later feature of this type under similar alignment and strain must compare against it. '
                      'Causes stay hypotheses until tested.')
 
 
@@ -988,7 +1002,7 @@ def main(argv=None):
     fail.add_argument('feature')
     fail.add_argument('--fact', action='append', required=True, help='What was observed')
     fail.add_argument('--hypothesis', action='append', default=[], help='A possible cause, unverified')
-    commands.add_parser('failures', help='List the private failure history').add_argument('--lineage')
+    commands.add_parser('failures', help='List the private failure history').add_argument('--kind', choices=KINDS)
     args = parser.parse_args(argv)
     code = 0
     try:
@@ -1012,7 +1026,7 @@ def main(argv=None):
         elif args.action == 'fail':
             result = record_failure(ROOT, args.job, args.feature, args.fact, args.hypothesis)
         else:
-            result = history(ROOT, lineage=args.lineage)
+            result = history(ROOT, kind=args.kind)
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error) as exc:
         parser.error(str(exc) or 'Check the mechanics record')
     print(json.dumps(result, indent=2))

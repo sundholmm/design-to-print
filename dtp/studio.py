@@ -306,34 +306,3 @@ def evidence(job, profile):
                end_code_sha256=sha256(settings['machine_end_gcode'].encode()).hexdigest(),
                inspected=inspected, warnings=notes)
     return row, data, settings, origin, gcode
-
-
-def remesh(template, source, replacement):
-    """Replace only the unpainted mesh of a translated single-part Studio project."""
-    origin = geometry(template,source)
-    doc = ET.fromstring(template['3D/3dmodel.model'])
-    component, = doc.findall('.//{*}component')
-    path, = [v.lstrip('/') for k,v in component.attrib.items() if k.endswith('}path')]
-    obj = ET.fromstring(template[path])
-    mesh, = obj.findall('.//{*}mesh')
-    if any(set(t.attrib)!={'v1','v2','v3'} for t in mesh.findall('.//{*}triangle')):
-        raise ValueError('Painted or annotated faces require manual revision')
-    vertices = mesh.findall('.//{*}vertex')
-    # Both inputs have the same envelope and a minimum corner at the origin.
-    low = [min(float(p.get(axis)) for p in vertices) for axis in 'xyz']
-    indices,faces = {},[]
-    for row in FACET.iter_unpack(memoryview(replacement)[84:]):
-        a,b,c = [indices.setdefault(row[i:i+3],len(indices)) for i in (3,6,9)]
-        faces.append(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>')
-    points = [f'<vertex x="{x+low[0]}" y="{y+low[1]}" z="{z+low[2]}"/>' for x,y,z in indices]
-    # Preserve namespace declarations, extension prefixes and transforms byte-for-byte.
-    xml = template[path]
-    for tag,rows in [('vertices',points),('triangles',faces)]:
-        pattern = f'<{tag}>.*?</{tag}>'.encode()
-        xml,count = re.subn(pattern,(f'<{tag}>'+''.join(rows)+f'</{tag}>').encode(),xml,flags=re.S)
-        if count!=1:
-            raise ValueError('Expected one plain Studio mesh')
-    result = template | {path:xml}
-    if geometry(result,replacement)!=origin:
-        raise ValueError('Replacement moved on the plate')
-    return result

@@ -2,7 +2,6 @@
   "version": 1,
   "classification": "functional",
   "status": "provisional",
-  "lineage": "example-clip",
   "function": {
     "purpose": "Hold a removable panel in a housing",
     "contact": "hook on the panel edge",

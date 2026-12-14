@@ -29,10 +29,10 @@ TOOLS = [
                  ['job','stage'],dict(job=STRING,stage={'type':'string','enum':list(workflow.MESSAGES)})),
     offline_tool('dtp_mechanics','Force and print orientation review per docs/mechanics.md. preflight and poses take a record object. '
                  'snap takes opening and span in mm. report saves the table and load diagram in a job. '
-                 'fail records observed facts and unverified hypotheses and holds that revision. failures lists history. '
+                 'fail records observed facts and unverified hypotheses and holds that revision. failures lists history by feature kind. '
                  'Alignment is a review cue, not strength. No CAD, slicing or printing.',
                  ['action'],dict(action={'type':'string','enum':['preflight','poses','snap','report','fail','failures']},
-                                 record={'type':'object'},job=STRING,feature=STRING,lineage=STRING,
+                                 record={'type':'object'},job=STRING,feature=STRING,kind={'type':'string','enum':list(mechanics.KINDS)},
                                  facts={'type':'array','items':STRING},hypotheses={'type':'array','items':STRING},
                                  sides={'type':'integer','enum':[1,2]},
                                  **{k:NUMBER for k in ('opening','span','seated','clearance')})),
@@ -304,9 +304,9 @@ def offline_review(cmd, images, timeout=600):
     return content
 
 
-def mechanics_tool(action, record=None, job=None, feature=None, lineage=None, facts=None, hypotheses=None, **numbers):
+def mechanics_tool(action, record=None, job=None, feature=None, kind=None, facts=None, hypotheses=None, **numbers):
     def only(*allowed):
-        given = dict(record=record,job=job,feature=feature,lineage=lineage,facts=facts,hypotheses=hypotheses,**numbers)
+        given = dict(record=record,job=job,feature=feature,kind=kind,facts=facts,hypotheses=hypotheses,**numbers)
         if any(v is not None and k not in allowed for k,v in given.items()):
             raise ValueError
     if action in ('preflight','poses'):
@@ -331,8 +331,8 @@ def mechanics_tool(action, record=None, job=None, feature=None, lineage=None, fa
             raise ValueError
         return mechanics.record_failure(ROOT,job,feature,facts,hypotheses or [])
     if action == 'failures':
-        only('lineage')
-        return mechanics.history(ROOT,lineage=lineage)
+        only('kind')
+        return mechanics.history(ROOT,kind=kind)
     raise ValueError
 
 

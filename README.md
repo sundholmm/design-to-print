@@ -10,6 +10,8 @@ For [snap fits](docs/reference.md#snap-interfaces), compare the width and thickn
 
 For any [loaded feature](docs/mechanics.md), your assistant records the forces and compares upright, tilted and sideways print orientations before modeling. A sideways push on a snap arm pulls along the arm at its root, so an upright arm can split along a layer even on the most convenient bed face. The checks hold a full part until the sliced orientation matches the chosen one and a matching physical trial shows insertion, recovery and retention. A decorative part needs only a one-line exemption.
 
+What a print teaches is stored by feature type, material and conditions, never by part. A snap that cracked in one design warns the next design with a similar arm, and a measured hole informs the next hole of similar size.
+
 1. **Define the design.** Describe what the part should do and where it needs to fit. Your assistant groups measurements into numbered pictures with a table below each. Copy the single reply template into chat and fill in the missing sizes in millimetres. Use `?` for unknowns.
 2. **Build and compare.** Create an editable model in SolidCraft. Compare design alternatives and keep earlier revisions so you can revisit them.
 3. **Check the model.** Your assistant checks how each ledge will build, proposes changes such as a tapered flange and [compares revisions](docs/screen.md#acting-on-findings). Each screen finding needs a decision and evidence before review can pass.

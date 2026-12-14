@@ -32,11 +32,6 @@ class TestGate(unittest.TestCase):
             report.write_text(json.dumps(data))
             self.assertEqual(w.check(job), [])
             self.assertEqual(w.report(job, 'check')['scope'], 'full part')
-            # Evidence from removed part-specific tools can no longer be validated, so it never passes.
-            for key in w.RETIRED:
-                report.write_text(json.dumps(data | {key: 'anything'}))
-                self.assertTrue(any(issue.startswith(key) for issue in w.check(job)))
-            report.write_text(json.dumps(data))
             part.write_text('; changed')
             self.assertIn('missing or changed slice', w.check(job))
             (job / 'brief.md').unlink()

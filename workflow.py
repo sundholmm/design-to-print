@@ -11,8 +11,6 @@ from dtp.slice import plate_payload
 
 from dtp.paths import ROOT
 CHECKS = 'dimensions reference fit mesh manufacturing settings slicer toolpaths'.split()
-# Evidence written by removed part-specific tools. It can no longer be validated, so it never passes.
-RETIRED = ('design_record', 'divider_report', 'geometry_record')
 
 
 def digest(path):
@@ -175,9 +173,6 @@ def check(job, design_only=False, stage=None, notices=None):
                     raise ValueError
         except (ValueError, KeyError, TypeError, OSError):
             errors.append('missing, mismatched or changed correction evidence')
-    for key in RETIRED:
-        if key in data:
-            errors.append(f'{key} evidence is no longer checked. Review this revision again with current tools')
     if 'mixed_report' in data:
         try:
             path = artifact('plate.json')

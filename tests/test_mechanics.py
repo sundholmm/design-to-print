@@ -2,7 +2,9 @@
 import contextlib
 import copy
 import io
+from contextlib import closing
 import json
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -53,7 +55,7 @@ def pose(name, degrees, axis=(1, 0, 0), **extra):
 
 def snap_record(selected='side'):
     poses = [pose('upright', 0, role='current'), pose('tilt', 45), pose('side', 90)]
-    return dict(version=1, classification='functional', status='provisional', lineage='panel-clip',
+    return dict(version=1, classification='functional', status='provisional',
                 function=dict(purpose='hold a panel', contact='hook on the panel edge', restraint='flange on the housing',
                               motion='arms deflect inward during insertion', assembly='push in before the screw',
                               environment='indoor, room temperature'),
@@ -295,7 +297,7 @@ class Preflight(unittest.TestCase):
         for change in (dict(features='arm'), dict(features=[5]), dict(poses=[5]), dict(poses='side'),
                        dict(selected=dict(pose=['side'])), dict(selected=dict(pose='side', controlling_load=[1], weakest={})),
                        dict(prior_failures=[dict(failure=[1])]), dict(function='hold'), dict(physical=[dict(feature='arm-1', loads=5)]),
-                       dict(lineage=['x']), dict(objects='part.stl'), dict(split=[1]), dict(status=None)):
+                       dict(objects='part.stl'), dict(split=[1]), dict(status=None)):
             record = snap_record() | change
             # Fields a stage does not read yet may be ignored there. Nothing may crash or pass the final check.
             for stage in ('preflight', 'design', 'check'):
@@ -640,7 +642,7 @@ class Job(unittest.TestCase):
         errors = self.run_gate(lambda d, r: r['exceptions'][0].update(revision='clip-r1'))
         self.assertIn('recorded exception does not match this revision plate and slice', errors)
 
-    def test_failure_blocks_repeat_and_follows_the_lineage(self):
+    def test_failure_teaches_similar_features_in_any_part(self):
         self.assertEqual(self.run_gate(), [])
         result = m.record_failure(self.root, 'clip-r2', 'arm-1',
                                   ['Arm broke on first insertion', 'Fracture flush along a layer at the flange'],
@@ -650,20 +652,36 @@ class Job(unittest.TestCase):
         self.assertGreater(note.index('Root bending'), note.index('## Possible causes, unverified'))
         errors = workflow.check(self.job)
         for text in ('approval invalidated — arm-1 failed a physical trial (failure 1). Start a separate revision',
-                     'arm-1 failed physical trial', 'arm-1 failed physical trial in this revision (failure 1)', 'fit', 'manufacturing'):
+                     'arm-1 failed physical trial', 'fit', 'manufacturing'):
             self.assertIn(text, errors)
-        row, = m.history(self.root, lineage='panel-clip')
-        self.assertEqual((row['job'], row['feature'], row['pose'], row['alignment'], row['material']),
-                         ('clip-r2', 'arm-1', 'side', 0, MATERIAL))
+        row, = m.history(self.root, kind='latch')
+        self.assertEqual((row['kind'], row['alignment'], row['material'], row['travel_mm'], row['source']),
+                         ('snap', 0, MATERIAL, .9, 'clip-r2'))
+        # Closed-form cantilever strain 1.5 t d / L^2. Doubling the travel doubles it.
+        self.assertAlmostEqual(row['strain'], 1.5*1.6*.9/12**2, places=5)
+        self.assertAlmostEqual(m.strain(SECTION, 1.8), 2*m.strain(SECTION, .9), places=5)
+        self.assertIsNone(m.strain({}, .9))
         self.assertEqual(row['hypotheses'], ['Root bending opened a layer interface'])
-        self.assertEqual(m.history(self.root, lineage='other'), [])
+        self.assertEqual(m.history(self.root, kind='boss'), [])
+        self.assertEqual(m.history(self.root, kind='other'), [])
 
-        # The same design under a new name is blocked until the failure is compared.
-        repeat = self.make('clip-r3')
+        # An unrelated part with a similar feature is held until the failure is compared. The source part is never named.
+        repeat = self.make('door-latch')
         errors = self.run_gate(job=repeat, stage='preflight')
-        self.assertEqual(errors, ['earlier failure 1 in clip-r2 needs a comparison and what changed before this design is reused'])
-        self.assertTrue(any('Earlier failure 1 in clip-r2 at arm-1 — observed: Arm broke on first insertion' in n
-                            for n in workflow.report(repeat, 'preflight')['notices']))
+        self.assertEqual(errors, ['earlier snap failure 1 under similar conditions needs a comparison and what changed (arm-1)'])
+        notices = workflow.report(repeat, 'preflight')['notices']
+        self.assertTrue(any(n.startswith(f'Earlier snap failure 1 in {MATERIAL} at alignment 0, strain 0.015 — observed: Arm broke') for n in notices))
+        self.assertNotIn('clip-r2', ' '.join(errors+notices))
+        # Renaming the source job changes nothing. No lookup depends on which part failed.
+        with closing(sqlite3.connect(self.root/'local/calibration.sqlite3')) as conn, conn:
+            conn.execute("UPDATE learnings SET source='renamed'")
+        self.assertEqual(workflow.report(repeat, 'preflight')['notices'], notices)
+        # A feature of another type, or one bent to well under the failed strain, is a different condition.
+        self.assertEqual(self.run_gate(lambda d, r: r['features'][0].update(kind='boss'), job=repeat, stage='preflight'), [])
+        mild = self.run_gate(lambda d, r: r['features'][0].update(kind='snap', motion=dict(opening_mm=9, hook_span_mm=9.6, seated_span_mm=9, clearance_mm=1)),
+                             job=repeat, stage='design')
+        self.assertFalse(any('earlier snap failure' in e for e in mild))
+        self.run_gate(lambda d, r: r['features'][0]['motion'].update(hook_span_mm=10.8), job=repeat, stage='preflight')
 
         def cite(changed, trial=True):
             def change(data, record):
@@ -675,7 +693,7 @@ class Job(unittest.TestCase):
         self.assertTrue(self.run_gate(cite(['colour']), job=repeat, stage='design'))
         self.assertEqual(self.run_gate(cite(['geometry', 'pose']), job=repeat), [])
         missing = self.run_gate(lambda d, r: r['prior_failures'][0].update(comparison='absent.md'), job=repeat)
-        self.assertTrue(any('earlier failure 1' in e for e in missing))
+        self.assertTrue(any('earlier snap failure 1' in e for e in missing))
         # Naming a new material clears nothing. Only a matched physical pass in the new condition does.
         self.assertEqual(self.run_gate(cite(['material']), job=repeat), [])
         errors = self.run_gate(cite(['material'], trial=False), job=repeat, stage='design')
@@ -691,9 +709,9 @@ class Job(unittest.TestCase):
         for stage in ('preflight', 'design', 'check'):
             self.assertEqual(self.run_gate(trial, job=coupon, stage=stage), [])
         with self.assertRaises(ValueError):
-            m.record_failure(self.root, 'clip-r3', 'arm-9', ['Observed'])
+            m.record_failure(self.root, 'door-latch', 'arm-9', ['Observed'])
         with self.assertRaises(ValueError):
-            m.record_failure(self.root, 'clip-r3', 'arm-1', [])
+            m.record_failure(self.root, 'door-latch', 'arm-1', [])
 
     def test_cli_and_client_gates_agree(self):
         self.run_gate()
