@@ -2,7 +2,7 @@
 
 ![Design, verification and revision loop](architecture.svg)
 
-Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCraft for CAD and the Bambu server for slicing, inspection and the printer. The Python code in this repository is an offline evidence layer. It reads files, checks records and writes reports. It has no print transport.
+Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCraft for CAD and the Bambu server for slicing, inspection and the printer. All of them are part of a working setup. The Python code in this repository is an evidence layer without device access. It reads files, checks records and writes reports. It has no print transport.
 
 ## Where things live
 
@@ -11,7 +11,7 @@ Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCr
 | Development checkout | Code, tests, AGENTS.md, skills and docs |
 | Daily workspace | The installed software under system/, linked entry points and the private jobs/ and local/. No Git metadata |
 | jobs/NAME | One revision and one plate: brief, CAD, exports, slice, reports and review.json |
-| local/ | Machine profile, calibration and failure history, and the optional printer connection file |
+| local/ | Machine profile, calibration and failure history, and the printer connection file |
 
 ## Who produces what
 
@@ -36,7 +36,7 @@ Failures are stored in the private history by feature type, layer alignment and 
 
 - `dtp.integrations` locates the CAD CLI, the Studio executable, the preset catalogue and the preview interpreter. A path on disk says nothing about an active MCP connection.
 - `dtp.studio` is the only way Studio is started. On macOS it refuses to launch under the Codex sandbox before a process is created. Reading existing archives needs no Studio.
-- Only the separate Bambu server talks to the printer. The optional launcher in `client_bridge.py` reads the private LAN settings when it starts that server, checks file permissions, compares the saved model with the active profile and passes the settings through the child process environment.
+- Only the separate Bambu server talks to the printer. The launcher in `client_bridge.py` reads the private LAN settings when it starts that server, checks file permissions, compares the saved model with the active profile and passes the settings through the child process environment.
 - Job lookup reads the daily root and the current root. It never redirects writes.
 - The [Orca reader](orcaslicer.md) reads saved archives and returns pending evidence.
 - The drying planner reads a four-slot snapshot and reports blockers. It never starts hardware.
@@ -46,7 +46,7 @@ Failures are stored in the private history by feature type, layer alignment and 
 
 Codex and Claude Code run the Python utilities directly. Claude Code imports AGENTS.md through CLAUDE.md.
 
-`client_bridge.py` is an optional stdio MCP server for a client without shell access. It offers the review gate, the force and orientation tools, the guide, a redacted doctor, [geometry checks](screen.md), [orientation studies](improve.md), section comparison and [Studio experiments](experiments.md). It cannot dispatch a print. The setup wizard adds only missing client entries and leaves existing server definitions unchanged.
+`client_bridge.py` is a stdio MCP server that gives every client the same checks as tools. It offers the review gate, the force and orientation tools, the guide, a redacted doctor, [geometry checks](screen.md), [orientation studies](improve.md), section comparison and [Studio experiments](experiments.md). It cannot dispatch a print. The setup wizard adds only missing client entries and leaves existing server definitions unchanged.
 
 ## Shared plates and experiments
 

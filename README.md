@@ -3,12 +3,12 @@
 <p align="center"><img width="144" src="docs/logo.png" alt="Design to Print logo"></p>
 
 <p align="center">
-  <a href="https://github.com/sundholmm/design-to-print/actions/workflows/offline.yml"><img src="https://github.com/sundholmm/design-to-print/actions/workflows/offline.yml/badge.svg" alt="Offline verification"></a>
+  <a href="https://github.com/sundholmm/design-to-print/actions/workflows/offline.yml"><img src="https://github.com/sundholmm/design-to-print/actions/workflows/offline.yml/badge.svg" alt="Tests"></a>
 </p>
 
 Design to Print lets Codex or Claude take a part from a description, sketch or photo to an editable CAD model and a reviewed slice. It is for people who 3D print parts that have to fit and work, and who would rather find the problem on screen than in a failed print.
 
-[Why](#why) · [What it looks like](#what-it-looks-like) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Status](#status-and-limitations) · [Documentation](#documentation)
+[Why](#why) · [What it looks like](#what-it-looks-like) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Documentation](#documentation)
 
 ## Why
 
@@ -39,15 +39,16 @@ This picture is a geometric estimate. Strength, supports and finish are checked 
 
 ### What you need
 
-| Item | Used for | Needed |
-|---|---|---|
-| macOS, Git and Python 3.12 or newer with SQLite | Installer and all tools | Yes |
-| Codex, Claude Code or Claude Desktop | The assistant that runs the workflow | Yes |
-| [SolidCraft](https://solidcraft.io/download/) | Editable CAD | Optional |
-| Bambu Studio | Slicing and toolpath review | Optional |
-| A Bambu Lab printer on your network | Live status and approved prints | Optional |
+| Item | Used for |
+|---|---|
+| macOS, Git and Python 3.12 or newer with SQLite | Installer and all tools |
+| Codex, Claude Code or Claude Desktop | The assistant that runs the workflow |
+| [SolidCraft](https://solidcraft.io/download/) | Editable CAD |
+| Bambu Studio | Slicing and toolpath review |
+| Node 24 with npx | Runs the printer server |
+| A Bambu Lab printer on your network | Live status and approved prints |
 
-The planning and geometry tools work without the optional apps or a printer.
+Install the apps and Node before you run the installer, so it can connect them.
 
 ### Install
 
@@ -57,7 +58,34 @@ cd design-to-print
 ./install.sh
 ```
 
-The installer creates a private workspace at `~/DesignToPrint` and walks you through setup. Press Return to skip any optional step.
+The installer creates a private workspace at `~/DesignToPrint` and walks you through the printer profile, the private printer connection and the tools for your client.
+
+Then add the packages for the geometry screen and the visual comparisons.
+
+```sh
+cd ~/DesignToPrint
+./install.sh --previews
+```
+
+### Connect the tools
+
+The assistant reaches CAD, the slicer and the printer through three MCP servers. The installer shows each entry before it adds it to your client. Say yes to all three.
+
+| Server | What the assistant does with it | Where it comes from |
+|---|---|---|
+| `solidcraft` | Builds, measures and exports the model | The command-line tool inside the SolidCraft app |
+| `bambu-printer` | Slices, inspects the sliced file and reads printer status | [bambu-printer-mcp](https://github.com/DMontgomery40/bambu-printer-mcp), a third-party package the installer pins and starts with npx |
+| `design-to-print` | Runs the review gate, the geometry screen and the other checks in this repository | `client_bridge.py` in your workspace |
+
+To add a server later, preview the entry from your workspace and repeat the command with `--apply`. Clients are `codex`, `claude-code` and `claude-desktop`.
+
+```sh
+python3 -m dtp configure claude-code solidcraft
+```
+
+Restart your client afterwards. `python3 -m dtp doctor` lists the servers each client has under `configured_entries`.
+
+The printer server can control hardware. Read [its source](https://github.com/DMontgomery40/bambu-printer-mcp) before you enable it and keep tool approvals on in your client.
 
 ### Start your first part
 
@@ -67,11 +95,11 @@ Open the workspace in your client.
 |---|---|
 | Claude Code | Run `claude` in `~/DesignToPrint`, then `/getting-started` |
 | Codex | Open `~/DesignToPrint` as a project and ask “Run getting started and show what is installed.” |
-| Claude Desktop | Follow the [setup guide](QUICKSTART.md#2-choose-a-client) |
+| Claude Desktop | Follow the [setup guide](QUICKSTART.md#4-connect-your-client) |
 
 Then describe what you want to make. The system ships no sample parts, so the first job is your own.
 
-The [setup guide](QUICKSTART.md) covers a first run without an assistant, client configuration, SolidCraft and the optional printer connection.
+The [setup guide](QUICKSTART.md) covers each step in detail: the apps, client configuration, the live SolidCraft connection and the printer connection.
 
 ## How a job goes
 
@@ -89,7 +117,7 @@ Each job keeps its brief, native CAD, STEP and STL files, slicer project, sliced
 
 | Command | What it does |
 |---|---|
-| `python3 -m dtp doctor` | Shows what is installed and whether Studio can export in this session |
+| `python3 -m dtp doctor` | Shows what is installed, which servers each client has and whether Studio can export in this session |
 | `python3 workflow.py init NAME` | Starts a new job |
 | `python3 workflow.py preflight NAME` | Checks loads and print orientation before modeling |
 | `python3 workflow.py design NAME` | Lists unresolved design findings before slicing |
@@ -98,31 +126,20 @@ Each job keeps its brief, native CAD, STEP and STL files, slicer project, sliced
 
 Your assistant runs the same checks through its tools, so you rarely need to type these yourself.
 
-## Status and limitations
-
-Design to Print is experimental and under active development. Commands, records and checks can change between commits.
-
-- **Platforms.** The full workflow is developed on macOS. CI runs the offline tests on Linux with Python 3.12 to 3.15 and the offline core on Windows x64. See [Windows](docs/windows.md).
-- **Slicer.** Bambu Studio is the supported slicer. For [OrcaSlicer](docs/orcaslicer.md) there is only an experimental reader for saved exports.
-- **No strength calculation.** The checks cover geometry, orientation and bookkeeping. Physical fit, strength and finish need a printed trial. A test piece that fits shows fit under the tested conditions. Durability needs a trial with representative loads, cycles, temperature and time.
-- **Photos.** Scale is not recovered automatically. Measurements from a photo need a known reference in the same plane.
-- **Generic by design.** The tools carry no templates for particular parts. Your assistant models the part and the tools check the result.
-
-The [roadmap](ROADMAP.md) lists what comes next.
-
 ## Documentation
 
 | Topic | Read |
 |---|---|
-| First run, client setup and printer connection | [Setup guide](QUICKSTART.md) |
+| Apps, client setup and printer connection | [Setup guide](QUICKSTART.md) |
 | How the assistant designs for a good print | [Print quality](docs/quality.md) |
 | Loads, layer direction and print orientation | [Force and orientation review](docs/mechanics.md) |
 | Six lessons for functional parts and where each is checked | [Engineering lessons](docs/lessons.md) |
 | Thin walls, overhangs and build directions | [Geometry screen](docs/screen.md) |
-| Photo measurements, tolerances, costs and shared plates | [Offline tools](docs/offline.md) |
+| Photo measurements, tolerances, costs and shared plates | [Design and plate studies](docs/offline.md) |
 | Workspace, updates, rollback and private files | [Workspace and privacy](docs/workspace.md) |
 | Records, fit plans and snap interfaces | [Technical reference](docs/reference.md) |
 | Components and trust boundaries | [Architecture](docs/architecture.md) |
+| What comes next | [Roadmap](ROADMAP.md) |
 
 The full procedure your assistant follows is in [AGENTS.md](AGENTS.md).
 
@@ -136,7 +153,7 @@ To work on the code, clone the repository and run the tests from its root.
 python3 -m unittest -v
 ```
 
-For the full suite including the optional visual comparisons, install the preview environment once.
+For the full suite including the visual comparisons, install the preview environment once.
 
 ```sh
 ./install.sh --previews

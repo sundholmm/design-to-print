@@ -17,7 +17,7 @@ Use `python3 -m dtp find-job spacer` or `dtp_find_job` with a nonempty name frag
 | `./install.sh --rollback` | Restore the newest saved software version. The version replaced becomes the next rollback target. |
 | `./install.sh --offline` | Legacy in-place setup for checkout testing. No separate installation. |
 
-Close running clients during updates. Restart clients afterwards. The source checkout supplies the updater itself. Keep it current using normal Git practices. The installed setup wizard can be rerun from the workspace with `./install.sh`. Install optional visuals there with `./install.sh --previews`. Re-run this command if preview requirements change. The interpreter, packages and external apps are outside software rollback.
+Close running clients during updates. Restart clients afterwards. The source checkout supplies the updater itself. Keep it current using normal Git practices. The installed setup wizard can be rerun from the workspace with `./install.sh`. Install the visual tools there with `./install.sh --previews`. Re-run this command if preview requirements change. The interpreter, packages and external apps are outside software rollback.
 
 ## Preview environments and tools
 
@@ -36,4 +36,4 @@ The resolver accepts absolute paths via `DTP_SOLIDCRAFT_CLI`, `DTP_STUDIO` and `
 
 ## Development checks
 
-Run `python3 -m unittest -v` at the checkout root to discover the core suite in `tests/`. To run one module, use its package name, for example `python3 -m unittest -v tests.test_mesh`. After `./install.sh --previews`, run `local/preview-env/bin/python -m unittest -v` there to include the optional comparisons. `./install.sh --engineering` adds the [independent mesh checks](screen.md#independent-mesh-checks) and their tests. Workspace tests use a temporary Git origin, exercise updates and rollback and verify private files survive.
+Run `python3 -m unittest -v` at the checkout root to discover the core suite in `tests/`. To run one module, use its package name, for example `python3 -m unittest -v tests.test_mesh`. After `./install.sh --previews`, run `local/preview-env/bin/python -m unittest -v` there to include the visual comparisons. `./install.sh --engineering` adds the [independent mesh checks](screen.md#independent-mesh-checks) and their tests. Workspace tests use a temporary Git origin, exercise updates and rollback and verify private files survive.

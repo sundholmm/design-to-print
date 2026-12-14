@@ -55,7 +55,7 @@ if [ "$#" -eq 1 ] && [ "$1" = --offline ]; then
   exit 0
 fi
 if [ "$#" -eq 0 ] && [ -t 0 ] && ! command -v npx >/dev/null && command -v brew >/dev/null; then
-  printf 'Optional Bambu MCP needs Node with npx. Install Node using Homebrew? [y/N] '
+  printf 'The Bambu MCP needs Node with npx. Install Node using Homebrew? [y/N] '
   read -r answer
   case "$answer" in y|Y|yes) brew install node ;; esac
 fi

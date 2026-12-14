@@ -1,6 +1,6 @@
 # Windows
 
-Only the offline core runs on Windows. [CI](../.github/workflows/offline.yml) tests it on Windows x64 with Python 3.12 and 3.15, from a path with spaces and accented characters. The installer, daily workspace, CAD, slicing and printer connection are macOS only.
+Only the core checks run on Windows. [CI](../.github/workflows/offline.yml) tests it on Windows x64 with Python 3.12 and 3.15, from a path with spaces and accented characters. The installer, daily workspace, CAD, slicing and printer connection are macOS only.
 
 ## Smoke test
 

@@ -4,7 +4,7 @@ A beginner can describe the object in their own words. The assistant owns the ma
 
 ## From brief to design
 
-1. Read the brief and references. Run `dtp_quality` or the offline command below before committing to geometry. Use a short sanitized description on the command line. The assistant interprets the full request, including negations, photos and other languages. English keyword matches are reminders and can be wrong. Add missed topics, dismiss irrelevant ones and preserve explicit requirements.
+1. Read the brief and references. Run `dtp_quality` or the command below before committing to geometry. Use a short sanitized description on the command line. The assistant interprets the full request, including negations, photos and other languages. English keyword matches are reminders and can be wrong. Add missed topics, dismiss irrelevant ones and preserve explicit requirements.
 2. In the private brief identify the viewing direction, priority faces and touch surfaces, hidden regions, must-pass requirements and preferences in order. Separate stated constraints from reversible design choices. Default to function and safety first, then visible finish and ease of use, then waste and time. Respect the user's priorities within feasible choices.
 3. For any loaded feature follow the [force and orientation review](mechanics.md) before CAD. Question the approach first and answer the objections to it. Record the loads, find the likely fracture and its local tensile axis, and compare the current pose with a tilt near 45° and a side pose. Run `python3 workflow.py preflight NAME`. The planner's `mechanics` block lists the evidence the gates will ask for. A convenient bed face or a clean slice never offsets tension across layers at a critical root. Apply the [engineering lessons](lessons.md) on roles, whole motion, clean surfaces and matching the test to the claim.
 4. For each consequential trade-off sketch at least two viable approaches where possible. Record the choice, rejected alternative, reason, uncertainty and test in the job. Retrieve the applicable Bambu guidance. Check the actual material documentation and installed process before choosing numbers. Leave gaps explicit if tools or references are unavailable.
@@ -17,7 +17,7 @@ Before CAD, ask for a side view and an end view of an intact tooth. Mark the fla
 
 Compare those same sections in the exported model and inspect the sliced paths there. A previous model can show what changed but cannot establish the original dimensions. For travel, recovery and what to do after a break see the [force and orientation review](mechanics.md#after-a-failure).
 
-## Try it offline
+## Commands
 
 ```sh
 python3 -m dtp quality "A desk organizer with three pockets and raised lettering"
@@ -26,7 +26,7 @@ python3 -m dtp quality "The lid has stringing and a rough top"
 python3 -m dtp rank docs/quality-example.json
 ```
 
-The same operations are available through the local client bridge as `dtp_quality` and `dtp_rank`. No additional packages, printer access or file writes are needed. Save decisions with the private job. Topic hints include pockets, flat, curves, load, stand, fit, flex, detail and colour.
+The same operations are available through the local client bridge as `dtp_quality` and `dtp_rank`. They write no files. Save decisions with the private job. Topic hints include pockets, flat, curves, load, stand, fit, flex, detail and colour.
 
 ### Example conversation
 

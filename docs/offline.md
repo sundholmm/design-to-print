@@ -1,6 +1,6 @@
-# Offline design and plate studies
+# Design and plate studies
 
-These tools work without a printer connection. Use a fresh name for each job and keep inputs under jobs/ or local/. The examples use fictional dimensions. Use the preview Python for CAD, photos, geometry and Studio work. In a daily workspace run commands from its root.
+These tools read saved files and never contact the printer. Use a fresh name for each job and keep inputs under jobs/ or local/. The examples use fictional dimensions. Use the preview Python for CAD, photos, geometry and Studio work. In a daily workspace run commands from its root.
 
 ## Client tools
 

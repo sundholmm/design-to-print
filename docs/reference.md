@@ -12,9 +12,9 @@
 
 Run Git commands only from the development checkout. Commit workflow improvements and sanitized examples only. Keep real projects, credentials and printer-specific calibration local. Ignore rules do not protect secrets pasted into tracked files. Review staged changes before publishing.
 
-## Offline setup and calibration
+## Setup and calibration
 
-Run from your workspace with Python 3.12 or newer including SQLite. These offline commands use only the standard library. The optional visual preview has a separate environment.
+Run from your workspace with Python 3.12 or newer including SQLite. These commands use only the standard library. The visual preview has a separate environment.
 
 ```sh
 python3 -m dtp setup

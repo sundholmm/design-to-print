@@ -94,7 +94,7 @@ def connection(root):
         print('Use a trusted local network. Read the printer warnings before enabling Developer Mode.')
         if not yes('Is Settings → LAN Only enabled on the P2S?') or not yes(
                 'Is Settings → LAN Only → Developer Mode enabled for direct LAN control?'):
-            print('Skipped LAN setup. Offline tools still work.')
+            print('Skipped LAN setup. Rerun setup-lan once both are enabled.')
             return
         print('Find the access code on the printer LAN settings screen.')
     else:
@@ -225,7 +225,7 @@ def diagnostics(root):
 
 
 def wizard(root):
-    print('All steps are optional. No printer will be contacted.')
+    print('No printer will be contacted.')
     if yes('Set up a printer profile?'):
         printer(root)
     if any('bambu-printer' in names for names in diagnostics(root)['configured_entries'].values()):
@@ -233,7 +233,7 @@ def wizard(root):
     if (context(root).get('printer') and not (root / 'local/connection.json').exists()
             and yes('Set up a private direct LAN connection for a new Bambu MCP entry?')):
         connection(root)
-    print('Desktop use without a shell requires design-to-print. SolidCraft and Bambu servers are optional.')
+    print('Add all three servers to the client you use: design-to-print, solidcraft and bambu-printer.')
     for client in CLIENTS:
         if not yes(f'Configure {client}?'):
             continue

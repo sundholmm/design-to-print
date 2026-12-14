@@ -3,7 +3,7 @@ name: getting-started
 description: Check a fresh design-to-print checkout and start the user's first job in Codex or Claude Code.
 ---
 
-From the project root read QUICKSTART.md. Run ./install.sh --offline, then python3 -m dtp doctor. Report what is installed, what is optional and what is missing. The system ships no sample parts. A first run starts from the user's own part.
+From the project root read QUICKSTART.md. Run ./install.sh --offline, then python3 -m dtp doctor. Report what is installed and what is missing. SolidCraft, Bambu Studio, Node, the preview environment and the solidcraft, bambu-printer and design-to-print servers are all needed. For each missing item give the matching step from QUICKSTART.md. The system ships no sample parts. A first run starts from the user's own part.
 
 Ask what the user wants to make. Run python3 workflow.py init NAME for a fresh job and follow AGENTS.md from the brief onward. Do not change the user's open design. Stop before slicing unless asked.
 

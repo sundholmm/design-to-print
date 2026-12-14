@@ -177,9 +177,7 @@ An earlier failure under similar conditions also reopens the [approach](#questio
 
 When the governing instructions allow the user to accept a risk, record it in `exceptions` with the exact `revision`, `plate` and slice `sha256`, a reason and an evidence file. The check prints it as a note. The missing or failed evidence stays listed and the result stays incomplete. An exception for another revision, plate or slice is an error. Nothing here dispatches a print.
 
-## Try it offline
-
-No printer, CAD or private data is needed.
+## Commands
 
 ```sh
 python3 -m dtp mechanics preflight docs/mechanics-example.json
