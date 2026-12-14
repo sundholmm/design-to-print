@@ -8,7 +8,15 @@
 
 Design to Print lets Codex or Claude take a part from a description, sketch or photo to an editable CAD model and a reviewed slice. It is for people who 3D print parts that have to fit and work, and who would rather find the problem on screen than in a failed print.
 
-[Why](#why) · [What it looks like](#what-it-looks-like) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Documentation](#documentation)
+You talk to your assistant in plain language.
+
+> I want to make a part that mounts on existing hardware. Here are two photos. Ask me for the measurements you need, show me a measured model and a small test piece, and stop before printing.
+
+The assistant asks for the measurements, builds the model in SolidCraft, checks it, slices it in Bambu Studio and shows you what it found. Nothing prints until you approve.
+
+[![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision](docs/architecture.svg)](docs/architecture.md)
+
+[Why](#why) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Documentation](#documentation)
 
 ## Why
 
@@ -22,18 +30,6 @@ Design to Print gives the assistant a procedure to follow and tools to check its
 - **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part.
 - **It argues against its own idea first.** Before modeling, the assistant asks whether the feature is needed at all, compares simpler alternatives and answers the objections to the idea it chose.
 - **You stay in control.** Nothing prints, heats or changes an open design without your explicit approval. Your files stay on your computer.
-
-## What it looks like
-
-You talk to your assistant in plain language.
-
-> I want to make a part that mounts on existing hardware. Here are two photos. Ask me for the measurements you need, show me a measured model and a small test piece, and stop before printing.
-
-The assistant asks for measurements, builds the model and shows what it found. Below is the geometry screen for an example part. It compares build directions and marks thin walls, overhangs and sharp inside corners.
-
-![Geometry screen comparing build directions and wall thickness for an example part](docs/screen-example.png)
-
-This picture is a geometric estimate. Strength, supports and finish are checked separately. See [the geometry screen](docs/screen.md).
 
 ## Quick start
 
@@ -83,7 +79,7 @@ To add a server later, preview the entry from your workspace and repeat the comm
 python3 -m dtp configure claude-code solidcraft
 ```
 
-Restart your client afterwards. `python3 -m dtp doctor` lists the servers each client has under `configured_entries`.
+Restart your client afterwards. `python3 -m dtp doctor` lists the servers each client has under `configured_entries`. If a server is missing when you start a job, the assistant stops and points you to the setup step.
 
 The printer server can control hardware. Read [its source](https://github.com/DMontgomery40/bambu-printer-mcp) before you enable it and keep tool approvals on in your client.
 

@@ -1,36 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="264" viewBox="0 0 1040 264" role="img" aria-labelledby="title description">
-  <title id="title">From an idea to a reviewed design</title>
-  <desc id="description">The assistant flags print and assembly risks before design choices and waits for your answer or dismissal. Numbered diagrams with plain-language tables lead to one reply template for missing sizes. Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. Loads and print orientation are compared before modeling and checked again on the sliced plate. Tension across layers at a critical root holds a full part until a matching physical trial passes. Snap sections and motion clearance are checked before release. Geometry findings require decisions and evidence. Compare ledges across revisions before slicing. Compatible parts can use different object settings on one plate. Review drying separately. Intent constrains the design. Saved Orca replay remains experimental. Matched trials can inform new coupons. You review the final plate before printing.</desc>
-  <rect width="1040" height="264" rx="20" fill="#102c36"/>
-  <g fill="none" stroke="#70969b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M197 110h40m-7-7 7 7-7 7M395 110h40m-7-7 7 7-7 7M600 110h40m-7-7 7 7-7 7M810 110h40m-7-7 7 7-7 7"/>
-    <path stroke="#f1bc64" d="M725 177v24q0 12-12 12H666m-292 0H327q-12 0-12-12v-24m-7 7 7-7 7 7M520 175v16"/>
-  </g>
-  <g stroke="#77e0ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M91 32h38a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7h-17l-15 11V67h-6a7 7 0 0 1-7-7V39a7 7 0 0 1 7-7zM97 46h25M97 55h15"/>
-    <path d="M315 27l24 13v26l-24 13-24-13V40zM291 40l24 13 24-13m-24 13v26M303 34l24 13v12"/>
-    <circle cx="516" cy="48" r="20"/>
-    <path d="M530 63l15 15M506 48l7 7 13-15"/>
-    <path d="M700 43l25-13 25 13-25 13zM700 54l25 13 25-13M700 65l25 13 25-13"/>
-    <circle cx="931" cy="53" r="25" fill="#77e0ce"/>
-    <path stroke="#102c36" stroke-width="4" d="M919 53l8 8 16-17"/>
-  </g>
-  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
-    <g fill="#f3f8f6" font-size="21" font-weight="bold">
-      <text x="110" y="116">Codex or Claude</text>
-      <text x="315" y="116">SolidCraft</text>
-      <text x="520" y="116">Python checks</text>
-      <text x="725" y="116">Bambu Studio</text>
-      <text x="931" y="116">Your review</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="304" viewBox="0 0 1260 304" role="img" aria-labelledby="title description">
+  <title id="title">From an idea to a reviewed design and an approved print</title>
+  <desc id="description">Codex or Claude takes the brief, compares and critiques the approach, and compares loads and print orientation before modeling. It asks for missing sizes with numbered diagrams, plain-language tables and one reply template, and waits for your answer. It builds editable parts in SolidCraft through the solidcraft MCP server. The Python checks in this repository, offered through the design-to-print MCP server, cover forces, fit and ledges. Geometry findings require decisions and evidence. Bambu Studio, reached through the bambu-printer MCP server, slices the plate, and the paths and each object's pose are checked on the sliced plate. Compatible parts can use different object settings on one plate. You review the plate, the trials and drying. The printer, also reached through the bambu-printer MCP server, is used only after your approval. Tension across layers at a critical root holds a full part until a matching physical trial passes. Findings, your review and printed trials lead to a new revision, back in the plan or the model. What a trial teaches is stored for later parts.</desc>
+  <rect width="1260" height="304" rx="20" fill="#102c36"/>
+  <g transform="translate(14 0)">
+    <g fill="none" stroke="#70969b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M197 110h40m-7-7 7 7-7 7M395 110h40m-7-7 7 7-7 7M600 110h40m-7-7 7 7-7 7M810 110h40m-7-7 7 7-7 7"/>
+      <path stroke-dasharray="5 7" d="M1012 110h40"/>
+      <path d="M1045 103l7 7-7 7"/>
+      <path stroke="#f1bc64" d="M1135 198v12q0 12-12 12H122q-12 0-12-12v-12m-7 7 7-7 7 7M931 198v24M725 198v24M520 198v24M315 222v-24m-7 7 7-7 7 7"/>
     </g>
-    <g fill="#bedaDC" font-size="18">
-      <text x="110" y="148">Brief, loads &amp; poses</text>
-      <text x="315" y="148">Editable parts</text>
-      <text x="520" y="148">Forces, fit &amp; ledges</text>
-      <text x="725" y="148">Paths &amp; object poses</text>
-      <text x="931" y="148">Plate, trials &amp; drying</text>
+    <g stroke="#77e0ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M91 32h38a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7h-17l-15 11V67h-6a7 7 0 0 1-7-7V39a7 7 0 0 1 7-7zM97 46h25M97 55h15"/>
+      <path d="M315 27l24 13v26l-24 13-24-13V40zM291 40l24 13 24-13m-24 13v26M303 34l24 13v12"/>
+      <circle cx="516" cy="48" r="20"/>
+      <path d="M530 63l15 15M506 48l7 7 13-15"/>
+      <path d="M700 43l25-13 25 13-25 13zM700 54l25 13 25-13M700 65l25 13 25-13"/>
+      <circle cx="931" cy="53" r="25" fill="#77e0ce"/>
+      <path stroke="#102c36" stroke-width="4" d="M919 53l8 8 16-17"/>
+      <path d="M1109 78V29h52v49M1109 40h52M1127 40v9h16v-9M1135 49v6M1103 78h64M1123 78V66h24v12"/>
     </g>
-    <text x="520" y="220" font-size="18" font-weight="bold" fill="#f1bc64">Review fixes and recheck</text>
-    <text x="520" y="247" font-size="15" fill="#bedadc">Local checks · Experimental Orca replay · Matched measurements guide new coupons</text>
+    <g fill="none" stroke="#3f6f78" stroke-width="1.5">
+      <rect x="246" y="162" width="138" height="26" rx="13"/>
+      <rect x="430" y="162" width="180" height="26" rx="13"/>
+      <rect x="644" y="162" width="162" height="26" rx="13"/>
+      <rect x="1054" y="162" width="162" height="26" rx="13"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+      <g fill="#f3f8f6" font-size="21" font-weight="bold">
+        <text x="110" y="116">Codex or Claude</text>
+        <text x="315" y="116">SolidCraft</text>
+        <text x="520" y="116">Python checks</text>
+        <text x="725" y="116">Bambu Studio</text>
+        <text x="931" y="116">Your review</text>
+        <text x="1135" y="116">Printer</text>
+      </g>
+      <g fill="#bedadc" font-size="18">
+        <text x="110" y="148">Brief, approach &amp; loads</text>
+        <text x="315" y="148">Editable parts</text>
+        <text x="520" y="148">Forces, fit &amp; ledges</text>
+        <text x="725" y="148">Paths &amp; object poses</text>
+        <text x="931" y="148">Plate, trials &amp; drying</text>
+        <text x="1135" y="148">Only after approval</text>
+      </g>
+      <g fill="#77e0ce" font-size="14" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">
+        <text x="315" y="180">solidcraft MCP</text>
+        <text x="520" y="180">design-to-print MCP</text>
+        <text x="725" y="180">bambu-printer MCP</text>
+        <text x="1135" y="180">bambu-printer MCP</text>
+      </g>
+      <text x="622" y="254" font-size="18" font-weight="bold" fill="#f1bc64">Findings, your review and printed trials lead to a new revision</text>
+      <text x="622" y="283" font-size="15" fill="#bedadc">Nothing prints without your approval · What a trial teaches is stored for later parts</text>
+    </g>
   </g>
 </svg>

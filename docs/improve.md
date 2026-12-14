@@ -4,7 +4,7 @@ Ask the assistant to **check the part for thin or awkward features, compare bett
 
 ## Try an orientation change
 
-Install the [preview environment](../QUICKSTART.md#3-try-editable-cad-or-visual-comparisons) in the workspace. Use a fresh study name and replace `my-part` with the source job containing a binary STL in mm.
+Install the [preview environment](../QUICKSTART.md#2-install-the-workspace) in the workspace. Use a fresh study name and replace `my-part` with the source job containing a binary STL in mm.
 
 ```sh
 local/preview-env/bin/python -m dtp.improve placement-study --source my-part --file model.stl --layer 0.2

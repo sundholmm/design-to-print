@@ -29,7 +29,7 @@ Every measurement request, including follow-ups and physical trials, uses this f
 
 Use a free-text native question for values and reserve choices for decisions. Map replies to named features with units and source in the brief, leaving unknowns pending. Examples and drawings supply no measurements.
 
-## Offline work and Studio
+## Earlier work and Studio
 
 **Earlier work.** Use dtp_find_job or python3 -m dtp find-job FRAGMENT. Check the daily workspace and development checkout before declaring records missing. Search related names, compare briefs, revision evidence and actual proposals, and distinguish duplicate matches. Use --workspace for a known custom daily root. Keep writes in the intended workspace.
 
@@ -45,7 +45,7 @@ Use this workflow for physical design jobs in this project. Keep private data in
 
 ### 1. Start the job
 
-Run python3 workflow.py init NAME for a new job. Read local/profile.json. Check live MCP availability, SolidCraft version and active document, Bambu Studio version, nozzle, plate and material. Use read-only status if authorized. If unavailable, continue offline with uncertainties recorded. Never substitute another machine preset.
+Run python3 workflow.py init NAME for a new job. Read local/profile.json. Check live MCP availability, SolidCraft version and active document, Bambu Studio version, nozzle, plate and material. Use read-only status if authorized. If the solidcraft or bambu-printer server is missing from the session, or the design-to-print tools are reachable neither as a server nor from the shell, stop before planning. Name what is missing, point to the matching step in QUICKSTART.md and resume when the user confirms the setup. A server that is present but cannot reach its app or the printer is recorded as an uncertainty. Never substitute another machine preset.
 
 ### 2. Plan before CAD
 

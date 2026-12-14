@@ -46,7 +46,7 @@ If a Bambu server entry already works in your client, keep it and skip the crede
 
 ## 4. Connect your client
 
-The assistant works through three MCP servers. Add all three to the client you use.
+The assistant works through three MCP servers. Add all three to the client you use. If one is missing when you start a job, the assistant stops and points you back here.
 
 | Server | What it does | How it starts |
 |---|---|---|

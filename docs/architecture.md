@@ -1,8 +1,8 @@
 # Architecture and trust boundaries
 
-![Design, verification and revision loop](architecture.svg)
+![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision](architecture.svg)
 
-Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCraft for CAD and the Bambu server for slicing, inspection and the printer. All of them are part of a working setup. The Python code in this repository is an evidence layer without device access. It reads files, checks records and writes reports. It has no print transport.
+Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCraft for CAD and the Bambu server for slicing, inspection and the printer. All of them are part of a working setup, and the assistant stops at the start of a job when one is missing. The Python code in this repository is an evidence layer without device access. It reads files, checks records and writes reports. It has no print transport.
 
 ## Where things live
 
