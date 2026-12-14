@@ -9,11 +9,11 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dtp.paths import ROOT
+from dtp.paths import ROOT, find_jobs
 from dtp.integrations import preview_python
 from dtp.organizer import Brief, DividerBrief
 
-from dtp import intent, demo, local, onboard, quality, drying, choices, patterns, engineering
+from dtp import studio, intent, demo, local, onboard, quality, drying, choices, patterns, engineering
 
 def offline_tool(name,description,required,properties):
     return dict(name=name,description=description,
@@ -86,13 +86,16 @@ TOOLS = [
                       'properties':{'name':{'type':'string'},'mode':{'type':'string','enum':['orientation','bracket']},
                                     'source':{'type':'string'},'file':{'type':'string'},
                                     **{k:{'type':'number'} for k in ('layer','minimum','min_gain','access_radius','max_added')}}}),
+    offline_tool('dtp_find_job','Find matching job names in daily and current workspaces. Read only.',
+                 ['query'],{'query':STRING}),
     dict(name='dtp_screen', description='Inspect a single closed binary job STL in mm. Compare six build '
          'directions, wall samples, overhangs and potential weak points. Optional minimum and line '
          'in mm, angle from vertical in degrees, tension axis and custom up in model coordinates. '
+         'Pass before and optionally before_file to compare a previous job in the same pose. '
          'Requires preview environment. Optional crosscheck requires --engineering. No CAD changes, slicing or printing.',
          inputSchema={'type':'object','required':['job'],'additionalProperties':False,
                       'properties':{'job':{'type':'string'},'file':{'type':'string'},
-                                    'crosscheck':{'type':'boolean'},
+                                    'before':STRING,'before_file':STRING,'crosscheck':{'type':'boolean'},
                                     **{k:{'type':'number'} for k in ('minimum','line','spacing','angle')},
                                     **{k:{'type':'array','minItems':3,'maxItems':3,'items':{'type':'number'}}
                                        for k in ('tension','up')}}}),
@@ -215,6 +218,11 @@ def experiment(name, jobs, probe_y, widths=None, heights=None, minimums=None):
     command.extend(['--probe-y',*numbers(probe_y)])
     try:
         subprocess.run(command,cwd=ROOT,timeout=600,check=True,capture_output=True)
+    except subprocess.CalledProcessError as exc:
+        for message in studio.EXPORT_MESSAGES.values():
+            if message.encode() in exc.stderr:
+                return [text(message)]
+        raise ValueError from None
     except subprocess.SubprocessError:
         raise ValueError from None
     out = ROOT/'jobs'/name
@@ -265,6 +273,9 @@ def screen(job, file='model.stl', **options):
         return [text('Run ./install.sh --previews in the project terminal first.')]
     command = [python,'-m','dtp.screen',job,'--file='+file]
     for key, value in options.items():
+        if key in ('before','before_file') and isinstance(value,str):
+            command.append('--'+key.replace('_','-')+'='+value)
+            continue
         if key == 'crosscheck' and isinstance(value,bool):
             if value:
                 command.append('--crosscheck')
@@ -389,8 +400,10 @@ def offline_review(cmd, images, timeout=600):
         proc = subprocess.run([python,*cmd],cwd=ROOT,timeout=timeout,capture_output=True,text=True)
     except subprocess.SubprocessError:
         raise ValueError from None
-    if proc.returncode and 'Studio export needs macOS graphics access' in proc.stderr:
-        return [text('Studio needs an approved graphics session. No Studio process started. Review an existing slice or run in a graphics session.')]
+    if proc.returncode:
+        for message in studio.EXPORT_MESSAGES.values():
+            if message in proc.stderr:
+                return [text(message)]
     if not images:
         result = json.loads(proc.stdout)
         content = [text(json.dumps(result))]
@@ -487,6 +500,8 @@ def call(name, args):
         return layer_study(**args)
     if name == 'dtp_improve':
         return improve(**args)
+    if name == 'dtp_find_job':
+        return [text(json.dumps(find_jobs(args['query'])))]
     if name == 'dtp_screen':
         return screen(**args)
     if name == 'dtp_redesign':

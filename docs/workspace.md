@@ -2,6 +2,10 @@
 
 The Git checkout holds reusable code and examples. Open **~/DesignToPrint** in Codex or Claude Code for daily work. The installer creates this private directory outside Git and links the assistants, commands and documentation to the active software under system/. It uses Python 3.12 or newer with SQLite on macOS. No Git repository is created there.
 
+## Find prior work
+
+Use `python3 -m dtp find-job spacer` or `dtp_find_job` with a nonempty name fragment. From development this checks `~/DesignToPrint/jobs` first and the checkout second. For a custom installation supply `--workspace PATH` on the command line. In daily use lookup stays in the active workspace by default. It returns matching job directories with review records, keeps duplicate names visible and never changes the write destination. Confirm identity from the brief and review before using a revision.
+
 ## From the development checkout
 
 | Command | Effect |

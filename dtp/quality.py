@@ -42,6 +42,13 @@ BASE = {
         'Small irregularities stand out on repeated features. Rounding can consume clearance.',
         'Compare matched front, side and hand-use views. Remeasure openings and edge clearance.',
         'style geometry'),
+    'layer_support': rule(
+        'Choose a bed face before CAD. Trace each outward step from the layer below. '
+        'For a flange or boss, propose a taper into the barrel. For a ledge, compare a chamfer, '
+        'reorientation or anchored bridge. Preserve seating faces, thickness, fit and motion.',
+        'An abrupt shelf can start over air even on a closed mesh.',
+        'Measure the rise and run, check space for added material, compare revisions and inspect sliced paths.',
+        'geometry preflight'),
     'orientation': rule(
         'Compare a stable bed face with an orientation protecting the most visible face. '
         'Keep support contacts off show faces and out of blind pockets. Try a printable bevel '
@@ -309,6 +316,23 @@ def corrections(report):
     proposals = []
     poses = report['orientations']
     initial = poses['candidates'][0]
+    for plane in report.get('ledges', []):
+        width = plane['ring_width_mm']
+        trial = (f'Possible ring, radial width {width:.2f} mm. If external, trial a taper rising '
+                 f'at least {width:.2f} mm into the barrel. ' if width else
+                 'For a free flange underside trial a taper or chamfer with rise at least equal to run. ')
+        proposals.append(dict(action='review_ledge', **plane,
+            check=f"+Z height {plane['z_mm']:.4f} mm, {plane['area_mm2']:.3f} mm² horizontal underside. "
+                  'Locate each ledge and check bridge anchors. ' + trial +
+                  'Protect seating faces, bore and clearance. Compare orientations if constrained.'))
+    if 'comparison' in report:
+        proposals.append(dict(action='verify_revision', check=report['comparison']['scope']))
+    if report['thickness'].get('line',{}).get('below_samples'):
+        proposals.append(dict(action='verify_width', check='Inspect narrow walls for continuous sliced paths.'))
+    if report['thickness']['unknown']:
+        proposals.append(dict(action='verify_thickness', check='Cross-check ambiguous wall samples in CAD.'))
+    if initial['warnings']:
+        proposals.append(dict(action='verify_base', check='Check bed stability and contact in the selected pose.'))
     for label in poses['shortlist']:
         if label == '+Z' or '+Z' in poses['shortlist']:
             continue
@@ -329,7 +353,7 @@ def corrections(report):
         if profile['neck']:
             proposals.append(dict(action='inspect_section', axis=axis, **profile['neck'],
                                   check='Identify the load path before adding ribs. Preserve intentional openings.'))
-    if all(r['warnings'] or r['review_area_mm2'] > 0 for r in poses['candidates']):
+    if initial['review_area_mm2'] > 0:
         proposals.append(dict(action='review_underside',
                               check='Inspect anchors. Compare a local bevel or a split with the best stable pose.'))
     return proposals

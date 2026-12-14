@@ -11,7 +11,7 @@ from .cad import compare
 from .mesh import inspect, checked
 from .local import doctor, history, setup
 
-from .paths import ROOT
+from .paths import ROOT, find_jobs
 
 
 def main():
@@ -25,6 +25,9 @@ def main():
     advice.add_argument('--topic', choices=list(quality.EXTRA), action='append')
     rank = commands.add_parser('rank', help='Compare reviewer observations in a JSON file')
     rank.add_argument('file', type=Path)
+    lookup = commands.add_parser('find-job', help='Find job names in daily and development workspaces')
+    lookup.add_argument('query')
+    lookup.add_argument('--workspace', type=Path)
     diagnostics = commands.add_parser('doctor')
     diagnostics.add_argument('--solidcraft-port', type=int, help='Check a live local SolidCraft app')
     config = commands.add_parser('configure')
@@ -57,6 +60,9 @@ def main():
     cad.add_argument('--tolerance', type=float, required=True)
     args = parser.parse_args()
     try:
+        if args.action == 'find-job':
+            print(json.dumps(find_jobs(args.query,args.workspace),indent=2))
+            return
         if args.action == 'configure':
             return onboard.configure(ROOT, args.client, args.server, args.solidcraft_port, args.apply)
         if args.action in ('setup-printer', 'setup-lan', 'wizard'):

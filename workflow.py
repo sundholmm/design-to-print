@@ -39,7 +39,73 @@ Classify each source as measured, derived or estimated.
     (job / 'review.json').write_text(json.dumps(review, indent=2) + '\n')
 
 
-def check(job):
+def design_review(job, data, artifact):
+    from dtp import quality, underside
+    errors = []
+    remaining = {p.name for p in job.iterdir() if p.suffix.lower() == '.stl'}
+    names = data.get('screen_reports', [])
+    if not isinstance(names, list):
+        return ['invalid screen list']
+    if 'screen_report' in data:
+        names = [data['screen_report'], *names]
+    for name in names:
+        try:
+            path = artifact(name)
+            if not path or path.name != 'screen.json':
+                raise ValueError
+            report = json.loads(path.read_text())
+            if report['method'] != 'screen-v1' or report['job'] != job.name:
+                raise ValueError
+            source = artifact(report['file'])
+            if not source or digest(source) != report['sha256']:
+                raise ValueError
+            folder = Path(name).parent
+            for key in ('screen.png','samples.npz','roots.json'):
+                evidence = artifact(str(folder/key))
+                if not evidence or digest(evidence) != report['artifacts'][key]:
+                    raise ValueError
+            remaining.discard(report['file'])
+            if 'ledges' not in report:
+                errors.append('repeat geometry screen for design review')
+                continue
+            if (source.stat().st_size > 84+50*200000
+                    or report['ledges'] != underside.planes(source.read_bytes(),report['topology'])
+                    or report['proposals'] != quality.corrections(report)):
+                raise ValueError
+            if 'comparison' in report:
+                prior = artifact(str(folder/'before.stl'))
+                if (not prior or digest(prior) != report['comparison']['before_sha256']
+                        or report['comparison']['after_sha256'] != report['sha256']):
+                    raise ValueError
+            record = artifact(str(folder/'decisions.json'))
+            if not record:
+                errors.append('missing design review')
+            else:
+                errors.extend(underside.unresolved(report,digest(path),json.loads(record.read_text()),artifact))
+        except (ValueError, KeyError, TypeError, OSError, AttributeError, IndexError):
+            errors.append('missing, mismatched or changed geometry screen')
+    screened = set()
+    if remaining:
+        for report_path in job.glob('screen-*/screen.json'):
+            path = artifact(str(report_path.relative_to(job)))
+            if path:
+                try:
+                    screened.add(json.loads(path.read_text())['file'])
+                except (ValueError,TypeError,KeyError,OSError):
+                    errors.append('unreadable geometry screen')
+    for file in sorted(remaining):
+        manual = data.get('manual_screens', {})
+        item = manual.get(file) if isinstance(manual,dict) else None
+        source = artifact(file)
+        if not (isinstance(item,dict) and source and digest(source)==item.get('sha256')
+                and isinstance(item.get('reason'),str) and item['reason'].strip()
+                and artifact(item.get('evidence')) and item.get('status')=='reviewed'
+                and file not in screened):
+            errors.append('missing geometry screen for '+file)
+    return errors
+
+
+def check(job, design_only=False):
     if job.is_symlink() or job.parent.is_symlink():
         return ['invalid job directory']
     try:
@@ -58,29 +124,16 @@ def check(job):
             return None
         return path if path.is_relative_to(job.resolve()) and path.is_file() and path.stat().st_size else None
 
+    if design_only:
+        if not any(p.suffix.lower()=='.stl' for p in job.iterdir()):
+            return ['missing job STL']
+        return design_review(job,data,artifact)
     errors = [k for k in ('revision', 'plate') if not str(data.get(k) or '').strip()]
     if 'schema' in data or 'fit_plan' in data:
         if data.get('schema') != 2:
             errors.append('unsupported review schema')
         errors.extend(problems(data.get('fit_plan'), artifact))
-    if 'screen_report' in data:
-        name = data['screen_report']
-        path = artifact(name)
-        try:
-            if not path or path.name != 'screen.json':
-                raise ValueError
-            report = json.loads(path.read_text())
-            if report['method'] != 'screen-v1' or report['job'] != job.name:
-                raise ValueError
-            source = artifact(report['file'])
-            if not source or digest(source) != report['sha256']:
-                raise ValueError
-            for key in ('screen.png','samples.npz','roots.json'):
-                evidence = artifact(str(Path(name).parent/key))
-                if not evidence or digest(evidence) != report['artifacts'][key]:
-                    raise ValueError
-        except (ValueError, KeyError, TypeError, OSError):
-            errors.append('missing, mismatched or changed geometry screen')
+    errors.extend(design_review(job, data, artifact))
     if 'correction_record' in data:
         record = data['correction_record']
         try:
@@ -183,7 +236,7 @@ def check(job):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['init', 'hash', 'check'])
+    parser.add_argument('action', choices=['init', 'hash', 'design', 'check'])
     parser.add_argument('target')
     args = parser.parse_args()
     if args.action == 'hash':
@@ -196,9 +249,12 @@ if __name__ == '__main__':
             init(job)
             print(job)
         else:
-            missing = check(job)
+            missing = check(job,design_only=args.action=='design')
             if missing:
                 raise SystemExit('Incomplete: ' + ', '.join(missing))
+            if args.action=='design':
+                print('Design findings recorded. Sliced paths, physical trials and approval remain separate.')
+                raise SystemExit(0)
             if 'schema' not in json.loads((job / 'review.json').read_text()):
                 print('Legacy review lacks interface checks. Reassess fit before proposing a full part.')
             print('Evidence recorded and slice hash matches. Physical validation and dispatch approval remain separate.')

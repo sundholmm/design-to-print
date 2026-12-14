@@ -10,7 +10,7 @@ import numpy as np
 from shapely.errors import GEOSException
 
 import workflow
-from . import mesh, quality
+from . import mesh, quality, underside
 from .paths import ROOT
 from .poses import poses, profiles, roots, unit
 from .screen_view import sheet
@@ -56,6 +56,7 @@ def analyze(data, *, minimum=None, line=None, angle=None, spacing=2., tension=No
                           'Only listed orientations were evaluated. No printer or build volume assumed.'])
     if crosscheck:
         report['crosscheck'] = checks
+    report['ledges'] = underside.planes(data, topology)
     report['advice'] = quality.screen_review(report)
     report['proposals'] = quality.corrections(report)
     return report, tree, samples, maps, edges
@@ -82,6 +83,12 @@ def markdown(report):
                       f"SciPy found {checks['shells']} shell. Surface genus {checks['genus']}.",
                       *[f"{name} volume {v:.6f} mm³" for name,v in checks['volumes_mm3'].items()],
                       checks['scope']])
+    if 'comparison' in report:
+        change = report['comparison']
+        lines.extend(['## Revision comparison', change['scope'],
+                      'XYZ size change in mm ' + str(change['size_change_mm'])])
+        for level in change['levels']:
+            lines.append(f"Height {level['z_mm']:.4f} mm — {level['before_mm2']:.3f} → {level['after_mm2']:.3f} mm²")
     if report['proposals']:
         lines.append('## Changes to investigate')
         for proposal in report['proposals']:
@@ -103,11 +110,23 @@ def source_path(job, file):
     return path
 
 
-def run(job, file='model.stl', **options):
+def run(job, file='model.stl', before=None, before_file=None, **options):
     path = source_path(job, file)
     data = path.read_bytes()
     report, tree, samples, maps, edges = analyze(data,**options)
     report.update(job=job, file=file)
+    if before_file and not before:
+        raise ValueError('Specify the earlier job with --before')
+    if before:
+        if before == job:
+            raise ValueError('Use a distinct earlier job')
+        prior = source_path(before, before_file or file).read_bytes()
+        topology = mesh.checked(prior)
+        if topology['errors']:
+            raise ValueError('Earlier mesh failed checks')
+        baseline = dict(sha256=topology['sha256'], topology=topology, ledges=underside.planes(prior,topology))
+        report['comparison'] = underside.comparison(baseline, report)
+        report['proposals'] = quality.corrections(report)
     image = sheet(tree,samples,report,maps)
     out = Path(tempfile.mkdtemp(prefix='screen-',dir=path.parent))
     image.save(out/'screen.png')
@@ -118,6 +137,10 @@ def run(job, file='model.stl', **options):
     (out/'roots.json').write_text(json.dumps(edges,allow_nan=False)+'\n')
     report['artifacts'] = {name: workflow.digest(out/name) for name in ('screen.png','samples.npz','roots.json')}
     (out/'screen.json').write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
+    if before:
+        (out/'before.stl').write_bytes(prior)
+    record = underside.decisions(report, workflow.digest(out/'screen.json'))
+    (out/'decisions.json').write_text(json.dumps(record,indent=2)+'\n')
     (out/'report.md').write_text(markdown(report))
     return out
 
@@ -125,6 +148,8 @@ def run(job, file='model.stl', **options):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('job')
+    parser.add_argument('--before',help='Earlier job in the same build pose')
+    parser.add_argument('--before-file',help='Earlier STL if renamed')
     parser.add_argument('--file',default='model.stl')
     parser.add_argument('--crosscheck', action='store_true',help='Require Trimesh, SciPy and Manifold3D agreement')
     parser.add_argument('--minimum',type=float,help='Design wall minimum in mm')

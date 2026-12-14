@@ -115,12 +115,36 @@ def geometry(files, data):
     return tuple(round(x+y-z,5) for x,y,z in zip(shift,origin,low))
 
 
+EXPORT_MESSAGES = {
+    'restricted': 'Studio export needs macOS graphics access. No Studio process started. '
+                  'Use an approved graphics session or analyze an existing slice.',
+    'missing': 'Studio executable missing at the configured path. Check installation or DTP_STUDIO.',
+    'denied': 'Studio executable access denied. Check permissions.',
+    'failed': 'Studio export failed. Inspect slice.log. Do not retry a crash.',
+    'timeout': 'Studio export timed out. Inspect slice.log before proceeding.',
+}
+
+
+def export_status():
+    # Even CLI export can initialize AppKit for thumbnails. Never launch to probe.
+    installed = STUDIO.is_file()
+    restricted = sys.platform=='darwin' and os.environ.get('CODEX_SANDBOX')=='seatbelt'
+    state = ('restricted' if restricted else 'missing' if not installed else
+             'denied' if not os.access(STUDIO,os.X_OK) else 'unverified')
+    return dict(installed=installed, restricted=restricted, state=state,
+                guidance=EXPORT_MESSAGES.get(state,'No known launch blocker. Graphics and slicing untested.'))
+
+
 def require_graphics():
-    # Even CLI-only 3MF export can initialize AppKit via GLFW to draw thumbnails.
-    # In Codex seatbelt that can abort the process before Studio can return an error.
-    if sys.platform=='darwin' and os.environ.get('CODEX_SANDBOX')=='seatbelt':
-        raise ValueError('Studio export needs macOS graphics access. No Studio process started. '
-                         'Use an approved graphics session or analyze an existing slice.')
+    status = export_status()
+    if status['restricted']:
+        raise ValueError(status['guidance'])
+
+
+def require_export():
+    status = export_status()
+    if status['state'] != 'unverified':
+        raise ValueError(status['guidance'])
 
 
 def write_project(job, template, settings):
@@ -132,12 +156,22 @@ def write_project(job, template, settings):
 
 
 def slice_project(job, template, settings):
-    require_graphics()
+    require_export()
     project = write_project(job,template,settings)
+    output = job/(job.name+'.gcode.3mf')
+    if output.exists() or output.is_symlink():
+        raise ValueError('Use a fresh export job')
     with (job/'slice.log').open('xb') as log:
-        subprocess.run([STUDIO,'--orient','0','--arrange','0','--slice','1','--export-3mf',
-                        job.name+'.gcode.3mf','--outputdir',str(job),project.name],
-                       cwd=job,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=300)
+        try:
+            subprocess.run([STUDIO,'--orient','0','--arrange','0','--slice','1','--export-3mf',
+                            output.name,'--outputdir',str(job),project.name],
+                           cwd=job,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=300)
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError(EXPORT_MESSAGES['timeout']) from exc
+        except (OSError,subprocess.CalledProcessError) as exc:
+            raise ValueError(EXPORT_MESSAGES['failed']) from exc
+    if not output.is_file() or not output.stat().st_size:
+        raise ValueError(EXPORT_MESSAGES['failed'])
 
 
 def combine(templates, names, positions):

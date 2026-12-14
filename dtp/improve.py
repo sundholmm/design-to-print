@@ -29,8 +29,8 @@ def fresh(name):
     return path
 
 
-def assess(job, layer, minimum=None):
-    out = screen.run(job.name,minimum=minimum)
+def assess(job, layer, minimum=None, before=None):
+    out = screen.run(job.name,minimum=minimum,before=before)
     report = json.loads((out/'screen.json').read_text())
     if report['sha256'] != workflow.digest(job/'model.stl'):
         raise ValueError('Screen no longer matches export')
@@ -87,7 +87,7 @@ def bracket_study(summary, result, limits, layer):
         write(job/'prediction.json',dict(kind=kind, size_mm=size, section_gain_mm2=(
               bracket.expected(kind,size)['volumes'][-1]-bracket.BASE_VOLUME)/48))
         measured = bracket.build(job,kind,size)
-        report,row = assess(job,layer)
+        report,row = assess(job,layer,before=summary.name+'-original' if kind!='original' else None)
         if measured['mesh']['sha256'] != report['sha256']:
             raise ValueError('Mesh changed during the study')
         edges = json.loads((job/row['screen']).with_name('roots.json').read_text())

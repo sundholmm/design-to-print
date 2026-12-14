@@ -17,7 +17,7 @@ from .local import context, missing
 from .paths import ROOT
 from . import profiles
 from .preview import section, compare, font
-from .studio import VARIABLES, archive, evidence, geometry, slice_project, validate, variants
+from .studio import require_export, VARIABLES, archive, evidence, geometry, slice_project, validate, variants
 from .toolpaths import crossings, parse
 
 
@@ -262,6 +262,8 @@ def main():
             cmd.add_argument('--generators',choices=['classic','arachne'],nargs='+',default=['classic','arachne'])
     args = parser.parse_args()
     try:
+        if args.mode == 'run':
+            require_export()
         profile = context(ROOT)
         if missing(profile):
             raise ValueError('Complete the printer profile first')

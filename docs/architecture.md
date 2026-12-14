@@ -8,11 +8,14 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 |---|---|---|
 | Brief and references | Numbered pictures with letter tables and one reply template. Answers are mapped to a feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |
 | SolidCraft | Native copy, measured solids, topology and views, STEP, per-body STL | Independent verifier compares in the same orientation and declared mm. Unknown geometry stays pending |
+| Geometry screen | Horizontal undersides by height, wall checks, proposals and optional earlier STL snapshot | Each decision references evidence. The design and final checks verify the screen digest, findings and mesh identity |
 | Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings, selected plate metadata | Inspector and reviewer use the exact sliced bytes |
 | Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
 | Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
 
 ## Integration boundaries
+
+Read-only job lookup checks the daily root and current root without redirecting job writes. The Studio preflight reports executable and session restrictions without starting the app. A successful preflight leaves actual export unverified.
 
 The shared resolver in `dtp.integrations` locates the CAD CLI, Studio executable, preset catalogue and preview interpreter. The client owns MCP sessions. The Studio launcher owns the graphics guard. Only the separate Bambu server can communicate with the printer. The [Windows checkout tests](windows.md) exercise offline commands independently of desktop setup.
 

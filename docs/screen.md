@@ -60,6 +60,23 @@ Best of five sections and three screens on an Apple M2 Max with Python 3.15.2, N
 
 ## Acting on findings
 
+Start with the intended bed face down and +Z up. Review each horizontal underside above the bed, even if a different orientation avoids it. The screen sums downward triangles by bed-relative height rounded to 0.0001 mm. A level can include several features. For a possible full ring it estimates radial width from the XY bounds and sampled radii, checking area against a complete annulus within 1%. Inspect the section to distinguish an external flange from an internal shelf. For a free flange, try a taper with rise equal to or greater than the radial run. Verify available space, fit, surface finish and actual overlap. Bridge anchors and sloping faces need separate review.
+
+For revisions with matching build direction and datums, provide the previous job. The earlier filename defaults to the current one. The equivalent tool inputs are `before` and `before_file`.
+
+```sh
+local/preview-env/bin/python -m dtp.screen part-r2 --file revised.stl --before part-r1 --before-file original.stl
+python3 workflow.py design part-r2
+```
+
+The screen saves a private snapshot of the earlier mesh, compares XYZ extents and reports area at each height in both revisions. Check for shifted features and measure protected dimensions separately. A removed horizontal shelf alone cannot establish printability.
+
+1. In `review.json` set `screen_report` to the job-relative path of `screen.json`. Use `screen_reports` for a list of additional paths. Cover every top-level STL. Rerun older screens that lack decisions.
+2. Open the adjacent `decisions.json`. Keep each generated action, check and screen digest. For each finding set `decision` to `verified`, `retain` or `inapplicable`, explain the result or exception in `reason` and link a job-relative file in `evidence`. Leave unresolved items pending. For a change use a separate revision, rerun the screen and document the new measurements. A pending finding can proceed to analysis slicing when toolpaths are the missing evidence.
+3. Run `workflow.py design` to check these records independently of slicing. The final `workflow.py check` repeats the checks. Both check bookkeeping. Reviewers must assess the evidence and keep unsafe conditions open.
+
+For a mesh the screen cannot process, document the reason and an independent manual geometry review covering the same issues. Only when complete, add an entry under `manual_screens` keyed by STL filename with its `sha256`, `reason`, job-relative `evidence` path and `status` of `reviewed`. An existing screen for the file requires its decisions.
+
 Use the [correction study](improve.md) for reorientation on a new copy or to explore reinforcement in the trusted bracket exercise. The screen also lists local changes to investigate and how to verify them.
 
 ## Limits

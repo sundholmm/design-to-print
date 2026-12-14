@@ -58,7 +58,8 @@ def camera_ffmpeg(banner):
 
 
 def doctor(root):
-    result = {'python': sys.version.split()[0], 'sqlite': sqlite3.sqlite_version,
+    from .studio import export_status
+    result = {'studio_export': export_status(), 'python': sys.version.split()[0], 'sqlite': sqlite3.sqlite_version,
               'mcp': 'requires live Codex checks'}
     for binary in ('git', 'node', 'npx'):
         result[binary] = bool(shutil.which(binary))
