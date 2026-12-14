@@ -20,7 +20,7 @@ Every new job starts with `"classification": "pending"` in the `mechanics` recor
 
 Record these in the job brief and in the `mechanics` record. Ask only for information that changes the design. Keep unknowns as `unknown`. Derive a range only when it can be justified.
 
-1. **Function.** Purpose, contact, restraint, permitted motion, assembly order and service environment.
+1. **Function.** Purpose, contact, restraint, permitted motion, assembly order and service environment. Give each critical feature its `roles` among `locate`, `carry`, `move` and `retain`. A feature that must flex and also locate or carry is named at preflight, because compliance and stiffness pull apart. Compare separate parts or materials and treat each new joint as an unverified fit.
 2. **Loads per critical feature.** Installation, operation, retention, removal and credible abuse or repeated loading as applicable. Include screw insertion, vibration, heat and creep where relevant. Each load has a region of application, a restraint, a direction in part coordinates, a magnitude or displacement with units, a source, a confidence, repetition, consequence and a critical flag.
 3. **Likely failure.** The fracture location, the failure mode, the local tensile axis in part coordinates and the layer interface that could open or shear. Record each arm separately, including opposing arms and load reversals.
 4. **Poses.** The current pose, a tilt near 45° and a side pose near 90°, each defined from a named datum. Add other tilt axes and roll where they matter. A pose that needs supports still gets analysed. List an infeasible pose with its reason.
@@ -76,7 +76,7 @@ One review runs behind every entry point. `python3 workflow.py STAGE JOB` and th
 | Stage | Command | Required |
 |---|---|---|
 | Preflight | `workflow.py preflight JOB` | Classification, function, loads, failure modes, pose alternatives and a decision. Works before a mesh exists. Earlier failures of the same feature type are shown |
-| Design | `workflow.py design JOB` | Preflight plus mesh digests per printed object, section evidence, root thickness, width, radius and bend length, snap travel from the opening and hook span, motion evidence, intended material and process, and a current table and diagram |
+| Design | `workflow.py design JOB` | Preflight plus mesh digests per printed object, section evidence, root thickness, width, radius and bend length, snap travel from the opening and hook span at the contact point and the free tip, motion evidence from first contact through release, intended material and process, and a current table and diagram |
 | Check | `workflow.py check JOB` | Design plus the actual pose of every object in the slice, path previews, material and process read from the slice, the slice digest and matching physical trials |
 
 Exploratory work may pass preflight and design with its unknowns printed as notes. It is never labelled production ready. An exploratory record passes the final check only for a coupon.
@@ -92,7 +92,17 @@ python3 -m dtp mechanics snap 9 9.6 --clearance 1
 python3 -m dtp mechanics snap 9 10.8 --clearance 1 --seated 9.2
 ```
 
-A 9 mm opening needs 0.30 mm inward travel per side for a 9.6 mm hook span and 0.90 mm for 10.8 mm. With 1.0 mm of room both report `geometric_clearance: sufficient` and `elastic_capacity: unverified`. Room to move does not show that the arm recovers. Seated interference is reported on its own because it keeps the arm deflected in service. A declared snap `travel_mm` below the travel derived from the spans is an error.
+A 9 mm opening needs 0.30 mm inward travel per side for a 9.6 mm hook span and 0.90 mm for 10.8 mm. With 1.0 mm of room both report `geometric_clearance: sufficient` and `elastic_capacity: unverified`. Room to move does not show that the arm recovers. Seated interference is reported on its own because it keeps the arm deflected in service. An arm that stays deflected when seated needs a critical `sustained` load case. A declared snap `travel_mm` below the travel derived from the spans is an error.
+
+### The whole arm
+
+An arm can run out of room at its tip before its contact point has moved far enough. Give `contact_mm` and `tip_mm`, the distances along the arm from the root to the contact point and to the free tip, and `tip_clearance_mm` when the tip lies beyond the contact point.
+
+```sh
+python3 -m dtp mechanics snap 9 10.8 --clearance 1 --contact 6 --tip 12 --tip-clearance 2
+```
+
+A straight uniform arm pushed at its contact point stays straight beyond it, so the tip moves (3 × tip − contact) ÷ (2 × contact) times as far. Here the contact point moves 0.90 mm and the tip 2.25 mm, so 2 mm of room at the tip reports `tip_clearance: insufficient`. The design check needs both distances and sufficient room at both places. Motion evidence follows the feature from first contact through engagement and release.
 
 ### Slice review
 
@@ -104,13 +114,15 @@ Inspect path continuity at roots, seams, walls, tiny starts, supports, unsupport
 
 ### Physical evidence
 
-A full part needs a passed trial for every critical load of every critical feature. Snaps, clips and latches also need measured `recovery` and `retention`. A trial counts only when all of these hold.
+A full part needs a passed trial for every critical load of every critical feature. Snaps, clips and latches also need `force`, `recovery` and `retention` passed as three separate checks. Insertion force is its own observation because a stiffer arm can recover well and still be too hard to assemble. A trial counts only when all of these hold.
 
 - The observation file is inside the job and its digest is unchanged.
 - Material and process equal the binding.
 - The trial `alignment` equals the feature's alignment in its pose within 0.05.
 - Root thickness, width, radius and bend length equal the feature's section within 0.05 mm.
 - Tested `travel_mm` is not below the required insertion travel.
+
+Match the test to the claim. A trial that fits shows fit under the tested conditions. A critical `repeated` load is covered only by a trial whose `exposure` records `cycles`. A critical `sustained` load needs `hours` and `temperature_c`. Without them the check names the load and stays incomplete. When a full part passes, a note lists the loads shown as fit only.
 
 An `equivalence` with a reason, an evidence file and `covers` may document why a different material name, process name, pose or section is equivalent. It never covers smaller tested travel and never turns a failed or pending result into a pass. A larger variant cannot inherit a pass from a smaller one. Changing mesh, pose, material, process or slice invalidates the dependent checks.
 
@@ -131,6 +143,20 @@ Every later job with a critical feature of that type shows the failure at prefli
 
 A fracture flush along a layer is consistent with root bending opening a layer interface. It does not prove a specific material or bonding defect. Keep causes as hypotheses until a trial separates them.
 
+## When failures repeat
+
+Two earlier failures of one feature type under similar conditions hold every later revision at preflight, coupons included. Another fix of the same mechanism is not the next step. Add a `rethink` record first.
+
+| Field | Content |
+|---|---|
+| `must_do` | What the assembly must do, restated without the current mechanism |
+| `fixed` | Constraints that cannot change. At least one |
+| `inherited` | Constraints that only came from the first design |
+| `options` | One entry or more for each `kind` of `simpler_mechanism`, `standard_hardware` and `assembly_sequence`, plus `current` if it stays in the comparison. Each has a `name`, installation `access`, `maintenance` and the `consequence` of failure |
+| `decision` and `reason` | The name of the chosen option and why |
+
+The hold counts conditions, not parts. Below 80% of the failed alignment or strain a feature is a different condition. The tools cannot see a fix that creates a new problem, so raise the same pause then and use the `rethink` stage of `dtp_choices`. See the [lessons](lessons.md).
+
 ## Exceptions
 
 When the governing instructions allow the user to accept a risk, record it in `exceptions` with the exact `revision`, `plate` and slice `sha256`, a reason and an evidence file. The check prints it as a note. The missing or failed evidence stays listed and the result stays incomplete. An exception for another revision, plate or slice is an error. Nothing here dispatches a print.
@@ -146,12 +172,12 @@ No printer, CAD or private data is needed.
 ```sh
 python3 -m dtp mechanics preflight docs/mechanics-example.json
 python3 -m dtp mechanics poses docs/mechanics-example.json
-python3 -m dtp mechanics snap 9 10.8 --clearance 1
+python3 -m dtp mechanics snap 9 10.8 --clearance 1 --contact 6 --tip 12 --tip-clearance 3
 python3 -m dtp mechanics failures --kind snap
 python3 -m unittest -v tests.test_mechanics
 ```
 
-The client tool `dtp_mechanics` offers `preflight`, `poses`, `snap`, `report`, `fail` and `failures`. `dtp_choices` has a `mechanics` stage for the decision.
+The client tool `dtp_mechanics` offers `preflight`, `poses`, `snap`, `report`, `fail` and `failures`. `dtp_choices` has a `mechanics` stage for the decision and a `rethink` stage for repeated failures.
 
 ## Schema and migration
 
@@ -161,7 +187,7 @@ The client tool `dtp_mechanics` offers `preflight`, `poses`, `snap`, `report`, `
 - To migrate, add `"mechanics": {"version": 1, "classification": "pending"}` to review.json, classify the part and run `python3 workflow.py preflight JOB`. Set `"schema": 3` once the record is complete.
 - A record on an older review is always validated in full.
 
-Record fields are `version`, `classification`, `exemption`, `status`, `experiment`, `function`, `features`, `poses`, `selected`, `split`, `prior_failures`, `objects`, `binding`, `physical`, `exceptions` and `report`. The [example](mechanics-example.json) shows the fields needed at preflight. A pose takes a proper 3 by 3 `rotation` from part to bed, or an `axis` and `angle_deg` with optional `roll_deg` about the bed normal, plus an optional `translation_mm`.
+Record fields are `version`, `classification`, `exemption`, `status`, `experiment`, `function`, `features`, `poses`, `selected`, `split`, `rethink`, `prior_failures`, `objects`, `binding`, `physical`, `exceptions` and `report`. The [example](mechanics-example.json) shows the fields needed at preflight. A pose takes a proper 3 by 3 `rotation` from part to bed, or an `axis` and `angle_deg` with optional `roll_deg` about the bed normal, plus an optional `translation_mm`.
 
 ## Limits
 
@@ -169,4 +195,6 @@ Record fields are `version`, `classification`, `exemption`, `status`, `experimen
 - The checker cannot find loaded features that the record omits. It cannot measure sections, read previews or judge an observation.
 - A rotated export is compared by sorted coordinates per axis. A symmetric part can match in more than one rotation, so confirm identity by eye.
 - Per-object poses are read from Bambu Studio 3MF archives. Other slicers and raw G-code stay pending.
+- Tip travel assumes a straight uniform arm pushed at one contact point. Tapered, curved or doubly supported arms need their own motion study.
+- Exposure is bookkeeping. The reviewer judges whether the cycles, hours and temperature represent the service.
 - Failure history is local to one workspace. It matches by feature type and severity only. The 80% threshold and the cantilever strain formula are review cues. Tapered or curved arms need their own assessment.

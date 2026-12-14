@@ -9,6 +9,6 @@ Read SolidCraft skill_reference for solidcraft-modeling, inspect documents and i
 
 Predict the next body's dimensions and volume change, then measure after each operation. Inspect cylindrical faces for axes and radius. Test a parameter on the copy, restore and compare every affected body. Keep expected dimensions separate from observed CAD. Capture matched views, native, STEP and individual binary STL exports under the job.
 
-Measure root thickness, width, radius and bend length on the actual sections and the opening and hook span for each snap. Bind each exported mesh and its pose in the mechanics record, run python3 -m dtp mechanics report and workflow.py design, and show the pose table and load diagram before a design decision. Never treat geometric clearance as elastic capacity.
+Measure root thickness, width, radius and bend length on the actual sections and the opening and hook span for each snap, plus the distances from the root to the contact point and to the free tip and the room at each. Bind each exported mesh and its pose in the mechanics record, run python3 -m dtp mechanics report and workflow.py design, and show the pose table and load diagram before a design decision. Never treat geometric clearance as elastic capacity.
 
 Run python3 -m dtp mesh --help for the independent comparison. Attach its JSON and explain discrepancies, missing inputs and remaining physical checks. Never auto-repair a failed export.

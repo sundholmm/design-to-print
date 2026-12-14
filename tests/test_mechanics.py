@@ -38,12 +38,12 @@ def load(name, case, direction=(1, 0, 0)):
 
 def arm(name='arm-1', axis=(0, 0, 1), **extra):
     """An upright snap arm. A sideways push at the tip pulls along the arm at its root."""
-    return dict(id=name, kind='snap', critical=True, where='flange side', location_mm=[4, 0, 2],
+    return dict(id=name, kind='snap', critical=True, where='flange side', location_mm=[4, 0, 2], roles=['move', 'retain'],
                 loads=[load(name+'-insert', 'installation'), load(name+'-hold', 'retention', (0, 0, -1))],
                 failure=dict(mode='tension', location='root at the flange', tensile_axis=list(axis),
                              interface='layer plane at the root'),
                 section=dict(SECTION), sections='sections.md', motion_review='motion.md',
-                motion=dict(opening_mm=9, hook_span_mm=10.8, seated_span_mm=9, clearance_mm=1), **extra)
+                motion=dict(opening_mm=9, hook_span_mm=10.8, seated_span_mm=9, clearance_mm=1, contact_mm=12, tip_mm=12), **extra)
 
 
 def pose(name, degrees, axis=(1, 0, 0), **extra):
@@ -207,13 +207,35 @@ class Snap(unittest.TestCase):
             with self.assertRaises(ValueError):
                 m.snap_motion(*bad)
 
+    def test_tip_travel_beyond_the_contact_point(self):
+        # Load P at a from the root: deflection P a^3 / 3EI and slope P a^2 / 2EI there, straight beyond.
+        for a, length in ((6, 12), (4, 12), (10, 15), (12, 12)):
+            closed = (a**3/3+a**2/2*(length-a))/(a**3/3)
+            row = m.snap_motion(9, 10.8, contact_mm=a, tip_mm=length, tip_clearance_mm=10, clearance_mm=1)
+            self.assertAlmostEqual(row['tip_travel_mm'], .9*closed, places=4)
+            self.assertEqual(row['tip_clearance'], 'sufficient')
+        self.assertEqual(m.snap_motion(9, 10.8, contact_mm=6, tip_mm=12)['tip_travel_mm'], 2.25)
+        # Room at the contact point says nothing about the tip.
+        row = m.snap_motion(9, 10.8, clearance_mm=1, contact_mm=6, tip_mm=12, tip_clearance_mm=1)
+        self.assertEqual((row['geometric_clearance'], row['tip_clearance']), ('sufficient', 'insufficient'))
+        self.assertEqual(m.snap_motion(9, 10.8, clearance_mm=1, contact_mm=6, tip_mm=12)['tip_clearance'], 'unknown')
+        # A hook at the very tip uses the one clearance.
+        self.assertEqual(m.snap_motion(9, 10.8, clearance_mm=1, contact_mm=12, tip_mm=12)['tip_clearance'], 'sufficient')
+        self.assertNotIn('tip_travel_mm', m.snap_motion(9, 10.8))
+        for bad in (dict(contact_mm=6), dict(tip_mm=12), dict(contact_mm=12, tip_mm=6), dict(contact_mm=0, tip_mm=6),
+                    dict(contact_mm=6, tip_mm=12, tip_clearance_mm=-1)):
+            with self.assertRaises(ValueError):
+                m.snap_motion(9, 10.8, **bad)
+
     def test_parity_with_cli_and_client(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            m.main(['snap', '9', '10.8', '--clearance', '1'])
-        tool = client_bridge.call('dtp_mechanics', dict(action='snap', opening=9, span=10.8, clearance=1))
+            m.main(['snap', '9', '10.8', '--clearance', '1', '--contact', '6', '--tip', '12', '--tip-clearance', '3'])
+        tool = client_bridge.call('dtp_mechanics', dict(action='snap', opening=9, span=10.8, clearance=1,
+                                                        contact=6, tip=12, tip_clearance=3))
         self.assertEqual(json.loads(out.getvalue()), json.loads(tool[0]['text']))
         self.assertEqual(json.loads(out.getvalue())['insertion_travel_mm'], .9)
+        self.assertEqual(json.loads(out.getvalue())['tip_clearance'], 'sufficient')
 
 
 class Conflicts(unittest.TestCase):
@@ -297,7 +319,7 @@ class Preflight(unittest.TestCase):
         for change in (dict(features='arm'), dict(features=[5]), dict(poses=[5]), dict(poses='side'),
                        dict(selected=dict(pose=['side'])), dict(selected=dict(pose='side', controlling_load=[1], weakest={})),
                        dict(prior_failures=[dict(failure=[1])]), dict(function='hold'), dict(physical=[dict(feature='arm-1', loads=5)]),
-                       dict(objects='part.stl'), dict(split=[1]), dict(status=None)):
+                       dict(objects='part.stl'), dict(split=[1]), dict(status=None), dict(rethink=[1])):
             record = snap_record() | change
             # Fields a stage does not read yet may be ignored there. Nothing may crash or pass the final check.
             for stage in ('preflight', 'design', 'check'):
@@ -349,6 +371,18 @@ class Preflight(unittest.TestCase):
         self.assertIn('arm-1 needs at least one critical load case', preflight(record)[0])
         record['features'][0]['critical'] = False
         self.assertTrue(any('needs at least one critical feature' in e for e in preflight(record)[0]))
+
+    def test_roles_show_conflicting_jobs(self):
+        record = snap_record()
+        self.assertFalse(any('must flex' in n for n in preflight(record)[1]))
+        for roles in (None, [], ['grip'], 'move'):
+            record['features'][0]['roles'] = roles
+            self.assertEqual(preflight(record)[0], ['arm-1 needs its roles among locate, carry, move, retain'])
+        # A feature that must be compliant and stiff at once is a cue to separate the jobs.
+        record['features'][0]['roles'] = ['locate', 'move', 'retain']
+        errors, notices, _ = preflight(record)
+        self.assertEqual(errors, [])
+        self.assertTrue(any('arm-1 must flex and also locate' in n and 'separate parts or materials' in n for n in notices))
 
     def test_planner_names_the_evidence(self):
         plan = quality.plan('A replacement clip that snaps into a panel')
@@ -405,7 +439,7 @@ class Job(unittest.TestCase):
         record['physical'] = [dict(id='trial-1', feature='arm-1', loads=['arm-1-insert', 'arm-1-hold'], result='passed',
                                    observation='trial.md', sha256=workflow.digest(job/'trial.md'), alignment=0,
                                    material=MATERIAL, process=PROCESS, section=dict(SECTION), travel_mm=.9,
-                                   checks=dict(recovery='passed', retention='passed'))]
+                                   checks=dict(force='passed', recovery='passed', retention='passed'))]
         (job/'review.json').write_text(json.dumps(data))
         archive(job/data['sliced_file'], [('part.stl', m.rotation([1, 0, 0], 90), {})])
         return job
@@ -451,7 +485,7 @@ class Job(unittest.TestCase):
         for text in ('arm-1 root tension crosses layers in pose upright (alignment 1.00). Pose side lowers it to 0.00',
                      'arm-1 arm-1-insert needs a matching passed physical trial',
                      'arm-1 arm-1-hold needs a matching passed physical trial',
-                     'arm-1 needs measured recovery and retention from a matching trial'):
+                     'arm-1 needs insertion force, recovery and retention checked separately in a matching trial'):
             self.assertTrue(any(text in e for e in errors), text)
         # The slice itself is clean and every generic check passes. The orientation still blocks release.
         self.assertFalse(set(errors) & set(workflow.CHECKS))
@@ -476,7 +510,7 @@ class Job(unittest.TestCase):
             record['physical'][0]['travel_mm'] = .3
         errors = self.run_gate(smaller)
         self.assertTrue(any('tested travel below the required 0.90 mm' in e for e in errors))
-        self.assertTrue(any('measured recovery and retention' in e for e in errors))
+        self.assertTrue(any('insertion force, recovery and retention' in e for e in errors))
 
         def room(data, record):
             record['features'][0]['motion']['clearance_mm'] = 1.0
@@ -487,10 +521,55 @@ class Job(unittest.TestCase):
             record['features'][0]['motion']['clearance_mm'] = .5
         self.assertTrue(any('geometric clearance insufficient for 0.90 mm travel' in e for e in self.run_gate(tight)))
 
+        # An arm that stays deflected in service carries a sustained load. Fitting once says nothing about it.
         def seated(data, record):
             record['features'][0]['motion'].update(clearance_mm=1, seated_span_mm=9.2)
-        self.assertEqual(self.run_gate(seated), [])
+        self.assertEqual(self.run_gate(seated), ['arm-1 stays deflected when seated. Add a critical sustained load case'])
         self.assertTrue(any('stays deflected 0.10 mm per side when seated' in n for n in workflow.report(self.job)['notices']))
+
+    def test_the_trial_must_match_the_claim(self):
+        self.assertEqual(self.run_gate(), [])
+        notices = workflow.report(self.job)['notices']
+        self.assertTrue(any(n.startswith('Passed trials show fit under the tested conditions for arm-1-insert, arm-1-hold') for n in notices))
+
+        def lasting(case, **exposure):
+            def change(data, record):
+                record['features'][0]['loads'][2:] = [load('arm-1-life', case)]
+                record['physical'][0]['loads'] = ['arm-1-insert', 'arm-1-hold', 'arm-1-life']
+                record['physical'][0]['exposure'] = exposure
+            return change
+        for case, short, full in (('repeated', dict(hours=5), dict(cycles=50)),
+                                  ('sustained', dict(hours=72), dict(hours=72, temperature_c=-5)),
+                                  ('sustained', dict(cycles=50, temperature_c=40), dict(hours=.5, temperature_c=40))):
+            with self.subTest(case=case, short=short):
+                errors = self.run_gate(lasting(case, **short))
+                self.assertEqual(len(errors), 1)
+                self.assertIn(f'arm-1 arm-1-life is a {case} load. A trial that fits shows fit under the tested conditions only', errors[0])
+                self.assertEqual(self.run_gate(lasting(case, **full)), [])
+        self.assertTrue(self.run_gate(lasting('repeated', cycles=0)))
+        self.assertEqual(self.run_gate(lasting('repeated', cycles=50)), [])
+        # Insertion force, recovery and retention are separate observations.
+        for key in m.TRIAL_CHECKS:
+            errors = self.run_gate(lambda d, r: r['physical'][0].update(checks=dict.fromkeys(set(m.TRIAL_CHECKS)-{key}, 'passed')))
+            self.assertEqual(errors, ['arm-1 needs insertion force, recovery and retention checked separately in a matching trial'])
+
+    def test_travel_is_followed_along_the_whole_arm(self):
+        def hook(contact, tip, tip_clearance=None):
+            def change(data, record):
+                record['features'][0]['motion'].update(contact_mm=contact, tip_mm=tip, tip_clearance_mm=tip_clearance)
+            return change
+        # The contact point moves 0.90 mm and has room. The tip beyond it moves 2.5 times as far.
+        self.assertEqual(self.run_gate(hook(6, 12, 2), stage='design'),
+                         ['arm-1 tip clearance insufficient for 2.25 mm tip travel. The tip can run out of room before the contact point has moved 0.90 mm'])
+        self.assertTrue(any('tip clearance unknown' in e for e in self.run_gate(hook(6, 12), stage='design')))
+        self.assertEqual(self.run_gate(hook(6, 12, 2.25), stage='design'), [])
+        self.assertEqual(self.run_gate(hook(12, 12), stage='design'), [])
+
+        def unstated(data, record):
+            for key in ('contact_mm', 'tip_mm', 'tip_clearance_mm'):
+                del record['features'][0]['motion'][key]
+        errors = self.run_gate(unstated, stage='design')
+        self.assertEqual(errors, ['arm-1 needs the distances from the root to the contact point and to the free tip to follow the whole arm'])
 
     def test_declared_snap_travel_must_cover_the_spans(self):
         def declare(data, record):
@@ -678,7 +757,7 @@ class Job(unittest.TestCase):
         self.assertEqual(workflow.report(repeat, 'preflight')['notices'], notices)
         # A feature of another type, or one bent to well under the failed strain, is a different condition.
         self.assertEqual(self.run_gate(lambda d, r: r['features'][0].update(kind='boss'), job=repeat, stage='preflight'), [])
-        mild = self.run_gate(lambda d, r: r['features'][0].update(kind='snap', motion=dict(opening_mm=9, hook_span_mm=9.6, seated_span_mm=9, clearance_mm=1)),
+        mild = self.run_gate(lambda d, r: r['features'][0].update(kind='snap', motion=dict(opening_mm=9, hook_span_mm=9.6, seated_span_mm=9, clearance_mm=1, contact_mm=12, tip_mm=12)),
                              job=repeat, stage='design')
         self.assertFalse(any('earlier snap failure' in e for e in mild))
         self.run_gate(lambda d, r: r['features'][0]['motion'].update(hook_span_mm=10.8), job=repeat, stage='preflight')
@@ -708,6 +787,26 @@ class Job(unittest.TestCase):
             cite(['material'], trial=False)(data, record)
         for stage in ('preflight', 'design', 'check'):
             self.assertEqual(self.run_gate(trial, job=coupon, stage=stage), [])
+        # A second failure under similar conditions stops the cycle of fixes, coupons included.
+        m.record_failure(self.root, 'door-latch', 'arm-1', ['Arm cracked at the root on removal'])
+        third = self.make('third')
+        both = [dict(failure=i, comparison='compare.md', changed=['geometry'], explanation='Compared sections and travel') for i in (1, 2)]
+        pause = '2 earlier bending failures under similar conditions. Pause before the next revision'
+        for job in (third, coupon):
+            errors = self.run_gate(lambda d, r: r.update(prior_failures=both), job=job, stage='preflight')
+            self.assertEqual(len(errors), 1)
+            self.assertTrue(errors[0].startswith(pause))
+        option = dict(access='from the front', maintenance='replace the retainer alone', consequence='panel rattles')
+        rethink = dict(must_do='Hold the panel and let it be removed by hand', fixed=['opening size'], inherited=['one-piece arm'],
+                       options=[dict(option, name=k, kind=k) for k in m.ALTERNATIVES], decision='standard_hardware',
+                       reason='A screw removes the bending root')
+        for broken in (dict(rethink, options=rethink['options'][:2]), dict(rethink, fixed=[]), dict(rethink, must_do='unknown'),
+                       dict(rethink, decision='something else'), dict(rethink, options=[dict(o, access='') for o in rethink['options']])):
+            self.assertTrue(self.run_gate(lambda d, r: r.update(rethink=broken), job=third, stage='preflight')[0].startswith(pause))
+        self.assertEqual(self.run_gate(lambda d, r: r.update(rethink=rethink), job=third, stage='preflight'), [])
+        # Well below the failed strain the conditions differ and nothing repeats. Strain needs the measured spans.
+        self.assertEqual(self.run_gate(lambda d, r: (r.pop('rethink'), r.pop('prior_failures'),
+                                                     r['features'][0]['motion'].update(hook_span_mm=9.6)), job=third, stage='design'), [])
         with self.assertRaises(ValueError):
             m.record_failure(self.root, 'door-latch', 'arm-9', ['Observed'])
         with self.assertRaises(ValueError):

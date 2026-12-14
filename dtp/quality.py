@@ -37,7 +37,7 @@ BASE = {
         'Check storage, prior drying and the 65 °C limit. Keep the printer idle for planned trials.',
         'ams'),
     'form': rule(
-        'Mark the normal viewing direction, touch edges, protected interfaces and hidden faces. '
+        'Mark the normal viewing direction, touch edges, faces that slide or seat flat, protected interfaces and hidden faces. '
         'Align reveals and repeated gaps. Try a consistent radius family and a simpler silhouette.',
         'Small irregularities stand out on repeated features. Rounding can consume clearance.',
         'Compare matched front, side and hand-use views. Remeasure openings and edge clearance.',
@@ -51,8 +51,8 @@ BASE = {
         'geometry preflight'),
     'orientation': rule(
         'Compare a stable bed face with an orientation protecting the most visible face. '
-        'Keep support contacts off show faces and out of blind pockets. Try a printable bevel '
-        'or a split at a natural joint before adding inaccessible support.',
+        'Keep support contacts and seams off show, sliding and seating faces and out of blind pockets. '
+        'Try a taper, a different bed face or a split at a natural joint before adding inaccessible support.',
         'A clean front can cost an extra joint, a weaker load direction or a smaller footprint.',
         'Inspect first extrusion, opening direction, bridge anchors, support removal path and scars. '
         'Verify the actual plate texture is wanted before putting the show face down.',
@@ -101,7 +101,8 @@ EXTRA = {
         'then a blended root, a gusset and continuous shells before increasing bulk infill. Protect fastener access.',
         'A thick body can still split across layers at a narrow root. A sideways push on an arm '
         'pulls along the arm at its root. Sustained loads may cause creep.',
-        'Establish load, lever arm, duration, temperature and acceptable movement. Inspect root paths '
+        'List what locates, carries, moves and retains. Where one feature must be both stiff and compliant, compare '
+        'separate parts or materials. Establish load, lever arm, duration, temperature and acceptable movement. Inspect root paths '
         'and test the actual material and direction. Record loads and poses in the mechanics record '
         'and run workflow.py preflight. Escalate critical or unsupported load cases.',
         'design layers bambu'),
@@ -121,9 +122,11 @@ EXTRA = {
     'flex': rule(
         'For replacement snaps measure root and hook width and thickness on named sections before CAD. Compare a longer compliant arm with a separate replaceable latch. Blend the root and '
         'limit overtravel. Choose layer direction from the root tension along each arm, not from the push direction. '
-        'Derive inward travel per side from the opening and hook span.',
-        'A first snap can succeed yet lose retention after repeated use or warm storage.',
-        'Check forced opening, strain, release access and retention over the required cycles. '
+        'Derive inward travel per side from the opening and hook span, at the contact point and at the free tip.',
+        'A first snap can succeed yet lose retention after repeated use or warm storage. '
+        'A tip can run out of room before its contact point has moved far enough.',
+        'Follow the arm from first contact through engagement and release. Check clearance, insertion force and recovery '
+        'separately, then strain, release access and retention over the required cycles. '
         'Room to deflect does not show the arm recovers. '
         'Read fdm_flexures and test a representative coupon.',
         'bambu design'),
@@ -167,7 +170,8 @@ DEFECTS = {
               'For an isolated base flare compare one relieved edge on a full-scale coupon.'),
     'fracture': (r'split layers?|delamination|cracked root|weak mount|snapped(?!\s+(?:in|into|onto)\b)|broken (?:tooth|teeth|clips?|latch)', 'design',
                  'Locate the break relative to layer planes, shell gaps, restraints and sharp roots.',
-                 'For a noncritical case compare a blended root under the same defined test. Hold use pending validation.'),
+                 'For a noncritical case compare a blended root under the same defined test. Hold use pending validation. '
+                 'After a repeat, restate the need and compare a simpler mechanism or standard hardware before another revision.'),
     'strings': ('stringing|wisps?|strings?', 'strings',
                 'Check whether hairs span travel moves and verify spool storage.',
                 'Repeat the same travel sample with a properly conditioned spool of the same grade.'),
@@ -377,7 +381,7 @@ def layer_review(report, features, requirements):
             raise ValueError('Use positive-area feature rectangles')
         region = box(x,y,u,v)
         kind = item['kind']
-        if kind not in ('show','touch','opening','detail','roof','colour','pocket'):
+        if kind not in ('show','touch','slide','seat','opening','detail','roof','colour','pocket'):
             raise ValueError('Unknown feature kind')
         row = by_layer.get(item['layer'])
         entry = dict(name=item['name'],kind=kind,layer=item['layer'],status='unobserved')
@@ -393,9 +397,9 @@ def layer_review(report, features, requirements):
                  and region.covers(Point(p['a']))]
         tools = sorted({p['tool'] for p in model if p['tool'] is not None})
         issues = []
-        if kind in ('show','touch'):
+        if kind in ('show','touch','slide','seat'):
             if seams:
-                issues.append('Check visible start. Trial a rear seam and recheck adjacent faces.')
+                issues.append('Check start on a finished face. Trial a hidden seam and recheck adjacent faces.')
             if support:
                 issues.append('Contact risk. Compare orientation or split and verify access.')
         if kind in ('opening','pocket') and (support or model):

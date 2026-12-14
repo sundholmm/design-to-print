@@ -43,7 +43,7 @@ An optional features.json describes regions in bed coordinates. Use small region
 }
 ```
 
-A probe measures each material interval intersecting its segment and how much is covered by model path buffers. Place it perpendicular to an upright thin wall for comparison with the thickness map. Oblique distances can overstate thickness. Other kinds include touch, opening, pocket and roof. The report links observations to command lines and suggests checks and controlled defect trials. Confirm closed letter counters with the [section comparison](previews.md). Check tool-to-spool mapping and compare physical samples under the same lighting. Region hits alone cannot establish finish or readability.
+A probe measures each material interval intersecting its segment and how much is covered by model path buffers. Place it perpendicular to an upright thin wall for comparison with the thickness map. Oblique distances can overstate thickness. Other kinds include touch, slide, seat, opening, pocket and roof. Faces that must look good, be touched, slide freely or seat flat are checked for seam starts and support contact. The report links observations to command lines and suggests checks and controlled defect trials. Confirm closed letter counters with the [section comparison](previews.md). Check tool-to-spool mapping and compare physical samples under the same lighting. Region hits alone cannot establish finish or readability.
 
 Optional `claims` entries carry decision, value, unit, source, edition, reviewed and expires (ISO dates) and conditions keyed by the profile fields. Only in-scope, in-date, consistent claims remain applicable. The reviewer verifies source authenticity and selects the review interval.
 

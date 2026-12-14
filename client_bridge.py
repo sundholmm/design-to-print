@@ -28,14 +28,14 @@ TOOLS = [
                  'design before slicing, check after slice review. Returns errors and displayed unknowns. Never grants print permission.',
                  ['job','stage'],dict(job=STRING,stage={'type':'string','enum':list(workflow.MESSAGES)})),
     offline_tool('dtp_mechanics','Force and print orientation review per docs/mechanics.md. preflight and poses take a record object. '
-                 'snap takes opening and span in mm. report saves the table and load diagram in a job. '
+                 'snap takes opening and span in mm, plus contact and tip distances from the root to follow the whole arm. report saves the table and load diagram in a job. '
                  'fail records observed facts and unverified hypotheses and holds that revision. failures lists history by feature kind. '
                  'Alignment is a review cue, not strength. No CAD, slicing or printing.',
                  ['action'],dict(action={'type':'string','enum':['preflight','poses','snap','report','fail','failures']},
                                  record={'type':'object'},job=STRING,feature=STRING,kind={'type':'string','enum':list(mechanics.KINDS)},
                                  facts={'type':'array','items':STRING},hypotheses={'type':'array','items':STRING},
                                  sides={'type':'integer','enum':[1,2]},
-                                 **{k:NUMBER for k in ('opening','span','seated','clearance')})),
+                                 **{k:NUMBER for k in ('opening','span','seated','clearance','contact','tip','tip_clearance')})),
     offline_tool('dtp_engineering','Calculate clearance stacks, beam estimates, alternative costs or archive estimates. '
                  'Supply inputs per docs/offline.md. No strength or fit certification.',
                  ['action','inputs'],dict(action={'type':'string','enum':['fit','beam','compare','archives']},
@@ -319,9 +319,10 @@ def mechanics_tool(action, record=None, job=None, feature=None, kind=None, facts
         errors,notices,table = mechanics.review(data,lambda name: None,'preflight',ROOT)
         return dict(stage='preflight',complete=not errors,errors=errors,notices=notices,table=table,print_ready=False)
     if action == 'snap':
-        only('opening','span','seated','clearance','sides')
+        only('opening','span','seated','clearance','sides','contact','tip','tip_clearance')
         return mechanics.snap_motion(numbers.get('opening'),numbers.get('span'),numbers.get('seated'),
-                                     numbers.get('clearance'),numbers.get('sides',2))
+                                     numbers.get('clearance'),numbers.get('sides',2),
+                                     numbers.get('contact'),numbers.get('tip'),numbers.get('tip_clearance'))
     if action == 'report':
         only('job')
         return mechanics.write_report(ROOT,job)
@@ -398,7 +399,7 @@ def call(name, args):
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
-        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/experiments.md', 'docs/quality.md', 'docs/offline.md')]
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/lessons.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/experiments.md', 'docs/quality.md', 'docs/offline.md')]
     raise ValueError
 
 

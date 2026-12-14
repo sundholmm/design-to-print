@@ -81,10 +81,13 @@ G1 Y1.5 E1
         features = dict(symptom='missing letters',regions=[
             dict(name=kind,kind=kind,layer=1,bounds_mm=bounds,tool=2)
             for kind,bounds in [('detail',[16,26,17,27]),('show',[10,20,12,22]),
-                                ('colour',[10,20,12,22]),('pocket',[12,24,14,26])]])
+                                ('colour',[10,20,12,22]),('pocket',[12,24,14,26]),
+                                ('slide',[10,20,12,22]),('seat',[10,20,12,22])]])
         r = quality.layer_review(report,features,{})
         self.assertIn('lost_text',r['hypotheses'])
-        self.assertEqual([o['status'] for o in r['observations']],['review','review','observed','review'])
+        self.assertEqual([o['status'] for o in r['observations']],['review','review','observed','review','review','review'])
+        # Faces that slide or seat flat are held to the same seam and support cues as a show face.
+        self.assertEqual(r['observations'][4]['issues'],r['observations'][1]['issues'])
 
     def test_matched_comparison(self):
         with tempfile.TemporaryDirectory() as tmp:

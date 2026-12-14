@@ -16,6 +16,11 @@ KINDS = ('snap', 'clip', 'latch', 'hook', 'hinge', 'cantilever', 'bracket', 'mou
 BENDING = {'snap', 'clip', 'latch', 'hook', 'hinge', 'cantilever'}
 ELASTIC = {'snap', 'clip', 'latch'}
 CASES = ('installation', 'operation', 'retention', 'removal', 'abuse', 'repeated', 'sustained')
+# What a trial must have been exposed to before it can speak for a load that acts over cycles or time.
+EXPOSURE = dict(repeated=('cycles',), sustained=('hours', 'temperature_c'))
+ROLES = ('locate', 'carry', 'move', 'retain')
+TRIAL_CHECKS = ('force', 'recovery', 'retention')
+ALTERNATIVES = ('simpler_mechanism', 'standard_hardware', 'assembly_sequence')
 MODES = ('tension', 'shear', 'torsion', 'combined', 'creep', 'unknown')
 FUNCTION = ('purpose', 'contact', 'restraint', 'motion', 'assembly', 'environment')
 CONVENIENCE = ('stability', 'first_layer', 'supports', 'accuracy', 'bridging', 'seam', 'scars',
@@ -29,6 +34,8 @@ DECISION = ('classification', 'exemption', 'status', 'experiment', 'function',
 HIGH, PARTIAL = .8, .35
 # Below this share of a failed feature's alignment or strain, conditions count as different.
 MILDER = .8
+# This many earlier failures of one feature type under similar conditions call for a new look at the mechanism.
+REPEAT = 2
 NAME = '[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}'
 IDENTITY = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]
 GUIDE = 'docs/mechanics.md'
@@ -132,19 +139,31 @@ def pose_matrix(pose):
     return m, vector(pose.get('translation_mm', [0, 0, 0]))
 
 
-def snap_motion(opening_mm, hook_span_mm, seated_span_mm=None, clearance_mm=None, sides=2):
-    """Inward travel per side to pass an opening. Room to move says nothing about elastic recovery."""
+def room(clearance_mm, travel):
+    return 'unknown' if clearance_mm is None else 'sufficient' if clearance_mm >= travel-1e-9 else 'insufficient'
+
+
+def snap_motion(opening_mm, hook_span_mm, seated_span_mm=None, clearance_mm=None, sides=2,
+                contact_mm=None, tip_mm=None, tip_clearance_mm=None):
+    """Inward travel per side to pass an opening, at the contact point and at the free tip.
+
+    A straight uniform arm pushed at its contact point stays straight beyond it, so the tip moves
+    (3 tip - contact) / (2 contact) times as far. Room to move says nothing about elastic recovery."""
     if not (num(opening_mm, 1e-6) and num(hook_span_mm, 1e-6) and sides in (1, 2)
             and (seated_span_mm is None or num(seated_span_mm, 1e-6))
-            and (clearance_mm is None or num(clearance_mm))):
-        raise ValueError('Expected positive spans in mm and one or two deflecting sides')
+            and all(x is None or num(x) for x in (clearance_mm, tip_clearance_mm))
+            and (contact_mm is None) == (tip_mm is None)
+            and (contact_mm is None or (num(contact_mm, 1e-6) and num(tip_mm, contact_mm)))):
+        raise ValueError('Expected positive spans in mm, one or two deflecting sides and a tip no nearer the root than the contact point')
     travel = max(0., (hook_span_mm-opening_mm)/sides)
-    room = ('unknown' if clearance_mm is None else
-            'sufficient' if clearance_mm >= travel-1e-9 else 'insufficient')
     seated = None if seated_span_mm is None else round(max(0., (seated_span_mm-opening_mm)/sides), 4)
-    return dict(insertion_travel_mm=round(travel, 4), sides=sides, geometric_clearance=room,
-                seated_interference_mm=seated, elastic_capacity='unverified',
-                limits='Geometric room only. Elastic recovery, retention and cracking need a matched physical trial.')
+    result = dict(insertion_travel_mm=round(travel, 4), sides=sides, geometric_clearance=room(clearance_mm, travel),
+                  seated_interference_mm=seated, elastic_capacity='unverified',
+                  limits='Geometric room only. Elastic recovery, retention and cracking need a matched physical trial.')
+    if contact_mm is not None:
+        tip = travel*(3*tip_mm-contact_mm)/(2*contact_mm)
+        result.update(tip_travel_mm=round(tip, 4), tip_clearance=room(clearance_mm if tip_mm == contact_mm else tip_clearance_mm, tip))
+    return result
 
 
 def family(kind):
@@ -346,6 +365,19 @@ def mismatch(trial, feature, share, binding, travel, artifact):
     return reasons
 
 
+def rethought(note):
+    """A recorded second look at the mechanism: the need, the constraints and the simpler alternatives."""
+    if not isinstance(note, dict) or not said(note.get('must_do')) or not said(note.get('reason')):
+        return False
+    options = note.get('options') if isinstance(note.get('options'), list) else []
+    lists = [note.get(k) for k in ('fixed', 'inherited')]
+    return (all(isinstance(x, list) and all(said(i) for i in x) for x in lists) and bool(lists[0])
+            and all(isinstance(o, dict) and o.get('kind') in ALTERNATIVES+('current',)
+                    and all(said(o.get(k)) for k in ('name', 'access', 'maintenance', 'consequence')) for o in options)
+            and set(ALTERNATIVES) <= {o['kind'] for o in options}
+            and note.get('decision') in [o['name'] for o in options])
+
+
 def snap_like(item):
     name = str(item.get('name', '')) if isinstance(item, dict) else ''
     return isinstance(item, dict) and ('snap' in item or re.search(
@@ -429,6 +461,13 @@ def inspect(data, artifact, stage, root, job):
         critical = f.get('critical')
         if f.get('kind') not in KINDS or type(critical) is not bool or not said(f.get('where')):
             errors.append(f'{fid} needs a kind, a critical flag and where it sits')
+        roles = f.get('roles')
+        if not isinstance(roles, list) or not roles or set(roles)-set(ROLES):
+            if critical is True:
+                gap(f"{fid} needs its roles among {', '.join(ROLES)}")
+        elif 'move' in roles and set(roles) & {'locate', 'carry'}:
+            notices.append(f'{fid} must flex and also {" and ".join(r for r in roles if r in ("locate", "carry"))}. '
+                           'Compliance and stiffness pull apart. Compare separate parts or materials and check the fit and load path of each new joint.')
         cases = set()
         rows = f.get('loads') if isinstance(f.get('loads'), list) else []
         for load in rows:
@@ -581,7 +620,7 @@ def inspect(data, artifact, stage, root, job):
 
     binding = record.get('binding') if isinstance(record.get('binding'), dict) else {}
     trials = [t for t in record.get('physical') or [] if isinstance(t, dict)] if isinstance(record.get('physical'), list) else []
-    capacity = {}
+    capacity, fit_only = {}, []
     for f in critical:
         fid, row = f['id'], None
         share = None
@@ -593,7 +632,8 @@ def inspect(data, artifact, stage, root, job):
         if f.get('kind') in ELASTIC and stage != 'preflight':
             motion = f.get('motion') if isinstance(f.get('motion'), dict) else {}
             try:
-                result = snap_motion(**{k: motion.get(k) for k in ('opening_mm', 'hook_span_mm', 'seated_span_mm', 'clearance_mm')},
+                result = snap_motion(**{k: motion.get(k) for k in ('opening_mm', 'hook_span_mm', 'seated_span_mm', 'clearance_mm',
+                                                                   'contact_mm', 'tip_mm', 'tip_clearance_mm')},
                                      sides=motion.get('sides', 2))
             except (ValueError, TypeError):
                 gap(f'{fid} needs opening and hook spans in mm to derive insertion travel')
@@ -603,10 +643,18 @@ def inspect(data, artifact, stage, root, job):
                 row = result
                 if result['geometric_clearance'] != 'sufficient':
                     gap(f"{fid} geometric clearance {result['geometric_clearance']} for {travel:.2f} mm travel per side")
+                if 'tip_travel_mm' not in result:
+                    gap(f'{fid} needs the distances from the root to the contact point and to the free tip to follow the whole arm')
+                elif result['tip_clearance'] != 'sufficient':
+                    gap(f"{fid} tip clearance {result['tip_clearance']} for {result['tip_travel_mm']:.2f} mm tip travel. "
+                        f'The tip can run out of room before the contact point has moved {travel:.2f} mm')
                 if not artifact(f.get('motion_review')):
-                    gap(f'{fid} needs slot interference and motion evidence')
+                    gap(f'{fid} needs slot interference and motion evidence from first contact through engagement and release')
                 if result['seated_interference_mm']:
                     notices.append(f"{fid} stays deflected {result['seated_interference_mm']:.2f} mm per side when seated. Check creep heat and retention.")
+                    if not any(isinstance(load, dict) and load.get('case') == 'sustained' and load.get('critical') is True
+                               for load in f.get('loads') or []):
+                        gap(f'{fid} stays deflected when seated. Add a critical sustained load case')
                 for item in interfaces:
                     snap = item.get('snap') if isinstance(item.get('snap'), dict) else None
                     if snap and item.get('name') == f.get('interface') and num(snap.get('travel_mm')) and snap['travel_mm'] < travel-1e-6:
@@ -652,12 +700,21 @@ def inspect(data, artifact, stage, root, job):
         if stage == 'check' and not coupon:
             reason = ' ('+'; '.join(dict.fromkeys(why))+')' if why else ''
             for load in f.get('loads') or []:
-                if isinstance(load, dict) and load.get('critical') is True and not any(
-                        load.get('id') in (t.get('loads') or []) for t in passed):
+                if not isinstance(load, dict) or load.get('critical') is not True:
+                    continue
+                covering = [t for t in passed if load.get('id') in (t.get('loads') or [])]
+                needed = EXPOSURE.get(load.get('case'), ())
+                if not covering:
                     errors.append(f"{fid} {load.get('id')} needs a matching passed physical trial{reason}")
+                elif needed and not any(isinstance(t.get('exposure'), dict) and all(num(t['exposure'].get(k), -273.15 if k == 'temperature_c' else 1e-9)
+                                                                                   for k in needed) for t in covering):
+                    errors.append(f"{fid} {load.get('id')} is a {load.get('case')} load. A trial that fits shows fit under the tested conditions only. "
+                                  f"Record the {' and '.join(needed)} of a representative trial")
+                elif not needed:
+                    fit_only.append(load.get('id'))
             if f.get('kind') in ELASTIC and not all(any((t.get('checks') or {}).get(k) == 'passed' for t in passed)
-                                                    for k in ('recovery', 'retention')):
-                errors.append(f'{fid} needs measured recovery and retention from a matching trial{reason}')
+                                                    for k in TRIAL_CHECKS):
+                errors.append(f'{fid} needs insertion force, recovery and retention checked separately in a matching trial{reason}')
 
     if root is not None and critical:
         try:
@@ -667,6 +724,7 @@ def inspect(data, artifact, stage, root, job):
             errors.append('failure history unreadable')
         cited = {r.get('failure'): r for r in record.get('prior_failures') or [] if isinstance(r, dict)} \
             if isinstance(record.get('prior_failures'), list) else {}
+        similar = {}
         for row in earlier:
             # Match on feature type and severity only. Nothing here may depend on which part failed.
             alike = [f['id'] for f in critical if family(f.get('kind')) and family(f.get('kind')) == family(row['kind'])]
@@ -678,6 +736,7 @@ def inspect(data, artifact, stage, root, job):
             if not [fid for fid in alike if not any(num(capacity[fid].get(k)) and num(row.get(k))
                                                     and capacity[fid][k] < row[k]*MILDER for k in ('alignment', 'strain'))]:
                 continue
+            similar.setdefault(family(row['kind']), []).append(row['id'])
             ref = cited.get(row['id'])
             changed = ref.get('changed') if ref and isinstance(ref.get('changed'), list) else []
             if (not ref or not said(ref.get('explanation')) or not changed or set(changed)-set(CHANGES)
@@ -688,6 +747,13 @@ def inspect(data, artifact, stage, root, job):
                     capacity and all(v['elastic_capacity'] != 'unverified' for v in capacity.values())):
                 errors.append(f"a different material or process alone does not clear failure {row['id']}. "
                               'Change geometry pose or load path or pass a matched coupon first')
+
+        repeated = {k: v for k, v in similar.items() if len(v) >= REPEAT}
+        if repeated and not rethought(record.get('rethink')):
+            errors.append(f"{' and '.join(f'{len(v)} earlier {k} failures' for k, v in repeated.items())} under similar conditions. "
+                          'Pause before the next revision. Restate what the assembly must do, separate fixed constraints from those '
+                          'inherited from the first design and compare a simpler mechanism, standard hardware and a different assembly '
+                          'sequence with access, maintenance and the consequence of failure (rethink record)')
 
     if stage == 'preflight':
         return errors, notices, table
@@ -777,6 +843,9 @@ def inspect(data, artifact, stage, root, job):
             errors.append(f"{o.get('name')} needs first-layer and root path previews from this slice")
         elif paths.get('status') != 'pass' or not artifact(paths.get('evidence')):
             errors.append(f"{o.get('name')} path review at roots seams walls supports and first layer is pending")
+    if fit_only:
+        notices.append('Passed trials show fit under the tested conditions for '+', '.join(fit_only)
+                       + '. Durability needs representative loads, cycles, temperatures and time.')
     for item in record.get('exceptions') or []:
         if (isinstance(item, dict) and item.get('revision') == data.get('revision') and said(item.get('reason'))
                 and str(item.get('plate')) == str(data.get('plate')) and item.get('sha256') == data.get('sha256')
@@ -976,10 +1045,13 @@ def hints(topics):
     return dict(function_hint='functional' if loaded else 'unclassified', matched_topics=loaded, record='mechanics in review.json',
                 guide=GUIDE, preflight='python3 workflow.py preflight JOB',
                 evidence=['function, contact, restraint, motion, assembly and environment',
+                          'what locates, carries, moves and retains, and whether one feature must do conflicting jobs',
                           'each load with region, restraint, direction, magnitude, source and consequence',
                           'likely fracture, local tensile axis and the interface that could open or shear',
                           'current, tilted and side poses with a reason for every rejection',
-                          'a provisional pose or an exploratory status with the experiment needed'],
+                          'a provisional pose or an exploratory status with the experiment needed',
+                          'travel at the contact point and at the free tip, from first contact through release',
+                          'trials that match the claim: fit as tested, durability only with cycles, time and temperature'],
                 note='A keyword hint is not a classification. Unknown function stays pending. '
                      'A decorative part needs only a short exemption.')
 
@@ -993,7 +1065,7 @@ def main(argv=None):
     snap = commands.add_parser('snap', help='Inward travel per side from opening and hook span in mm')
     snap.add_argument('opening', type=float)
     snap.add_argument('span', type=float)
-    for name in ('seated', 'clearance'):
+    for name in ('seated', 'clearance', 'contact', 'tip', 'tip-clearance'):
         snap.add_argument('--'+name, type=float)
     snap.add_argument('--sides', type=int, default=2)
     commands.add_parser('report', help='Save the comparison table and load diagram in a job').add_argument('job')
@@ -1020,7 +1092,8 @@ def main(argv=None):
                               table=table, print_ready=False)
                 code = int(bool(errors))
         elif args.action == 'snap':
-            result = snap_motion(args.opening, args.span, args.seated, args.clearance, args.sides)
+            result = snap_motion(args.opening, args.span, args.seated, args.clearance, args.sides,
+                                 args.contact, args.tip, args.tip_clearance)
         elif args.action == 'report':
             result = write_report(ROOT, args.job)
         elif args.action == 'fail':

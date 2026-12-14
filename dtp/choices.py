@@ -11,6 +11,10 @@ INSTRUCTIONS = (
     "For any loaded feature, run the force and orientation preflight before CAD. Show the pose table and load diagram "
     "before a design decision. A convenient bed face or clean slice never offsets tension across layers at a critical root. "
     "Geometric clearance never stands in for measured recovery or retention. "
+    "Follow each moving feature from first contact through engagement and release, at the contact point and at its free tip. "
+    "When failures repeat or a fix creates a new problem, pause, restate what the assembly must do and compare a simpler "
+    "mechanism, standard hardware and a different assembly sequence before the next revision. "
+    "A trial that fits shows fit under the tested conditions. Claim durability only from representative loads, cycles, temperature and time. "
     "Before every measurement request show a matching inline picture with lettered arrows, including on follow-up. "
     "Start with millimetres. Number related groups and use clear views. Continue letters across groups. "
     "Directly below each picture add a Letter / What to measure table explaining every arrow in plain language. "
@@ -29,6 +33,9 @@ PROMPTS = {
     'mechanics': ('How should we handle the load and print orientation?',
                   'Compare upright, tilted and side poses', 'Compare a split or separate clip',
                   'Plan an exploratory coupon', 'Record a decorative exemption'),
+    'rethink': ('This kind of failure has repeated. How should we proceed?',
+                'Restate the need and compare simpler mechanisms', 'Compare standard hardware or another assembly order',
+                'Run one controlled coupon first', 'Pause here'),
     'geometry': ('What would you like to check next?',
                  'Slice a separate local copy', 'Compare orientations', 'Review the CAD dimensions'),
     'plate': ('How should we compare these parts?',

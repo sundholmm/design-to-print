@@ -16,6 +16,10 @@
       "kind": "snap",
       "critical": true,
       "where": "Four arms rise from the flange. This entry is the arm on the +X side",
+      "roles": [
+        "move",
+        "retain"
+      ],
       "location_mm": [
         4,
         0,
@@ -87,7 +91,10 @@
         "opening_mm": 9,
         "hook_span_mm": 10.8,
         "seated_span_mm": 9,
-        "clearance_mm": 1
+        "clearance_mm": 1,
+        "contact_mm": 10,
+        "tip_mm": 12,
+        "tip_clearance_mm": 1.5
       }
     }
   ],

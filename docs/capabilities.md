@@ -4,7 +4,7 @@
 |---|---|---|
 | [Print quality](quality.md) | dtp_quality and dtp_rank | Offline design suggestions, defect trials and comparison of reviewer inputs. Selected layer region checks and matched process comparisons. Physical validation pending |
 | [Orientation studies](improve.md) | dtp_improve | Rigid reorientation and adjacent section checks for single-shell meshes. No reinforcement or strength certification |
-| [Force and orientation](mechanics.md) | dtp_mechanics, dtp_review and workflow.py | Load and pose record, tensile alignment flags, snap travel, per-object pose check on Studio archives, matched trial bookkeeping and failure history. Synthetic fixtures only. No strength calculation |
+| [Force and orientation](mechanics.md) | dtp_mechanics, dtp_review and workflow.py | Load and pose record, tensile alignment flags, feature roles, snap travel at the contact point and tip, per-object pose check on Studio archives, matched trial bookkeeping with exposure for lasting loads, failure history and a hold after repeated failures. Synthetic fixtures only. No strength calculation |
 | Photo or sketch intake | Codex + brief | Manual provenance. No automatic scale recovery |
 | Parametric modeling | SolidCraft | Live copy opened, measured, varied and restored. Native copy and STEP exported or retained |
 | Feature geometry | SolidCraft measure, body_topology | Closed bodies and cylinder data observed. Manufacturing tolerances and fit unproven |
