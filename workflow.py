@@ -11,6 +11,8 @@ from dtp.slice import plate_payload
 
 from dtp.paths import ROOT
 CHECKS = 'dimensions reference fit mesh manufacturing settings slicer toolpaths'.split()
+# Evidence written by removed part-specific tools. It can no longer be validated, so it never passes.
+RETIRED = ('design_record', 'divider_report', 'geometry_record')
 
 
 def digest(path):
@@ -173,40 +175,9 @@ def check(job, design_only=False, stage=None, notices=None):
                     raise ValueError
         except (ValueError, KeyError, TypeError, OSError):
             errors.append('missing, mismatched or changed correction evidence')
-    if 'design_record' in data:
-        try:
-            record = data['design_record']
-            files = record['files']
-            if (record['revision']!=job.name or data['revision']!=job.name
-                    or not {'model.sc','model.json','model.stl','model.step','mesh.json',
-                            'measurements.json','requirements.json','trial.stl','restored.stl',
-                            'top.png','front.png','right.png','iso.png'} <= set(files)):
-                raise ValueError
-            for name, signature in files.items():
-                target = artifact(name)
-                if not target or digest(target)!=signature:
-                    raise ValueError
-        except (ValueError,TypeError,KeyError,OSError,AttributeError):
-            errors.append('missing, mismatched or changed design evidence')
-    if 'divider_report' in data:
-        try:
-            path = artifact('dividers.json')
-            if not path or digest(path)!=data['divider_report'] or 'layer_report' not in data:
-                raise ValueError
-            report = json.loads(path.read_text())
-            if (report['method']!='tray-paths-v1' or report['revision']!=job.name
-                    or report['plate']!=1 or str(data['plate'])!='1' or report['sha256']!=data['sha256']
-                    or report['mesh_sha256']!=digest(artifact('model.stl'))
-                    or report['project_sha256']!=digest(artifact(job.name+'.3mf'))):
-                raise ValueError
-            if 'studio_result_sha256' in report:
-                result = artifact('result.json')
-                if (digest(result) if result else None) != report['studio_result_sha256']:
-                    raise ValueError
-            if report['missing']:
-                errors.append('unresolved divider paths')
-        except (ValueError,TypeError,KeyError,OSError,AttributeError):
-            errors.append('missing, mismatched or changed divider evidence')
+    for key in RETIRED:
+        if key in data:
+            errors.append(f'{key} evidence is no longer checked. Review this revision again with current tools')
     if 'mixed_report' in data:
         try:
             path = artifact('plate.json')
@@ -245,9 +216,6 @@ def check(job, design_only=False, stage=None, notices=None):
                 errors.append('unresolved layer review')
         except (ValueError,TypeError,KeyError,OSError,AttributeError):
             errors.append('missing, mismatched or changed layer evidence')
-    if 'geometry_record' in data:
-        from dtp.organizer import record_errors
-        errors.extend(record_errors(data['geometry_record'], data.get('revision'), job.name, artifact, digest))
     for key in CHECKS:
         item = data.get('checks', {}).get(key, {})
         if not isinstance(item, dict) or item.get('status') != 'pass' or not artifact(item.get('evidence', '')):

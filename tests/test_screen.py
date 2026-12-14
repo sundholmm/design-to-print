@@ -7,7 +7,7 @@ from unittest.mock import patch
 import client_bridge
 import workflow
 from tests.test_mesh import binary, FACES
-from tests.test_redesign import tray
+from tests.fixtures import partitioned_box
 
 try:
     import numpy as np
@@ -90,15 +90,15 @@ class Screens(unittest.TestCase):
         self.assertEqual(r['orientations']['shortlist'],['+Y','-Y'])
         self.assertEqual(assess(data)['orientations']['shortlist'],['+X','-X'])
 
-    def test_tray(self):
-        r = assess(tray(28))
+    def test_partitioned_box(self):
+        r = assess(partitioned_box(28))
         self.assertEqual(r['orientations']['shortlist'],['+Z'])
         self.assertAlmostEqual(r['thickness']['minimum_mm'],3)
         self.assertEqual(r['orientations']['candidates'][0]['contact_mm2'],9600)
 
     def test_resolution_reuse(self):
         from dtp.support import triangles
-        tree = BoundsTree(triangles(tray(28))/8)
+        tree = BoundsTree(triangles(partitioned_box(28))/8)
         for scale in (.8, 2, 6, 100):
             with self.subTest(scale=scale):
                 independent = (tree.samples(scale),tree.samples(2*scale))

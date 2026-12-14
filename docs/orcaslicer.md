@@ -10,12 +10,12 @@ Use a fresh private job with the corresponding binary model.stl, NAME.3mf and NA
 
 Only a translated, single-object, single-plate export with matching Bambu-style archive layout, absolute linear XY, relative extrusion, role, width, object labels and layer annotations is a candidate. The [upstream writer](https://github.com/OrcaSlicer/OrcaSlicer/blob/main/src/libslic3r/GCode.cpp) varies annotations by printer. Unsupported formats stop the check. The reader compares the mesh, settings, slice digest and any supplied inspection receipt. It records producer, version, member, digests and per-layer path counts. A label alone cannot establish identity. Independent Orca preset validation, path coverage and native previews remain open even if the command succeeds.
 
-Run `python3 -m unittest tests.test_orca` for synthetic rejection tests. [Replay prior Studio controls](organizer.md#reproduce-the-checks) with `dtp.case_study` before comparing real exports.
+Run `python3 -m unittest tests.test_orca` for synthetic rejection tests.
 
 ## Before release
 
 - [ ] Select the saved Studio jobs below. For each, record the mesh SHA-256, intended bed face, placement, protected dimensions, Studio build, effective settings, warnings, editable project, exact slice digest and known findings. Mark missing references pending. Reuse existing slices and respect the [Studio launch guard](offline.md).
-- [ ] Check the slice and `dividers.json` against the `sha256` and `divider_report` digests in each tray's `review.json`. Record the affected layer numbers and Z heights. Replay the combined plate with `local/preview-env/bin/python -m dtp.mixed NAME --replay`. Exclude jobs with mismatched digests or missing file inventories. Preserve the originals.
+- [ ] Check each slice against the `sha256` digest in its `review.json`. Record the affected layer numbers and Z heights. Replay the combined plate with `local/preview-env/bin/python -m dtp.mixed NAME --replay`. Exclude jobs with mismatched digests or missing file inventories. Preserve the originals.
 - [ ] Start with the project's P2S and 0.4 mm nozzle reference. Record the exact plate, material and process from the reference job. Capture the effective Studio preset values, bed polygon and machine start/end program hashes. Never substitute hardware or overwrite local settings.
 - [ ] Run the Studio regression cases below with the preview dependencies installed. Plan separate Orca fixtures for the same checks. Keep real projects, captures and reports under private `jobs/`. Use only synthetic or explicitly selected, sanitized fixtures in Git.
 
@@ -27,9 +27,8 @@ local/preview-env/bin/python -m unittest tests.test_experiment tests.test_layers
 
 | Case | Fixed inputs | What the independent review must establish |
 |---|---|---|
-| Plain tray | Same verified mesh, orientation, location and process intent | Reopen the editable project and match its geometry and settings to the selected slice. Check first-layer footprint, compensation, layer heights and roof coverage against the intended surfaces. |
-| [Thin and recovered dividers](repair.md) | Use the saved baseline, intermediate and corrected meshes as separate revisions. Hold settings fixed. | Check every pocket layer. The Studio intermediate lost paths on just two layers. Locate those in the Studio control. Report the actual gaps or continuous paths in Orca and inspect the corresponding heights. A different result is a finding to explain. |
-| [Guide and blade](offline.md#mixed-plate-results) | Same two meshes, shared material, nozzle, bed and 0.20 mm first layer | Verify placement, clearance and object identity. Check subsequent increments of 0.12 and 0.20 mm respectively, sample three and four walls on layer two and confirm ironing only on the guide. Review seams, shells, infill, support and brim per object. |
+| Plain single object | Same verified mesh, orientation, location and process intent | Reopen the editable project and match its geometry and settings to the selected slice. Check first-layer footprint, compensation, layer heights and roof coverage against the intended surfaces. |
+| [Two-object mixed plate](offline.md#mixed-plate-results) | Same two meshes, shared material, nozzle, bed and 0.20 mm first layer | Verify placement, clearance and object identity. Check subsequent increments of 0.12 and 0.20 mm respectively, sample three and four walls on layer two and confirm ironing only on the first object. Review seams, shells, infill, support and brim per object. |
 | Rejection cases | Separate test copies with wrong preset or nozzle, swapped plate, stale preview, changed archive bytes, missing object labels or unsupported motion | Reject mismatches. Leave ambiguous paths or unavailable evidence pending. No negative case may receive a pass. Include a second plate to catch index errors. |
 
 ## On release
@@ -49,7 +48,7 @@ For each run, save a private report with relative paths and hashes for the input
 | Decision per build and OS | Minimum evidence |
 |---|---|
 | Export only | Successful round trip with separate editable and sliced files, confirmed profile, placement and plate. Review remains pending. |
-| Single-object review | Export gate plus tray and divider results verified against paths and matching previews, file inspection, repeatable offline replay and all applicable negative tests blocked. |
+| Single-object review | Export gate plus single-object path results verified and matching previews, file inspection, repeatable offline replay and all applicable negative tests blocked. |
 | Mixed-plate review | Single-object gate plus confirmed overrides and actual per-object paths on the combined plate. Unresolved attribution blocks this tier. |
 
 Record each tier as pass, pending or fail, with the highest supported tier and the first unresolved issue. Repeat affected tests after version changes. Keep Studio for unsupported cases and create a fresh job when switching slicers. No pilot result authorizes printing, changes the default or transfers an approval.

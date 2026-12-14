@@ -4,7 +4,7 @@ The [public roadmap](../ROADMAP.md) summarizes these acceptance tests. Capabilit
 
 ## Offline coverage
 
-The [offline pilot](offline.md) includes a 60-case intake benchmark with optional native builds and Studio tray trials, annotated planar measurements, six additional synthetic pattern families, assembly and load estimates, a sampled path viewer, mixed object processes and a four-slot AMS 2 Pro planner. Next, compare held-out briefs against measured real interfaces and check mixed plates across more Studio versions. Keep physical evidence separate.
+The [offline pilot](offline.md) includes annotated planar measurements, load estimates, a sampled path viewer, mixed object processes and a four-slot AMS 2 Pro planner. Next, compare held-out briefs against measured real interfaces and check mixed plates across more Studio versions. Keep physical evidence separate.
 
 ## Current priorities
 
@@ -12,37 +12,37 @@ The priorities below set the work order. The phases describe dependencies and de
 
 | Priority | Capability | Working now | Next acceptance test |
 |---|---|---|---|
-| P0 | #9 Requirements intake | [Private briefs](studies.md), named dimensions, provenance, reference copies, conflicts and follow-up answers | Check varied phrasing, annotated photo facts and incomplete assemblies against real briefs |
-| P0 | #11 Design strategy | Compare tray thicknesses and round or square cup designs by capacity or material. Exclude incompatible options | One guide trial held by feel through ten insertions. Measure dimensions, pull force and wear on the [removable guide coupons](slot.md), then apply the fit to a full organizer |
-| P0 | #12 Redesign loop | Rebuild and resume a failed tray opening. [Correct missing divider paths](repair.md) with a fresh CAD revision and slice | Repeat the real Studio recovery across processes and reconcile first-layer compensation and Studio diagnostics |
-| P0 | #17 Parametric patterns | Verified tray and desk cup templates with reversible CAD trials | Extend family coverage and test more extremes, then validate representative prints |
+| P0 | #9 Requirements intake | Private briefs with named dimensions, provenance and reference copies, kept by the assistant | Check varied phrasing, annotated photo facts and incomplete assemblies against real briefs |
+| P0 | #11 Design strategy | The assistant compares alternatives from reviewer observations with dtp_rank | Compare alternatives for a real part against measured outcomes |
+| P0 | #12 Redesign loop | Screen findings produce proposals that the assistant applies in CAD on a separate revision | Close one finding on a real part and remeasure the export independently |
+| P0 | #17 Parametric patterns | None in the core. Part-specific templates were removed to keep the system generic | Decide whether optional templates belong outside the core |
 | P1 | #1–5 Manufacturing verification | [Plate and layer review](layers.md), Studio system preset matching, exact triangle contacts, sampled thickness, overhangs and path spans | Compare with real Studio previews, rotated placements and support inside a pocket. Resolve custom presets and live observations |
-| P1 | #1, #2, #26 OrcaSlicer native MCP | [Compatibility pilot](orcaslicer.md) has a saved-export reader. Native trial targets stable 2.6.0. Bambu Studio remains the default | Reproduce the tray and mixed plate with verified presets, independent path checks and matching previews. Reject stale or substituted evidence |
-| P1 | Windows portability | [Native Windows plan](windows.md) includes an x64 CI smoke test. The daily installer targets macOS | Run the bundled organizer and 60 intake cases on Windows x64, then replay the same Orca exports on both operating systems |
+| P1 | #1, #2, #26 OrcaSlicer native MCP | [Compatibility pilot](orcaslicer.md) has a saved-export reader. Native trial targets stable 2.6.0. Bambu Studio remains the default | Reproduce a single-object and a mixed plate with verified presets, independent path checks and matching previews. Reject stale or substituted evidence |
+| P1 | Windows portability | [Native Windows plan](windows.md) includes an x64 CI smoke test. The daily installer targets macOS | Run the bundled demo and the offline tests on Windows x64, then replay the same Orca exports on both operating systems |
 | P1 | #22–29 Print quality | Conditional guidance, surface and detail regions, support and colour cues, defect hypotheses and matched process comparisons | Verify appearance and grip on paired samples, then test a geometry or process change against the same criteria |
 | P2 | #8, #20 Learning | Private observations, matched median gap estimates and coupon comparisons | Learn from new trials after checking comparable conditions |
 | Backlog | #21 Historical imports | Optional future work | Revisit when users need outside print history |
 
-**Next engineering priority.** Check the limits of the new rectangular footprint correction and classified slicer diagnostics on additional projects. A first guide trial found a working clearance by feel on a shared plate. Measure it next. Real Studio slices reproduced missing and recovered tray dividers and a second [clearance correction loop](slot.md). An inverted cup exercised support detection inside a pocket. The offline suite uses synthetic paths and native CAD where available. Continue to hold physical interfaces for fit trials.
+**Next engineering priority.** Validate the generic checks on real parts of different kinds. Record physical results by material, process and feature type so one part informs the next. Continue to hold physical interfaces for fit trials.
 
 ## From an idea to an editable, verified design
 
 A person should be able to describe an idea or send photos, answer only questions that affect the outcome, and receive a parametric model with the evidence behind the design and print settings. The system should research applicable guidance, compare alternatives, correct its own design errors and explain any remaining uncertainty.
 
-**First product milestone.** Design a desktop organizer from a short description, with an optional reference photo. Demonstrate that the system can fix a failed design constraint without changing a user dimension. Repeat with an impossible brief and show why the system stops. Then extend the workflow to parts that must fit existing hardware.
+**First product milestone.** Take one functional part with a real mating interface from brief to a passing physical trial, with the review flagging the risks before the print. Repeat on an unrelated part without part-specific code.
 
 The three plans below cover **29 capabilities**. Numbers identify capabilities across both documents. The phases define delivery order. See [current coverage](capabilities.md) for what works today.
 
 | Phase | Capabilities introduced | Demonstration required to advance |
 |---|---|---|
 | A · Understand the idea | 9 requirements, 10 verified references, 18 confidence reporting | Turn text or photos into a traceable brief. Flag missing or conflicting evidence and continue a saved brief after answers arrive. |
-| B · Design and revise | 11 design strategy, 12 redesign loop, 17 parametric patterns, 3 mesh intersections | Build the organizer in SolidCraft from named parameters. Compare alternatives, detect a faulty candidate, revise it and independently remeasure the export. |
+| B · Design and revise | 11 design strategy, 12 redesign loop, 17 parametric patterns, 3 mesh intersections | Build a part in SolidCraft from named parameters. Compare alternatives, detect a faulty candidate, revise it and independently remeasure the export. |
 | C · Verify manufacturing | 1 G-code visualization, 2 profile synchronization, 4 wall thickness, 5 overhangs and bridges, 14 material selection | Slice a viable candidate with confirmed settings. Catch a reversed bed face, missing thin feature and wrong preset. Return a checked project and layer evidence. |
 | D · Resolve real interfaces | 13 tolerance analysis, 6 fit coupons, 7 photo overlays | Reconstruct a measured faceplate. Hold the full part for unresolved dimensions, then validate the interface with a matching physical trial. |
-| E · Compare performance and cost | 15 load analysis, 16 design and slicing optimization, 19 cost and time | Compare bracket candidates against a specified load case. Reject infeasible options before comparing print time and cost. Identify necessary physical tests. |
+| E · Compare performance and cost | 15 load analysis, 16 design and slicing optimization, 19 cost and time | Compare candidates against a specified load case. Reject infeasible options before comparing print time and cost. Identify necessary physical tests. |
 | F · Learn from trials | 8 monitoring and calibration, 20 learning from successes and failures | Replay failed and successful trials, validate a recommendation on a fresh part and measure the change in designer time and reprints. |
 
-**Print quality starts in Phase A.** The first offline [quality planner](quality.md) and comparison tool are available. Apply them to the organizer pilot alongside requirements. The user supplies purpose, constraints and preferences. The assistant chooses the manufacturing approach, explains compromises and tests its choices.
+**Print quality starts in Phase A.** The first offline [quality planner](quality.md) and comparison tool are available. Apply them alongside requirements. The user supplies purpose, constraints and preferences. The assistant chooses the manufacturing approach, explains compromises and tests its choices.
 
 | Capability | Start | Demonstration required to advance |
 |---|---|---|
@@ -63,9 +63,7 @@ Start the independent mesh, profile and toolpath work alongside phase A. Define 
 
 Keep a reviewable private job for each revision and plate. Deliver partial results with blockers when evidence runs out. Physical validation, monitoring and dispatch remain separate decisions. No milestone grants dispatch permission.
 
-**Phase B pilot.** The [organizer revision loop](redesign.md) now measures and corrects symmetric rectangular pocket widths. A fixed envelope conflict stops before CAD. A second family covers standalone desk cups. A measured tray checkpoint can resume in a fresh study. Automatic slice feedback covers missing tray dividers and the demonstration guide joint. General CAD repair remains open.
-
-**Manufacturing pilot.** The [geometry screen](screen.md) adds sampled wall distances, overhang maps, orientation comparison and structural review cues across standalone meshes. The [correction study](improve.md) verifies rigid reorientation and compares editable root treatments on a bracket fixture. Bounded exact self-intersection checks and selected layer span estimates are available. Load cases, real bridge validation and physical tests remain open.
+**Manufacturing pilot.** The [geometry screen](screen.md) adds sampled wall distances, overhang maps, orientation comparison and structural review cues across standalone meshes. The [orientation study](improve.md) verifies rigid reorientation. Bounded exact self-intersection checks and selected layer span estimates are available. Load cases, real bridge validation and physical tests remain open.
 
 ## Phase C rollout
 

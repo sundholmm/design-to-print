@@ -15,7 +15,7 @@ INSTRUCTIONS = (
     "Start with millimetres. Number related groups and use clear views. Continue letters across groups. "
     "Directly below each picture add a Letter / What to measure table explaining every arrow in plain language. "
     "Include both endpoints and exclusions. Acknowledge known sizes separately. "
-    "Adapt the study guide or sketch the actual features. Use a lettered text diagram if images cannot display. "
+    "Sketch the actual features or annotate the user's photo. Use a lettered text diagram if images cannot display. "
     "Keep letters stable. End with one copyable text code block for all groups, one blank A = style line per missing letter. Accept ? for unknowns in a single free-text reply. "
     "Map replies to named facts with units and source. Never assume example values. "
     "Never infer permission to print, heat, dry or interrupt from an acknowledgment or default choice."

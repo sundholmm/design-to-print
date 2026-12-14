@@ -108,6 +108,27 @@ def compare(saved,installed,**sources):
     return dict(fields=rows,matched=all(not r['problems'] for r in rows.values()),live_readiness='unknown')
 
 
+def check_project(settings):
+    """Require a support-free Studio project that matches the saved profile and installed presets."""
+    profile = context(ROOT)
+    if gaps := missing(profile):
+        raise ValueError('Missing profile fields: '+', '.join(gaps))
+    installed = discover(profile)
+    # This is the selected plate for offline slicing. Actual installation is unobserved.
+    installed.update(plate=[profile['plate']],plate_source='saved profile, physical check pending')
+    match = compare(profile,installed,project=effective(settings))
+    if not match['matched']:
+        raise ValueError('Studio project, installed presets and saved profile must match')
+    expected = installed.get('machine_evidence',{})
+    if len(expected)!=3 or machine_evidence(settings)!=expected:
+        raise ValueError('Bed dimensions or machine start/end code differ from installed preset')
+    if settings.get('wall_generator') not in ('classic','arachne'):
+        raise ValueError('Unsupported wall generator')
+    if settings.get('enable_support') not in ('0',False):
+        raise ValueError('Use a support-free project')
+    return profile,installed
+
+
 def sync(root,settings,installed,apply=False):
     path = root/'local/profile.json'
     if path.is_symlink() or path.parent.is_symlink():

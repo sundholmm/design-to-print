@@ -11,9 +11,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT, find_jobs
 from dtp.integrations import preview_python
-from dtp.organizer import Brief, DividerBrief
 
-from dtp import studio, intent, demo, local, onboard, quality, drying, choices, patterns, engineering, mechanics
+from dtp import studio, demo, local, onboard, quality, drying, choices, engineering, mechanics
 import workflow
 
 def offline_tool(name,description,required,properties):
@@ -24,7 +23,6 @@ def offline_tool(name,description,required,properties):
 
 STRING = {'type':'string'}
 NUMBER = {'type':'number'}
-PARAMETERS = dict(name=STRING,length=NUMBER,wall=NUMBER,gap=NUMBER,build={'type':'boolean'})
 TOOLS = [
     offline_tool('dtp_review','Run the same evidence gate as workflow.py for a local job. Stage preflight works before a mesh exists, '
                  'design before slicing, check after slice review. Returns errors and displayed unknowns. Never grants print permission.',
@@ -38,13 +36,6 @@ TOOLS = [
                                  facts={'type':'array','items':STRING},hypotheses={'type':'array','items':STRING},
                                  sides={'type':'integer','enum':[1,2]},
                                  **{k:NUMBER for k in ('opening','span','seated','clearance')})),
-    offline_tool('dtp_patterns','Study synthetic parts in mm. Build saves fresh headless CAD copies. No real fit claims.',
-                 ['name','family'],dict(PARAMETERS,family={'type':'string','enum':list(patterns.FAMILIES)},radius=NUMBER)),
-    offline_tool('dtp_forms','Compare enclosure radii with a centred rectangular payload including allowances. '
-                 'Build creates a separate synthetic CAD case and cap.',
-                 ['name','payload'],dict(PARAMETERS,payload={'type':'array','items':NUMBER,'minItems':3,'maxItems':3},
-                    radii={'type':'array','items':NUMBER,'minItems':2,'maxItems':8},
-                    objective={'type':'string','enum':['touch','material','capacity']})),
     offline_tool('dtp_engineering','Calculate clearance stacks, beam estimates, alternative costs or archive estimates. '
                  'Supply inputs per docs/offline.md. No strength or fit certification.',
                  ['action','inputs'],dict(action={'type':'string','enum':['fit','beam','compare','archives']},
@@ -54,7 +45,6 @@ TOOLS = [
                  ['name','source'],dict(name=STRING,source=STRING)),
     offline_tool('dtp_path_view','Create a local HTML viewer from a saved layer report.',
                  ['job','folder'],dict(job=STRING,folder=STRING)),
-    offline_tool('dtp_benchmark','Run the deterministic offline planning benchmark without building or slicing.',[],dict(phrasing={'type':'boolean'})),
     offline_tool('dtp_orca_replay','Experimental read-only replay of one labelled saved OrcaSlicer plate. Always pending.',
                  ['name'],dict(name=STRING)),
     offline_tool('dtp_replay_plate','Recheck a mixed plate and its paths from saved evidence without launching Studio.',
@@ -75,16 +65,6 @@ TOOLS = [
                                     'target':{'type':'integer','minimum':1,'maximum':4},
                                     **{k:{'type':'boolean'} for k in ('idle','drying','power_ready','vents_clear')},
                                     **{k:{'type':'number'} for k in ('rh_percent','air_c')}}}),
-    dict(name='dtp_design', description='Plan a standalone three-pocket tray or desk cup in a fresh private job. '
-         'Extract required and prohibited features, interfaces and design freedoms into intent. Supply dimensions in mm. Inspect the plan for omitted requirements before using build in a new revision. '
-         'Show the matching picture and its full label table before asking. Map reply letters through measurement_guide.missing to named facts in mm. '
-         'Build uses headless SolidCraft only. Resume adds answers to an earlier study.',
-         inputSchema={'type':'object','required':['name'],'additionalProperties':False,
-                      'properties':{'name':{'type':'string'},'idea':{'type':'string'},'resume':{'type':'string'},
-                                    'intent':{'type':'object','additionalProperties':False,
-                                              'properties':{k:{'type':'array','items':STRING} for k in intent.FIELDS}},
-                                    'facts':{'type':'object','additionalProperties':{'type':'number'}},
-                                    'build':{'type':'boolean'}}}),
     dict(name='dtp_layers', description='Review selected layers of a local Studio project and slice. '
          'Supply one-based plate and layers, verified XY translation and allowance in mm.',
          inputSchema={'type':'object','required':['job','plate','layers','xy','allowance'],'additionalProperties':False,
@@ -92,13 +72,11 @@ TOOLS = [
                                     'layers':{'type':'array','items':{'type':'integer','minimum':1}},
                                     'xy':{'type':'array','items':{'type':'number'},'minItems':2,'maxItems':2},
                                     'allowance':{'type':'number','minimum':0}}}),
-    dict(name='dtp_improve', description='Compare isolated geometric corrections. For mode orientation, '
-         'supply a source job with a closed binary STL in mm. Mode bracket builds the bundled fictional '
-         'SolidCraft fixture only. Never executes supplied CAD scripts or sends a print.',
-         inputSchema={'type':'object','required':['name','mode'],'additionalProperties':False,
-                      'properties':{'name':{'type':'string'},'mode':{'type':'string','enum':['orientation','bracket']},
-                                    'source':{'type':'string'},'file':{'type':'string'},
-                                    **{k:{'type':'number'} for k in ('layer','minimum','min_gain','access_radius','max_added')}}}),
+    dict(name='dtp_improve', description='Compare rigid build orientations of a separate copy. '
+         'Supply a source job with a closed binary STL in mm. Never changes the source or sends a print.',
+         inputSchema={'type':'object','required':['name','source'],'additionalProperties':False,
+                      'properties':{'name':{'type':'string'},'source':{'type':'string'},'file':{'type':'string'},
+                                    **{k:{'type':'number'} for k in ('layer','minimum')}}}),
     offline_tool('dtp_find_job','Find matching job names in daily and current workspaces. Read only.',
                  ['query'],{'query':STRING}),
     dict(name='dtp_screen', description='Inspect a single closed binary job STL in mm. Compare six build '
@@ -112,23 +90,6 @@ TOOLS = [
                                     **{k:{'type':'number'} for k in ('minimum','line','spacing','angle')},
                                     **{k:{'type':'array','minItems':3,'maxItems':3,'items':{'type':'number'}}
                                        for k in ('tension','up')}}}),
-    dict(name='dtp_repair', description='Inspect or locally slice a verified standalone tray revision with its '
-         'trusted editable Studio project. Pass max_divider in mm only for an independent, unlocked divider. '
-         'Rebuild and re-slice in fresh jobs. Never dispatch.',
-         inputSchema={'type':'object','required':['name','source'],'additionalProperties':False,
-                      'properties':{'name':{'type':'string'},'source':{'type':'string'},
-                                    'retry_fill':{'type':'boolean','description':'Try concentric bottom fill on a separate copy for residual gaps.'},
-                                    'max_divider':{'type':'number','minimum':.1,'maximum':500},
-                                    'attempts':{'type':'integer','minimum':1,'maximum':4}}}),
-    dict(name='dtp_redesign', description='Build a new standalone symmetric three-pocket organizer only. '
-         'Supply fixed dimensions and minimum clear openings in mm. Uses SolidCraft CLI and preview '
-         'environment, creates new private jobs and checks exported geometry. No slicing or printing.',
-         inputSchema={'type':'object', 'required':['name', *Brief.__annotations__],
-                      'additionalProperties':False, 'properties':{
-                          'name':{'type':'string','pattern':'^[A-Za-z0-9][A-Za-z0-9_-]{0,60}$'},
-                          'divider':{'type':'number','minimum':.1,'maximum':500},
-                          **{k:{'type':'number','minimum':1,'maximum':500}
-                             for k in (*Brief.__annotations__, 'seed')}}}),
     dict(name='dtp_quality', description='Plan print appearance, function and defect trials before CAD. '
          'Supply the brief and add relevant topics missed by English keyword hints. Advisory only.',
          inputSchema={'type':'object', 'required':['brief'], 'additionalProperties':False,
@@ -245,38 +206,6 @@ def experiment(name, jobs, probe_y, widths=None, heights=None, minimums=None):
         for layer in ('first','middle','top')]
 
 
-def redesign(name, seed=None, divider=None, **inputs):
-    if (not isinstance(name, str) or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_-]{0,60}', name)
-            or set(inputs) != set(Brief.__annotations__)):
-        raise ValueError
-    if divider is not None:
-        inputs['divider'] = divider
-    brief = Brief(**inputs) if divider is None else DividerBrief(**inputs)
-    if seed is None:
-        seed = max(1, round(brief.available/3, 3))
-    if type(seed) not in (int, float) or not 1 <= seed <= 500:
-        raise ValueError
-    python = preview_python(ROOT)
-    if not python.is_file():
-        return [text('Run ./install.sh --previews in the project terminal first.')]
-    command = [python, '-m', 'dtp.redesign', name, '--seed', str(seed)]
-    for key, value in inputs.items():
-        command.extend(['--'+key.replace('_','-'), str(value)])
-    try:
-        proc = subprocess.run(command, cwd=ROOT, timeout=600, capture_output=True, text=True)
-    except subprocess.SubprocessError:
-        raise ValueError from None
-    if proc.returncode not in (0, 1):
-        raise ValueError
-    result = json.loads(proc.stdout)
-    content = [text(proc.stdout)]
-    if result.get('comparison'):
-        path = ROOT/'jobs'/name/'comparison.png'
-        content.append({'type':'image', 'mimeType':'image/png',
-                        'data':base64.b64encode(path.read_bytes()).decode()})
-    return content
-
-
 def screen(job, file='model.stl', **options):
     if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job)
             or not re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
@@ -316,25 +245,17 @@ def screen(job, file='model.stl', **options):
             'data':base64.b64encode((out/'screen.png').read_bytes()).decode()}]
 
 
-def improve(name, mode, source=None, file='model.stl', **options):
-    if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,60}',name):
+def improve(name, source, file='model.stl', **options):
+    if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,60}',name) or not isinstance(source,str)
+            or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',source)
+            or not re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
         raise ValueError
     python = preview_python(ROOT)
-    command = [python,'-m','dtp.improve',name]
-    if mode == 'bracket' and source is None and file == 'model.stl':
-        allowed = {'layer','min_gain','access_radius','max_added'}
-        command.append('--bracket')
-    elif (mode == 'orientation' and isinstance(source,str)
-          and re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',source)
-          and re.fullmatch(r'[\w.-]+\.[sS][tT][lL]',file)):
-        allowed = {'layer','minimum'}
-        command.extend(['--source',source,'--file='+file])
-    else:
-        raise ValueError
+    command = [python,'-m','dtp.improve',name,'--source',source,'--file='+file]
     for key,v in options.items():
-        if key not in allowed or type(v) not in (int,float) or not 0 <= v <= 1e6:
+        if key not in ('layer','minimum') or type(v) not in (int,float) or not 0 <= v <= 1e6:
             raise ValueError
-        command.extend(['--'+key.replace('_','-'),str(v)])
+        command.extend(['--'+key,str(v)])
     if not python.is_file():
         return [text('Run ./install.sh --previews in the project terminal first.')]
     try:
@@ -352,36 +273,6 @@ def improve(name, mode, source=None, file='model.stl', **options):
     return content
 
 
-def study_content(result):
-    content = [text(json.dumps(result,allow_nan=False))]
-    if result.get('measurement_guide'):
-        from dtp.design import measurement_prompt
-        content.append(text(result['measurement_guide']['heading']))
-        picture = ROOT/'jobs'/result['job']/'measurements.png'
-        content.append({'type':'image', 'mimeType':'image/png',
-                        'data':base64.b64encode(picture.read_bytes()).decode()})
-        content.append(text(measurement_prompt(result['measurement_guide'])))
-    return content
-
-
-def study(name, idea='', facts=None, build=False, resume=None, intent=None):
-    if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',name) or type(build)!=bool
-            or not isinstance(idea,str) or not isinstance(facts or {},dict)):
-        raise ValueError
-    if not build:
-        from dtp import design
-        result = design.run(name,idea,facts,resume=resume,intent=intent)
-        return study_content(result)
-    cmd = ['-m','dtp.design',name,'--facts',json.dumps(facts or {},allow_nan=False)]
-    if intent is not None:
-        cmd.extend(['--intent',json.dumps(intent,allow_nan=False)])
-    if resume:
-        cmd.extend(['--resume',resume])
-    cmd.append('--build')
-    cmd.extend(['--',idea])
-    return offline_review(cmd,False)
-
-
 def layer_study(job,plate,layers,xy,allowance):
     if (not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',job) or type(plate)!=int or not layers
             or any(type(i)!=int for i in layers) or len(xy)!=2
@@ -389,20 +280,6 @@ def layer_study(job,plate,layers,xy,allowance):
         raise ValueError
     return offline_review(['-m','dtp.layers',job,str(plate),*map(str,layers),
                            '--xy',*map(str,xy),'--allowance',str(allowance)],True)
-
-
-def repair_study(name,source,max_divider=None,attempts=2,retry_fill=False):
-    if (any(not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,48}',v) for v in (name,source))
-            or type(attempts)!=int or not 1<=attempts<=4):
-        raise ValueError
-    cmd = ['-m','dtp.repair',name,source,'--attempts',str(attempts)]
-    if retry_fill is True:
-        cmd.append('--retry-fill')
-    if max_divider is not None:
-        if type(max_divider) not in (int,float) or not .1<=max_divider<=500:
-            raise ValueError
-        cmd.extend(['--max-divider',str(max_divider)])
-    return offline_review(cmd,False,timeout=600*attempts)
 
 
 def offline_review(cmd, images, timeout=600):
@@ -418,17 +295,7 @@ def offline_review(cmd, images, timeout=600):
             if message in proc.stderr:
                 return [text(message)]
     if not images:
-        result = json.loads(proc.stdout)
-        content = [text(json.dumps(result))]
-        if cmd[1]=='dtp.design':
-            return study_content(result)
-        if cmd[1]=='dtp.repair':
-            for item in result['attempts']:
-                if 'preview' in item:
-                    file = ROOT/'jobs'/result['job']/(item['job']+'.png')
-                    content.append({'type':'image','mimeType':'image/png',
-                                    'data':base64.b64encode(file.read_bytes()).decode()})
-        return content
+        return [text(json.dumps(json.loads(proc.stdout)))]
     if proc.returncode:
         raise ValueError
     folder = Path(proc.stdout.strip())
@@ -439,27 +306,6 @@ def offline_review(cmd, images, timeout=600):
         content.append({'type':'image','mimeType':'image/png',
                         'data':base64.b64encode((folder/file).read_bytes()).decode()})
     return content
-
-
-def pattern_study(name,family=None,build=False,**options):
-    if not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,32}',name) or type(build)!=bool:
-        raise ValueError
-    cmd = ['-m','dtp.patterns',name,family] if family else ['-m','dtp.forms',name]
-    if family and family not in patterns.FAMILIES:
-        raise ValueError
-    for key,value in options.items():
-        if key=='objective' and value in ('touch','material','capacity'):
-            cmd.extend(['--objective',value])
-            continue
-        if key not in ('length','wall','gap','radius','radii','payload'):
-            raise ValueError
-        values = value if key in ('radii','payload') else [value]
-        if not all(type(v) in (float,int) and math.isfinite(v) for v in values):
-            raise ValueError
-        cmd.extend(['--'+key,*map(str,values)])
-    if build:
-        cmd.append('--build-cad' if family else '--build')
-    return offline_review(cmd,False)
 
 
 def mechanics_tool(action, record=None, job=None, feature=None, lineage=None, facts=None, hypotheses=None, **numbers):
@@ -501,10 +347,6 @@ def call(name, args):
         return [text(json.dumps(workflow.report(ROOT/'jobs'/args['job'],args['stage'])))]
     if name == 'dtp_mechanics':
         return [text(json.dumps(mechanics_tool(**args),allow_nan=False))]
-    if name in ('dtp_patterns','dtp_forms'):
-        if (name=='dtp_patterns')!=('family' in args):
-            raise ValueError
-        return pattern_study(**args)
     if name=='dtp_engineering':
         operations = dict(beam=engineering.beam,fit=engineering.fit,compare=engineering.compare,
                           archives=engineering.archive_cost)
@@ -518,10 +360,6 @@ def call(name, args):
     if name=='dtp_path_view':
         from dtp import path_view
         return [text(str(path_view.run(**args)))]
-    if name=='dtp_benchmark':
-        from dtp import benchmark
-        counts,errors = benchmark.run(phrasing=args.get('phrasing') is True)
-        return [text(json.dumps(dict(counts=counts,failures=errors)))]
     if name=='dtp_orca_replay':
         from dtp import orca
         try:
@@ -543,10 +381,6 @@ def call(name, args):
         return [text(json.dumps(choices.prompt(**args)))]
     if name == 'dtp_drying':
         return [text(json.dumps(drying.plan(**args)))]
-    if name == 'dtp_repair':
-        return repair_study(**args)
-    if name == 'dtp_design':
-        return study(**args)
     if name == 'dtp_layers':
         return layer_study(**args)
     if name == 'dtp_improve':
@@ -555,8 +389,6 @@ def call(name, args):
         return [text(json.dumps(find_jobs(args['query'])))]
     if name == 'dtp_screen':
         return screen(**args)
-    if name == 'dtp_redesign':
-        return redesign(**args)
     if name == 'dtp_quality':
         return [text(json.dumps(quality.plan(**args)))]
     if name == 'dtp_rank':
@@ -570,7 +402,7 @@ def call(name, args):
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
-        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/experiments.md', 'docs/quality.md', 'docs/repair.md', 'docs/offline.md')]
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/experiments.md', 'docs/quality.md', 'docs/offline.md')]
     if name == 'dtp_demo':
         result = demo.run(ROOT, args.get('name', 'organizer'))
         job = ROOT / 'jobs' / result['job']

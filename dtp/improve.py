@@ -1,6 +1,5 @@
-"""Measure and compare isolated corrections. No edits to source jobs or printer settings."""
+"""Compare rigid build orientations of a separate copy. No edits to source jobs or printer settings."""
 import argparse
-from dataclasses import asdict
 import json
 import re
 import subprocess
@@ -8,9 +7,8 @@ import subprocess
 from shapely.errors import GEOSException
 
 import workflow
-from . import bracket, mechanics, mesh, quality, screen
-from .paths import ROOT
-from .redesign import write
+from . import mechanics, mesh, screen
+from .paths import ROOT, write
 from .support import oriented, stack, triangles
 
 LIMITS = ['Geometric estimates only. No sliced paths, support settings or physical trials verified.',
@@ -48,70 +46,6 @@ def assess(job, layer, minimum=None, before=None):
                         stable=not row['warnings'], exposed_sections=len(profile['exposed']),
                         peak_exposed_mm2=profile['peak_exposed_mm2'], interval_mm=layer,
                         sampled_minimum_mm=report['thickness']['minimum_mm'])
-
-
-def compare_brackets(rows, constraints):
-    candidates = []
-    for row in rows:
-        def test(condition, evidence):
-            return dict(value='pass' if condition else 'fail', evidence=evidence)
-        gain = row['section_gain_mm2']
-        checks = dict(
-            section=test(gain >= constraints.min_gain-1e-6,'measurements.json'),
-            budget=test(row['added_mm3'] <= constraints.max_added+1e-6,'model-stages.json'),
-            access=test(row['access_radius_mm'] >= constraints.access_radius,'measurements.json'),
-            contact=test(row['stable'],row['screen']),
-            layer_overlap=test(not row['exposed_sections'],'sections.json'),
-            wall=test((row['sampled_minimum_mm'] or 0) >= 4-.001,row['screen']))
-        metrics = dict(flagged_turn_deg=dict(value=row['flagged_turn_deg'],evidence=row['screen']),
-                       added_mm3=dict(value=row['added_mm3'],evidence='model-stages.json'))
-        candidates.append(dict(name=row['job'],checks=checks,metrics=metrics))
-    return quality.compare(list(checks),list(metrics),candidates)
-
-
-def bracket_study(summary, result, limits, layer):
-    result.update(mode='bracket', constraints=asdict(limits), source_sha256=bracket.SOURCE)
-    brief = (ROOT/'examples/bracket/brief.md').read_text().partition('Practice identifying')[2]
-    brief = ('# Bracket geometry study\n\nPractice identifying'+brief+
-             '\nOnly the interior root is free. Keep the 4 mm base on the bed with +Z up. '
-             'Driver radius and required section gain are example assumptions. '
-             'Material, service conditions and physical fit unknown. See requirements.json.\n')
-    (summary/'brief.md').write_text(brief)
-    write(summary/'requirements.json',asdict(limits))
-    queue = [('original',0)]
-    while queue:
-        kind,size = queue.pop(0)
-        job = fresh(summary.name+'-'+kind)
-        (job/'brief.md').write_text(brief+f'\nCandidate {kind}, root size {size:g} mm.\n')
-        write(job/'requirements.json',asdict(limits))
-        write(job/'prediction.json',dict(kind=kind, size_mm=size, section_gain_mm2=(
-              bracket.expected(kind,size)['volumes'][-1]-bracket.BASE_VOLUME)/48))
-        measured = bracket.build(job,kind,size)
-        report,row = assess(job,layer,before=summary.name+'-original' if kind!='original' else None)
-        if measured['mesh']['sha256'] != report['sha256']:
-            raise ValueError('Mesh changed during the study')
-        edges = json.loads((job/row['screen']).with_name('roots.json').read_text())
-        row.update(kind=kind, size_mm=size, added_mm3=max(0.,measured['cad_mm3']-bracket.BASE_VOLUME),
-                   section_gain_mm2=measured['section_gain_mm2'],access_radius_mm=measured['access_radius_mm'],
-                   flagged_turn_deg=max((e['turn_deg'] for e in edges),default=0.))
-        result['candidates'].append(row)
-        if kind == 'original':
-            result['proposals'] = report['proposals']
-            queue = bracket.options(report,limits)
-            if not queue:
-                result.update(status='blocked',reason='No admissible root treatment for this finding, gain and access envelope.')
-                return
-        write(summary/'result.json',result)
-    ranking = compare_brackets(result['candidates'],limits)
-    result['ranking'] = ranking
-    if ranking['preferred']:
-        result.update(status='compared', preferred=ranking['preferred'],
-                      reason='Among feasible layouts, minimize flagged inside turn first, then added CAD volume.')
-    else:
-        result.update(status='blocked',reason='No tested candidate met all geometric limits.')
-    from .bracket_view import render
-    render(summary,result)
-    result['comparison'] = 'comparison.png'
 
 
 def reorient(summary, result, source, file, layer, minimum):
@@ -170,7 +104,7 @@ def reorient(summary, result, source, file, layer, minimum):
     else:
         result.update(status='compared',preferred=[r['job'] for r in stable if key(r)==key(best)],
                       reason='Compare stable poses by peak exposed area, affected sections, downward projection and contact.')
-        from .bracket_view import orientation
+        from .pose_view import orientation
         orientation(summary,result)
         result['comparison'] = 'comparison.png'
 
@@ -206,15 +140,10 @@ def mechanical(result, source, file):
         result['preferred'] = keep
 
 
-def run(name, *, source=None, file='model.stl', layer=.2, minimum=None, limits=None):
-    if (source is None)==(limits is None):
-        raise ValueError('Choose a source job or the bundled bracket exercise')
+def run(name, *, source, file='model.stl', layer=.2, minimum=None):
     if not .01 <= layer <= 2:
         raise ValueError('Use a section interval from 0.01 to 2 mm')
-    if source is not None:
-        screen.source_path(source,file)
-    elif minimum is not None or file!='model.stl':
-        raise ValueError('The bracket exercise has fixed inputs')
+    screen.source_path(source,file)
     if len(name)>61:
         raise ValueError('Study name too long')
     summary = fresh(name)
@@ -222,11 +151,8 @@ def run(name, *, source=None, file='model.stl', layer=.2, minimum=None, limits=N
                   print_ready=False,limitations=LIMITS)
     write(summary/'result.json',result)
     try:
-        if source is not None:
-            reorient(summary,result,source,file,layer,minimum)
-            mechanical(result,source,file)
-        else:
-            bracket_study(summary,result,limits,layer)
+        reorient(summary,result,source,file,layer,minimum)
+        mechanical(result,source,file)
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError,GEOSException,KeyboardInterrupt) as exc:
         result.pop('preferred',None)
         result.update(status='incomplete',reason=f'{type(exc).__name__}: {exc}'[:350])
@@ -238,9 +164,6 @@ def run(name, *, source=None, file='model.stl', layer=.2, minimum=None, limits=N
         wall = row['sampled_minimum_mm']
         observed = 'unknown' if wall is None else f'{wall:.3f}'
         lines.append(f"| {row['job']} | {observed} | {row['exposed_sections']} | {row['peak_exposed_mm2']:.3f} |")
-    for candidate, reasons in result.get('ranking',{}).get('excluded',{}).items():
-        lines.append('')
-        lines.append(f"Excluded {candidate} — {', '.join(reasons)}.")
     if result.get('mechanics'):
         lines.extend(['','| Candidate | Critical tensile alignment | Mechanical conflicts |','|---|---|---|'])
         for label,entry in result['mechanics']['candidates'].items():
@@ -259,23 +182,12 @@ def run(name, *, source=None, file='model.stl', layer=.2, minimum=None, limits=N
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('name')
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--bracket',action='store_true')
-    mode.add_argument('--source')
+    parser.add_argument('--source',required=True)
     parser.add_argument('--file',default='model.stl')
     parser.add_argument('--layer',type=float,default=.2)
     parser.add_argument('--minimum',type=float)
-    for k in asdict(bracket.Constraints()):
-        parser.add_argument('--'+k.replace('_','-'),type=float)
-    args = vars(parser.parse_args())
-    inputs = {k:args.pop(k) for k in asdict(bracket.Constraints())}
-    inputs = {k:v for k,v in inputs.items() if v is not None}
     try:
-        if args.pop('bracket'):
-            args['limits'] = bracket.Constraints(**inputs)
-        elif inputs:
-            parser.error('Root limits apply only with --bracket')
-        result = run(**args)
+        result = run(**vars(parser.parse_args()))
     except (ValueError,OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(result,indent=2))

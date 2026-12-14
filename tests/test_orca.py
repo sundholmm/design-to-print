@@ -4,10 +4,11 @@ import json
 import tempfile
 import unittest
 
-from dtp import orca, studio, integrations
+from unittest.mock import patch
+
+from dtp import orca, profiles, studio, integrations
 import workflow
-from tests.test_repair import PROFILE, commands, template, save
-from tests.test_redesign import tray
+from tests.fixtures import PROFILE, SETTINGS, commands, template, save, partitioned_box
 
 
 class PortableTests(unittest.TestCase):
@@ -22,6 +23,20 @@ class PortableTests(unittest.TestCase):
             (root/'local/preview-env').mkdir()
             self.assertEqual(integrations.preview_python(root,'darwin'),root/'local/preview-env/bin/python')
 
+    def test_project_must_match_installed_preset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'local').mkdir()
+            (root/'local/profile.json').write_text(json.dumps(PROFILE))
+            installed = {k:[v] for k,v in PROFILE.items()} | dict(machine_evidence=profiles.machine_evidence(SETTINGS))
+            with patch.object(profiles,'ROOT',root), patch.object(profiles,'discover',return_value=installed):
+                self.assertEqual(profiles.check_project(SETTINGS)[0]['printer'],'Test')
+                for key in ('printable_area','machine_start_gcode','machine_end_gcode'):
+                    with self.assertRaisesRegex(ValueError,'installed preset'):
+                        profiles.check_project(SETTINGS|{key:'default'})
+                with self.assertRaisesRegex(ValueError,'support-free'):
+                    profiles.check_project(SETTINGS|dict(enable_support='1'))
+
     def test_export(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -30,7 +45,7 @@ class PortableTests(unittest.TestCase):
         job.mkdir(parents=True)
         (root/'local').mkdir()
         (root/'local/profile.json').write_text(json.dumps(PROFILE))
-        mesh = tray(35,.2)
+        mesh = partitioned_box(35,.2)
         (job/'model.stl').write_bytes(mesh)
         files = template(mesh)
         save(job/'one.3mf',files)

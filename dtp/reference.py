@@ -11,8 +11,7 @@ import numpy as np
 from PIL import Image, ImageOps
 import shapely as geo
 import workflow
-from .paths import ROOT
-from .redesign import write
+from .paths import ROOT, write
 from .support import triangles, cut
 
 

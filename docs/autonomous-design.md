@@ -4,9 +4,9 @@ The [roadmap](../ROADMAP.md) combines these thirteen capabilities with [eight en
 
 ## What the user experiences
 
-> Make a three-pocket desk organizer like this photo. It must fit a 120 × 80 mm space. The middle pocket needs 35 mm of clear width. Use as little material as possible.
+> Make a holder with three openings like this photo. It must fit a 120 × 80 mm space. The middle opening needs 35 mm of clear width. Use as little material as possible.
 
-The system records the envelope as an upper bound and the pocket width as a minimum. It treats the photo as a style reference unless the user needs a dimensional replica. It asks what the other pockets must hold and how deep they need to be if those answers affect function. It can choose the corner style and explore pocket layouts without asking the user to select wall counts or slicer settings.
+The system records the envelope as an upper bound and the opening width as a minimum. It treats the photo as a style reference unless the user needs a dimensional replica. It asks what the other openings must hold and how deep they need to be if those answers affect function. It can choose the corner style and explore layouts without asking the user to select wall counts or slicer settings.
 
 The result shows the recommended design, why it won, the closest alternative, what was checked, and any remaining action. The user can change a requirement and get a new revision. If the requested pockets cannot fit, show the dimensional conflict and the smallest change that would resolve it. Leave that choice to the user.
 
@@ -60,22 +60,22 @@ Keep the candidate index in a private summary job. Each printable candidate owns
 
 **Critical · Phase B.** Use 9, 10 and the initial patterns from 17. Start with the current brief even when no history exists. Check every candidate against the current brief.
 
-1. Separate hard constraints from preferences. Generate materially different feasible approaches where possible, such as a single tray or removable dividers. For each, list the build steps, free parameters, assembly burden, expected failure modes and tests needed.
+1. Separate hard constraints from preferences. Generate materially different feasible approaches where possible, such as one piece or a split with a joint. For each, list the build steps, free parameters, assembly burden, expected failure modes and tests needed.
 2. Reject incompatible strategies early using envelope, access, fit and process limits. Prefer the user's objective among remaining options. If no preference distinguishes them, explain a reversible choice such as fewer parts. Ask only when the trade-off changes intended use.
 3. Send a parameterized design and verification plan to SolidCraft. Preserve rejected alternatives so later evidence can reopen a choice.
 
-**Acceptance.** Require removable dividers in one brief and make them optional in another. A one-piece fixed tray cannot win the first. An impossible envelope produces a dimensional explanation. A single viable design needs no invented competitor.
+**Acceptance.** Require a removable feature in one brief and make it optional in another. A one-piece fixed design cannot win the first. An impossible envelope produces a dimensional explanation. A single viable design needs no invented competitor.
 
 ## 12. Autonomous design, verification and redesign
 
-**Critical · Phase B, extended through E.** Start with one reproducible design correction. Use the existing [organizer](../examples/organizer/brief.md), `dtp/cad.py`, `dtp/mesh.py` and `workflow.py`.
+**Critical · Phase B, extended through E.** Start with one reproducible design correction. Use `dtp/cad.py`, `dtp/mesh.py` and `workflow.py`.
 
 1. Freeze fixed inputs and define allowed changes, maximum attempts and a time or slicing budget. Check the active document path before each edit batch. Build on a separate revision, measure after each feature, vary and restore critical parameters on a copy, and compare the export independently.
 2. For each failed requirement, identify the responsible parameters. Classify the cause as a design defect, missing input, tool failure or infeasible requirement. Only a design defect triggers an automatic geometry change. Log a predicted effect and rerun every affected check, including previously passing interfaces.
 3. Compare candidates with identical evaluation rules. Preserve the best feasible revision. Stop on success, missing evidence, repeated states, no improvement or budget exhaustion. Never weaken a requirement, change a tolerance or reuse a stale slice to get a pass.
 4. As manufacturing checks arrive, use 1–5 to feed missing paths, weak geometry and orientation problems back into the next revision. Use 6 and 7 for interface cases. A tool outage preserves prior work and resumes from the last verified stage.
 
-**Acceptance.** Seed an organizer with an undersized center pocket and enough spare space in its neighbors. Restore the required width while preserving the envelope, other minimums and wall constraints. Independently remeasure the resulting CAD and mesh. Repeat with no spare space, an oscillating correction and an interrupted build. Each must stop with an accurate reason and leave original files unchanged.
+**Acceptance.** Seed a part with one undersized opening and enough spare space beside it. Restore the required width while preserving the envelope, other minimums and wall constraints. Independently remeasure the resulting CAD and mesh. Repeat with no spare space, an oscillating correction and an interrupted build. Each must stop with an accurate reason and leave original files unchanged.
 
 ## 13. Tolerance and dimensional stack analysis
 
@@ -99,13 +99,13 @@ Keep the candidate index in a private summary job. Each printable candidate owns
 
 ## 15. Mechanical load and strength analysis
 
-**High · Phase E.** Start with simple, non-critical static load cases on the [bracket](../examples/bracket/brief.md). Require applicable evidence from 10 and 14.
+**High · Phase E.** Start with simple, non-critical static load cases on a simple cantilever. Require applicable evidence from 10 and 14.
 
 1. Define forces, directions, lever arms, restraints, load duration, allowable deflection and failure criteria. Mark missing values explicitly. Draw the load path and identify weak sections, fasteners, root geometry and layer orientation.
 2. For supported geometries, compare calculated reactions, bending stress and deflection with independently checked analytical examples. Report units, assumptions, sensitivity and uncertainties. Use printed material data applicable to the process and direction before comparing a result to an allowable.
 3. Require a suitable physical test for a performance claim. Escalate unsupported contact, fatigue, creep, dynamic or safety-critical cases for qualified review. Add simulation only after benchmarking boundary conditions, convergence and agreement with known cases.
 
-**Acceptance.** Match a reference cantilever calculation within a declared numeric tolerance. Doubling a load in the linear fixture doubles calculated stress and deflection. Reject missing restraints, wrong units and incompatible material data. A request to make a bracket stronger needs a defined baseline and load case before any improvement claim.
+**Acceptance.** Match a reference cantilever calculation within a declared numeric tolerance. Doubling a load in the linear fixture doubles calculated stress and deflection. Reject missing restraints, wrong units and incompatible material data. A request to make a part stronger needs a defined baseline and load case before any improvement claim.
 
 ## 16. Multi-objective design and slicing optimization
 
@@ -119,13 +119,13 @@ Keep the candidate index in a private summary job. Each printable candidate owns
 
 ## 17. Parametric library of proven design patterns
 
-**High · Phase B.** Begin with the existing organizer commands. Add pin-and-bore, faceplate and bracket families as their tests mature.
+**High · Phase B.** The core carries no part templates. Add a family only as an optional package with its own tests.
 
 1. Package each pattern with a version, intended uses, exclusions, parameters, datums, constraints, construction stages, expected measurements and regression fixtures. Specify the supported range and relationships among parameters. Keep the original template immutable.
 2. Instantiate a new working copy with values linked to the brief. Measure topology, critical features and exported bodies. Run boundary values and reversible parameter sweeps. Reject unsupported inputs or choose another strategy through 11.
 3. Track evidence separately for CAD rebuild, mesh checks, slicing and physical trials. A successful print validates only the recorded conditions. Reuse shared patterns only after sanitization and explicit selection. Keep private adaptations local.
 
-**Acceptance.** Rebuild the bundled organizer and two valid size variants. Reject a pocket crossing the base and an out-of-range parameter. A pattern with only CAD evidence must remain visibly untested in print. Updating the library leaves earlier job revisions reproducible.
+**Acceptance.** Rebuild one template and two valid size variants. Reject a cut crossing the base and an out-of-range parameter. A pattern with only CAD evidence must remain visibly untested in print. Updating the library leaves earlier job revisions reproducible.
 
 ## 18. Design confidence and uncertainty reporting
 
@@ -199,14 +199,14 @@ Use the [engineering procedure](engineering-v1.md) and `workflow.py check` for t
 
 ## Pilot and success measures
 
-**Current implementation focus.** Begin with a cold-start [design study](studies.md). Feed the organizer pattern from the brief, correct the pocket failure from 12 and inspect the [actual slice](layers.md). Use synthetic or sanitized fixtures in offline CI and separately verify live SolidCraft and Studio output. Historical import is deferred.
+**Current implementation focus.** Begin from a cold-start brief on a real part. Correct one measured failure per 12 and inspect the [actual slice](layers.md). Use synthetic or sanitized fixtures in offline CI and separately verify live SolidCraft and Studio output. Historical import is deferred.
 
 | Pilot | Expected result | Deliberate failure |
 |---|---|---|
 | Imported enclosure history | Retrieve the matching trials from another workflow and propose a coupon range with traceable evidence | Duplicate files, a mismatched orientation and a photo-only record must not inflate the measured sample |
-| Text-only organizer | Build, revise and remeasure without manual CAD edits | Impossible envelope must produce a conflict report |
-| Photo-only faceplate | Request just the missing scale and interface data, resume after measurement and generate the coupon | Shifted hole or hidden rear clearance must remain visible as an issue |
-| Bracket with photos and description | Compare feasible strategies, material evidence, load screening and actual slices | Missing load case blocks a strength claim. A cheaper invalid candidate loses. |
+| Text-only part | Build, revise and remeasure without manual CAD edits | Impossible envelope must produce a conflict report |
+| Photo-only mounted part | Request just the missing scale and interface data, resume after measurement and generate the coupon | Shifted hole or hidden rear clearance must remain visible as an issue |
+| Loaded part with photos and description | Compare feasible strategies, material evidence, load screening and actual slices | Missing load case blocks a strength claim. A cheaper invalid candidate loses. |
 
 For each family, reserve unseen variations for evaluation. Compare with a designer working from the same brief, equipment, acceptance criteria and access to measurements. Use independent review of the outputs and record all attempts, including abandoned jobs and manual rescues.
 

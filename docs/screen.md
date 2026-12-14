@@ -77,7 +77,7 @@ The screen saves a private snapshot of the earlier mesh, compares XYZ extents an
 
 For a mesh the screen cannot process, document the reason and an independent manual geometry review covering the same issues. Only when complete, add an entry under `manual_screens` keyed by STL filename with its `sha256`, `reason`, job-relative `evidence` path and `status` of `reviewed`. An existing screen for the file requires its decisions.
 
-Use the [correction study](improve.md) for reorientation on a new copy or to explore reinforcement in the trusted bracket exercise. The screen also lists local changes to investigate and how to verify them.
+Use the [orientation study](improve.md) for reorientation on a new copy. The screen also lists local changes to investigate and how to verify them.
 
 ## Limits
 

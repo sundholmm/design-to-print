@@ -279,19 +279,6 @@ def compare(required, priorities, candidates):
                 'verified. No review status or print permission changes.')
 
 
-def pocket_review(advice, observation, deficits):
-    """Attach the organizer's measured evidence to the relevant planning checks."""
-    findings = dict(zip(('left', 'center', 'right'), deficits, strict=True))
-    return dict(status='revise' if any(deficits) else 'nominal_openings_met',
-                sha256=observation['mesh']['sha256'],
-                pockets=dict(rule=advice['checks']['pockets'], shortfall_mm=findings,
-                             measured_mm=observation['openings_mm'], walls_mm=observation['walls_mm']),
-                bed=dict(rule=advice['checks']['bed'], expected_base_mm2=observation['base_mm2'],
-                         first_layer='pending'),
-                pending=['Rim finish and hand access', 'Support and seam positions',
-                         'Process, slice and physical trial'])
-
-
 def section_review(components, holes, rows):
     """Compare every offset to the original mesh, even without a zero-offset row."""
     variants = []

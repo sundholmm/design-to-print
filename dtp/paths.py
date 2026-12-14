@@ -1,4 +1,5 @@
 """Resolve the private job root from either entry point."""
+import json
 from pathlib import Path
 
 SYSTEM = Path(__file__).resolve().parents[1]
@@ -21,3 +22,7 @@ def find_jobs(query, workspace=None):
                     and job.is_dir() and (job/'review.json').is_file()):
                 matches.append(str(job))
     return matches
+
+
+def write(path, data):
+    path.write_text(json.dumps(data, indent=2, allow_nan=False)+'\n')

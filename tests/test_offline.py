@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import client_bridge
 import workflow
-from dtp import benchmark, choices, design, drying, engineering, forms, local, patterns, path_view, studio
+from dtp import choices, drying, engineering, local, path_view, studio
 
 try:
     from dtp import mixed, layers, reference
@@ -19,15 +19,15 @@ except ModuleNotFoundError as e:
 class Offline(unittest.TestCase):
     def test_bridge_offline(self):
         names = {t['name'] for t in client_bridge.TOOLS}
-        self.assertTrue({'dtp_mixed_plate','dtp_replay_plate','dtp_patterns','dtp_forms','dtp_reference',
-                         'dtp_engineering','dtp_path_view','dtp_drying','dtp_benchmark','dtp_choices'}<=names)
+        self.assertTrue({'dtp_mixed_plate','dtp_replay_plate','dtp_reference',
+                         'dtp_engineering','dtp_path_view','dtp_drying','dtp_choices'}<=names)
+        # Part-specific tools stay out of the generic core.
+        self.assertFalse({'dtp_design','dtp_redesign','dtp_repair','dtp_patterns','dtp_forms','dtp_benchmark'}&names)
         with patch.object(client_bridge,'offline_review') as call:
             client_bridge.call('dtp_mixed_plate',dict(name='p',objects={'a':{},'b':{}},prepare_only=True))
             self.assertIn('--prepare-only',call.call_args.args[0])
             client_bridge.call('dtp_replay_plate',dict(name='p'))
             self.assertIn('--replay',call.call_args.args[0])
-            client_bridge.call('dtp_forms',dict(name='case',payload=[40,20,10]))
-            self.assertNotIn('--build',call.call_args.args[0])
         with self.assertRaises(ValueError):
             client_bridge.call('dtp_engineering',dict(action='fit',inputs={'root':'outside'}))
 
@@ -36,8 +36,6 @@ class Offline(unittest.TestCase):
                 patch.object(studio.subprocess,'run') as launch:
             with self.assertRaisesRegex(ValueError,'No Studio process started'):
                 studio.slice_project(None,{}, {})
-            with self.assertRaisesRegex(ValueError,'graphics'):
-                benchmark.run('example','template')
             launch.assert_not_called()
             studio.os.environ.pop('CODEX_SANDBOX')
             studio.require_graphics()
@@ -76,28 +74,6 @@ class Offline(unittest.TestCase):
         for bad in [dict(slots=[],target=1),dict(slots=slots,target=3),dict(slots=slots,target=1,rh_percent=-1)]:
             with self.assertRaises(ValueError):
                 drying.plan(**bad)
-        self.assertEqual(design.intake('ABS pen cup')['quality']['ams2_pro']['ABS'],'partial_only')
-
-    def test_benchmark(self):
-        counts,failures = benchmark.run()
-        self.assertEqual(failures,[])
-        self.assertEqual(counts['passed'],60)
-        self.assertEqual(len(set(idea for idea,_ in benchmark.cases())),60)
-        idea = 'Three-pocket tray 12 cm x 80 mm x 4.2 cm middle 40 millimetres side 35 mm'
-        p = design.strategy(design.intake(idea))['selected']['parameters']
-        self.assertEqual((p['length'],p['width'],p['height']),(120,80,42))
-        for hint in ['mounting holes','sliding lid','four pockets']:
-            self.assertTrue(design.intake(idea+' '+hint)['questions'])
-
-    def test_rounding(self):
-        choice = forms.alternatives(60,3,.2,[52,24,15],[0,5,8])
-        self.assertEqual(choice['selected']['radius_mm'],5)
-        self.assertFalse(choice['options'][2]['feasible'])
-        self.assertIsNone(forms.alternatives(60,3,.2,[55,26,17],[0,8])['selected'])
-        self.assertEqual(forms.alternatives(60,3,.2,[50,20,10],[0,5],'capacity')['selected']['radius_mm'],0)
-        script,target = patterns.pattern('lid',radius=8)
-        self.assertEqual(script['commands'][-2]['params']['name'],'Inner corners')
-        self.assertLess(target['volumes'][-1],target['volumes'][-2])
 
     def test_catalog(self):
         recipe = dict(c=53,hours=5,source='synthetic fixture')
@@ -108,20 +84,6 @@ class Offline(unittest.TestCase):
             self.assertEqual(check(spool)['proposed_cycle'],recipe)
             self.assertIsNone(check(spool|dict(family='PETG'))['proposed_cycle'])
             self.assertIsNone(check(spool|dict(recipe=recipe|dict(hours=3)))['proposed_cycle'])
-
-    def test_variants(self):
-        for family in patterns.FAMILIES.values():
-            for part in family:
-                for length in (42,49.5,60,150):
-                    for wall in (2,3,4):
-                        for gap in (.05,.2,.6):
-                            script,expected = patterns.pattern(part,length,wall,gap)
-                            volumes = expected['volumes']
-                            self.assertGreater(min(volumes),0)
-                            self.assertEqual(sorted(volumes,reverse=True),volumes)
-                            self.assertEqual(len(volumes),len(script['commands'])-3)
-        with self.assertRaises(ValueError):
-            patterns.pattern('case',gap=-1)
 
     def test_cost_and_load(self):
         b = engineering.beam(100,10,10,10,2000)
@@ -213,27 +175,6 @@ class Preview(unittest.TestCase):
                 self.assertTrue(abs(p['xy'][0]-q['xy'][0])>=50 or abs(p['xy'][1]-q['xy'][1])>=40)
         with self.assertRaises(ValueError):
             mixed.arrange(items,settings|dict(bed_exclude_area=['1x1']))
-
-    def test_slide_sweep(self):
-        from dtp import motion
-        from tests.test_mesh import binary
-        from tests.test_screen import box
-        with tempfile.TemporaryDirectory() as tmp:
-            job = Path(tmp)/'study'
-            report = dict(parameters_mm=dict(wall=3,length=60,gap=.2),family='slide',parts={})
-            for part in ('runner','channel'):
-                folder = job.with_name('study-'+part)
-                folder.mkdir()
-                path = folder/'model.stl'
-                def body(offset):
-                    return [tuple((x,y+offset,z) for x,y,z in face) for face in box(60,3,8)]
-                data = box(30,10,7) if part=='runner' else body(0)+body(13.4)
-                path.write_bytes(binary(data))
-                report['parts'][part] = dict(sha256=workflow.digest(path))
-            self.assertAlmostEqual(motion.inspect(job,report)['swept_gap_mm'],.2,places=5)
-            report['parameters_mm']['gap'] = .5
-            with self.assertRaises(ValueError):
-                motion.inspect(job,report)
 
     def test_mixed_layer_detection(self):
         from dtp.toolpaths import Layer

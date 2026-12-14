@@ -49,9 +49,5 @@ jobs:
         working-directory: 'Offline étude'
       - run: python -m dtp demo organizer
         working-directory: 'Offline étude'
-      - run: python -m dtp.benchmark
-        working-directory: 'Offline étude'
-      - run: python -m dtp.benchmark --phrasing
-        working-directory: 'Offline étude'
-      - run: python -m unittest -v tests.test_mesh tests.test_quality tests.test_fit tests.test_design tests.test_local tests.test_orca
+      - run: python -m unittest -v tests.test_mesh tests.test_quality tests.test_fit tests.test_local tests.test_orca
         working-directory: 'Offline étude'

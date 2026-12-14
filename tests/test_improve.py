@@ -1,4 +1,3 @@
-from dataclasses import replace
 from pathlib import Path
 import tempfile
 import unittest
@@ -10,7 +9,7 @@ from tests.test_mesh import binary
 from tests.test_screen import box, EXAMPLES
 
 try:
-    from dtp import improve, bracket, screen, support
+    from dtp import improve, screen, support
 except ModuleNotFoundError as e:
     if e.name not in ('numpy','PIL','shapely'):
         raise
@@ -74,45 +73,10 @@ class ImproveTests(unittest.TestCase):
         self.assertAlmostEqual(initial['sampled_minimum_mm'],after['sampled_minimum_mm'])
         self.assertEqual(tilted,self.source.read_bytes())
 
-    def test_bracket_options(self):
-        data = (EXAMPLES/'bracket/model.stl').read_bytes()
-        report = screen.analyze(data)[0]
-        c = bracket.Constraints()
-        self.assertEqual(bracket.options(report,c),[('fillet',3.8),('chamfer',2.5)])
-        self.assertEqual(bracket.options(report,replace(c,access_radius=7)),[('chamfer',2.5)])
-        self.assertEqual(bracket.options(report,replace(c,access_radius=9)),[])
-        self.assertFalse(bracket.options({'proposals':[]},c))
-        self.assertEqual(len(bracket.verify(data,'original',0)['bores']),6)
-        with self.assertRaises(ValueError):
-            bracket.verify(data,'fillet',4)
-        self.assertEqual(bracket.script('fillet',3.8)['commands'][-1]['command'],'solid.fillet')
-        with self.assertRaises(ValueError):
-            bracket.Constraints(min_gain=float('nan'))
-
-    def test_rank_protects_constraints(self):
-        base = dict(job='original',section_gain_mm2=0,added_mm3=0,access_radius_mm=10,
-                    stable=True,screen='screen.json',exposed_sections=0,sampled_minimum_mm=4,
-                    flagged_turn_deg=90)
-        blend = dict(base,job='blend',section_gain_mm2=3.1,added_mm3=149,
-                     access_radius_mm=6.2,flagged_turn_deg=0)
-        brace = dict(base,job='brace',section_gain_mm2=3.125,added_mm3=150,
-                     access_radius_mm=7.5,flagged_turn_deg=45)
-        def pick(**kw):
-            return improve.compare_brackets([base,blend,brace],bracket.Constraints(**kw))['preferred']
-        self.assertEqual(pick(),['blend'])
-        self.assertEqual(pick(access_radius=7),['brace'])
-        self.assertEqual(pick(max_added=100),[])
-        blend['exposed_sections']=1
-        self.assertEqual(pick(),['brace'])
-        brace['sampled_minimum_mm']=3
-        self.assertEqual(pick(),[])
-
     def test_invalid_inputs_and_interruption(self):
-        for args in [('../job','orientation'),('safe','bracket'),('safe','unknown')]:
+        for name,source in [('../job','source'),('safe','../other'),('safe',None)]:
             with self.assertRaises(ValueError):
-                client_bridge.improve(*args,source='../other')
-        with self.assertRaises(ValueError):
-            improve.run('invalid',source='source',limits=bracket.Constraints())
+                client_bridge.improve(name,source)
         self.source.write_bytes(b'bad export')
         r = improve.run('invalid-mesh',source='source')
         self.assertEqual(r['status'],'incomplete')

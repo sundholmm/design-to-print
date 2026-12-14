@@ -46,7 +46,7 @@ Inspect the bottom footprint, first pocket floors, divider paths, actual seam st
 
 ## Checking the model
 
-For a standalone symmetric rectangular three-pocket tray use [dtp_redesign](redesign.md) with the fixed inputs in mm. It feeds measured widths and the expected footprint into the pocket and bed checks and revises only the divider positions. For other models use [dtp_compare](previews.md) on relevant sections to see component and hole count changes with each offset. Review the image before interpreting a smaller uncovered area. No generic CAD edits are inferred from a section.
+Use [dtp_compare](previews.md) on relevant sections to see component and hole count changes with each offset. Review the image before interpreting a smaller uncovered area. No generic CAD edits are inferred from a section.
 
 ## Defect investigation
 

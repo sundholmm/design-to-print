@@ -10,7 +10,7 @@ from dtp import quality
 from dtp.toolpaths import parse
 from tests.test_mesh import binary
 from tests.test_screen import box
-from tests.test_redesign import tray
+from tests.fixtures import partitioned_box
 from tests.test_experiment import SAMPLE
 
 try:
@@ -25,7 +25,7 @@ except ModuleNotFoundError as e:
 @unittest.skipUnless(layers,'preview environment')
 class LayerTests(unittest.TestCase):
     def test_reversed_bed_face(self):
-        # Trace the rim and both dividers against the intended solid tray bottom.
+        # Trace the rim and both partitions against the intended solid bottom.
         code = '''; total layer number: 1
 G90
 M83
@@ -43,7 +43,7 @@ G1 X79
 G1 Y1.5 E1
 '''
         stack,_ = parse(code,(0,0),review=True)
-        row,target = layers.review_layer(stack,0,layers.triangles(tray(35)),(0,0),.05)
+        row,target = layers.review_layer(stack,0,layers.triangles(partitioned_box(35)),(0,0),.05)
         self.assertTrue(row['face_distinct'])
         self.assertGreater(row['difference']['missing_mm2'],7900)
         self.assertLess(row['opposite_face_difference']['missing_mm2'],3)

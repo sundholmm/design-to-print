@@ -10,9 +10,8 @@ import shapely as geo
 from shapely.affinity import translate
 
 import workflow
-from . import layers,mesh,repair,studio,toolpaths,path_view
-from .paths import ROOT
-from .redesign import write
+from . import layers,mesh,profiles,studio,toolpaths,path_view
+from .paths import ROOT, write
 from .support import triangles,cut
 
 CONFIG = 'Metadata/model_settings.config'
@@ -196,7 +195,7 @@ def run(name,objects,prepare_only=False):
         files,s,digest = studio.archive(project,False)
         if not items:
             settings = s
-            profile,installed = repair.check_profile(settings)
+            profile,installed = profiles.check_project(settings)
             if (s['print_sequence']!='by layer' or len(s['filament_settings_id'])!=1
                     or s.get('enable_arc_fitting')!='0'):
                 raise ValueError('Use one filament, by layer, linear paths')
@@ -234,7 +233,7 @@ def run(name,objects,prepare_only=False):
     studio.slice_project(job,files,settings)
     editable,original,project_hash = studio.archive(job/(name+'.3mf'),False)
     sliced,actual,digest = studio.archive(job/(name+'.gcode.3mf'),True)
-    if original!=settings or actual!=settings or repair.check_profile(settings)!=(profile,installed):
+    if original!=settings or actual!=settings or profiles.check_project(settings)!=(profile,installed):
         raise ValueError('Changed plate process or profile')
     for archive in (editable,sliced):
         verify_objects(archive,items,job)
@@ -273,12 +272,12 @@ def replay(name):
     job = ROOT/'jobs'/name
     if job.parent.is_symlink() or job.is_symlink() or any(p.is_symlink() for p in job.iterdir()):
         raise ValueError('Expected regular job files')
-    review = repair.read(job/'review.json')
-    report = repair.read(job/'plate.json')
+    review = json.loads((job/'review.json').read_text())
+    report = json.loads((job/'plate.json').read_text())
     if (review['mixed_report']!=workflow.digest(job/'plate.json') or report['job']!=name
             or any(Path(k).name!=k or workflow.digest(job/k)!=v for k,v in report['files'].items())):
         raise ValueError('Changed mixed plate evidence')
-    items = repair.read(job/'plan.json')
+    items = json.loads((job/'plan.json').read_text())
     if any(not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]{0,64}',p['name']) for p in items):
         raise ValueError('Unexpected object name')
     editable,settings,project_hash = studio.archive(job/(name+'.3mf'),False)
