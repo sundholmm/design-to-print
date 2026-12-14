@@ -37,6 +37,22 @@ class SliceTests(unittest.TestCase):
         self.data['plate'] = '1'
         self.assertIn('missing or invalid selected plate G-code', self.check())
 
+    def test_first_snap_coupon_requires_sections_before_and_after_slicing(self):
+        mesh = self.job / 'sample.stl'
+        mesh.write_bytes(b'synthetic geometry')
+        self.data['manual_screens'] = {mesh.name: dict(
+            sha256=workflow.digest(mesh), status='reviewed', evidence='brief.md', reason='fixture')}
+        self.data['fit_plan'] = dict(kind='coupon', interfaces=[
+            dict(name='Panel snap', scale=1, spec='brief.md'),
+            dict(name='Pilot', scale=1, spec='brief.md')])
+        self.review.write_text(json.dumps(self.data))
+        errors = workflow.check(self.job, design_only=True)
+        self.assertEqual(len(errors), 1)
+        self.assertIn('Panel snap needs snap section evidence', errors[0])
+        with zipfile.ZipFile(self.path, 'w') as archive:
+            archive.writestr('Metadata/plate_2.gcode', 'G1 X1 E1')
+        self.assertEqual(self.check(), errors)
+
     def test_fit_plan_and_legacy_review(self):
         with zipfile.ZipFile(self.path, 'w') as archive:
             archive.writestr('Metadata/plate_2.gcode', 'G1 X1 E1')

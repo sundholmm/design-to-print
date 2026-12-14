@@ -9,6 +9,7 @@ For a declared snap interface, the design and final checks share the section and
 | Producer | Output | Consumer and invariant |
 |---|---|---|
 | Brief and references | Numbered pictures with letter tables and one reply template. Answers are mapped to a feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |
+| Replacement clip brief | Original tooth width and thickness at the root and hook, with measurement locations | Compare corresponding exported sections before slicing. Track fracture observations separately |
 | SolidCraft | Native copy, measured solids, topology and views, STEP, per-body STL | Independent verifier compares in the same orientation and declared mm. Unknown geometry stays pending |
 | Geometry screen | Horizontal undersides by height, wall checks, proposals and optional earlier STL snapshot | Each decision references evidence. The design and final checks verify the screen digest, findings and mesh identity |
 | Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings, selected plate metadata | Inspector and reviewer use the exact sliced bytes |

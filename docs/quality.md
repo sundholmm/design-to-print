@@ -10,6 +10,12 @@ A beginner can describe the object in their own words. The assistant owns the ma
 4. Before slicing, compare matched views, measure critical features and identify the intended bed face. After slicing, revisit each decision against the selected plate and digest. Record actual layer numbers, screenshots and warnings. Review `fdm_after_slice`. When a check fails, change one relevant free variable, remeasure and repeat affected checks. Never quietly relax a dimension.
 5. Present a short recommendation, the most important compromise and remaining uncertainty in ordinary language. Offer a small representative trial for uncertain appearance, grip or fit. Keep proposed settings, observed paths and physical outcomes separate. The planner and ranking output cannot satisfy a review check by themselves.
 
+## Replacement clips
+
+Before CAD, ask for a side view and an end view of an intact tooth. Mark the flange end, the widest hook section and the point across each section where thickness is taken. Width runs across one tooth. Thickness runs from its inside wall to its outside wall. Axial panel capture is a separate measurement. Record any damage, uncertainty and tolerance. When the original is unavailable, label the proposed geometry as a hypothesis.
+
+Compare those same sections in the exported model and inspect the sliced paths there. Check that the teeth stay separate as they move and that the central opening stays usable at the intended assembly step. If teeth break, record the failed revision, inspect the fracture location and compare the printed sections separately before changing material. A previous model can show what changed but cannot establish the original dimensions.
+
 ## Try it offline
 
 ```sh

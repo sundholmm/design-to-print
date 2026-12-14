@@ -144,7 +144,7 @@ HINTS = {
     'load': r'load\w*|strong\w*|sturdy|robust|durable|brackets?|shelves|shelf|mount\w*|hooks?|clamps?|hangers?',
     'stand': r'stands?|headphones?',
     'fit': r'fit\w*|lids?|enclos\w*|screw\w*|hinge\w*|slide\w*|sliding|bearings?|magnets?|mount\w*|faceplates?|insert\w*',
-    'flex': r'clips?|snap\w*|latch\w*|flex\w*|springs?|clamps?',
+    'flex': r'broken (?:tooth|teeth)|clips?|snap\w*|latch\w*|flex\w*|springs?|clamps?',
     'detail': r'labels?|text|letter\w*|names?|nameplates?|logos?|engrav\w*|emboss\w*|signs?|font\w*',
     'colour': r'multicolou?r\w*|(?:two|dual|multi|\d+)[ -]colou?rs?|ams',
 }
@@ -160,7 +160,7 @@ DEFECTS = {
     'tight': ('too tight|binding|jammed|does not fit', 'measure',
               'Measure the mating pair at the bed edge and above it to isolate first-layer expansion.',
               'For an isolated base flare compare one relieved edge on a full-scale coupon.'),
-    'fracture': ('split layers?|delamination|cracked root|weak mount', 'design',
+    'fracture': (r'split layers?|delamination|cracked root|weak mount|snapped(?!\s+(?:in|into|onto)\b)|broken (?:tooth|teeth|clips?|latch)', 'design',
                  'Locate the break relative to layer planes, shell gaps, restraints and sharp roots.',
                  'For a noncritical case compare a blended root under the same defined test. Hold use pending validation.'),
     'strings': ('stringing|wisps?|strings?', 'strings',
@@ -203,6 +203,20 @@ def plan(brief, topics=None):
     checks = BASE | {k: v for k, v in EXTRA.items() if k in selected}
     symptoms = {k: dict(inspect=observe, trial=trial, source=source)
                 for k, (pattern, source, observe, trial) in DEFECTS.items() if matches(pattern)}
+    if matches(r'clips?|snap(?:s|fit|ping)?|latch(?:es)?|teeth|tooth') and 'flex' in selected:
+        # Keep job-specific prompts out of the shared rule dictionaries.
+        checks['flex'] = dict(checks['flex'], reference=(
+            'Before CAD for a replacement, measure one original tooth at the root and hook. '
+            'Record width and thickness separately at each section, including where across a curved wall. '
+            'Keep axial engagement separate. Compare the same sections in the export. '
+            'A mating opening or previous revision cannot supply missing measurements. '
+            'Hold reproduction claims while any section is unknown.'))
+        if 'fracture' in symptoms:
+            symptoms['fracture'].update(
+                inspect='Record the failed revision. Compare original, exported and printed root and hook '
+                        'sections separately. Locate the break relative to layer planes and inspect local paths.',
+                trial='Hold repeat prints. Resolve section differences, check slot clearance through deflection '
+                      'and review bending direction before a revised full-scale coupon. Keep strength unverified.')
     refs = {s for item in checks.values() for s in item['sources']}
     refs.update(item['source'] for item in symptoms.values())
     return dict(status='advisory', instructions='Confirm relevance against the brief. Ask only for '

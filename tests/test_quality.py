@@ -22,6 +22,19 @@ class QualityTests(unittest.TestCase):
         clip = quality.plan('Two-colour snap clip')['checks']
         self.assertTrue({'colour', 'fit', 'flex'} <= clip.keys())
 
+    def test_replacement_snap_failure(self):
+        for brief in ('Four teeth snapped under finger pressure', 'Broken tooth', 'Latch snapped'):
+            plan = quality.plan(brief)
+            prompt = plan['checks']['flex']['reference']
+            for term in ('original', 'root', 'hook', 'width', 'thickness', 'axial'):
+                self.assertIn(term, prompt)
+            failure = plan['diagnostics']['fracture']
+            self.assertIn('printed', failure['inspect'])
+            self.assertIn('Hold repeat prints', failure['trial'])
+        self.assertNotIn('fracture', quality.plan('Clip snapped into place')['diagnostics'])
+        self.assertNotIn('reference', quality.plan('A flexible spring')['checks']['flex'])
+        self.assertNotIn('reference', quality.EXTRA['flex'])
+
     def test_references_and_topics(self):
         result = quality.plan('Kotelo', list(quality.EXTRA))
         self.assertEqual(result['checks'].keys(), quality.BASE.keys() | quality.EXTRA.keys())
