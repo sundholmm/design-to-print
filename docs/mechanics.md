@@ -48,7 +48,7 @@ A design that is reviewed only after it breaks has already cost the prints. The 
 - An incomplete comparison names each missing item, such as the option kind that was not compared.
 - Choosing to do without the feature while it is still recorded as critical is held. Remove what was dropped or choose the option that keeps it.
 - A fix that creates a new problem, growing complexity, a surprise in a trial and a remark from the user are doubts. Add them when they arise.
-- Exploratory work may defer the comparison itself. It is then printed as a note.
+- Exploratory work is held as well. It may leave loads and poses unknown, never the comparison or its critique, because exploration is where a design starts.
 
 The gate checks that the comparison, the objections and what settles them exist. It cannot judge whether an objection is sharp or an answer is good. That stays with the reviewer and the user. Use the `approach` stage of `dtp_choices` when the decision is the user's.
 
@@ -105,7 +105,7 @@ One review runs behind every entry point. `python3 workflow.py STAGE JOB` and th
 | Design | `workflow.py design JOB` | Preflight plus mesh digests per printed object, section evidence, root thickness, width, radius and bend length, snap travel from the opening and hook span at the contact point and the free tip, motion evidence from first contact through release, intended material and process, and a current table and diagram |
 | Check | `workflow.py check JOB` | Design plus the actual pose of every object in the slice, path previews, material and process read from the slice, the slice digest and matching physical trials |
 
-Exploratory work may pass preflight and design with its unknowns printed as notes. It is never labelled production ready. An exploratory record passes the final check only for a coupon.
+Exploratory work may pass preflight and design with its unknowns printed as notes, once its approach is compared and critiqued. It is never labelled production ready. An exploratory record passes the final check only for a coupon.
 
 A first coupon needs no earlier pass of the same coupon. It may test a risky pose. The tension warning is then printed as a note and the result says `coupon trial only`.
 

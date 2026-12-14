@@ -548,8 +548,9 @@ def inspect(data, artifact, stage, root, job):
         errors.append('a functional part needs at least one critical feature. Use a decorative exemption if nothing is loaded')
     approach = record.get('approach') if isinstance(record.get('approach'), dict) else {}
     lacking, names = approach_gaps(approach)
+    # Exploratory work is where a design starts, so nothing here waits for a later stage.
     if critical and lacking:
-        gap('compare ways to meet the need before CAD (approach record). '+(
+        errors.append('compare ways to meet the need before CAD (approach record). '+(
             'Missing — '+'; '.join(lacking) if set(approach)-{'doubts'} else
             'Restate what the assembly must do, separate fixed constraints from those inherited from an earlier design and compare '
             'doing without the feature, a simpler mechanism, standard hardware and a different assembly sequence with access, '
@@ -569,13 +570,13 @@ def inspect(data, artifact, stage, root, job):
                           'settles it before the next revision')
     if critical and not lacking:
         if any(o.get('name') == approach['decision'] and o.get('kind') == 'eliminate' for o in approach['options']):
-            gap(f"the approach chose to do without the feature, yet {', '.join(f['id'] for f in critical)} is still recorded as critical. "
+            errors.append(f"the approach chose to do without the feature, yet {', '.join(f['id'] for f in critical)} is still recorded as critical. "
                 'Remove what was dropped or choose the option that keeps it')
         if not doubts:
-            gap('the chosen approach has no recorded critique. Argue against it as a reviewer looking for flaws would '
+            errors.append('the chosen approach has no recorded critique. Argue against it as a reviewer looking for flaws would '
                 'and record each objection as a doubt with its answer')
         elif not any(isinstance(d, dict) and d.get('favours') in names and d.get('favours') != approach['decision'] for d in doubts):
-            gap('the critique never argues for an alternative. Record at least one objection that favours a compared option '
+            errors.append('the critique never argues for an alternative. Record at least one objection that favours a compared option '
                 'other than the chosen one')
     poses = record.get('poses')
     table, by_id = None, {}

@@ -113,14 +113,15 @@ APPROACHES = [
     ('objection settled by a design change', doubts(dict(CRITIQUE, settled_by='change')), []),
     ('several objections, one speaks for an alternative',
      doubts(dict(CRITIQUE), dict(doubt='Part count keeps growing', response='Counted against the screw option', settled_by='evidence')), []),
-    ('exploratory work defers the comparison', lambda r: (r.pop('approach'), r.update(status='exploratory', experiment='Insertion coupon')), []),
+    ('exploratory work with the comparison and critique done', lambda r: r.update(status='exploratory', experiment='Insertion coupon'), []),
     ('earlier failure compared and answered as a doubt',
      cited(dict(failure=1, doubt='An arm like this cracked at its root', response='Kept the arm with a longer bend', settled_by='change')), [], True),
 
     ('the feature is dropped on paper but still designed', field(decision='eliminate'),
      ['the approach chose to do without the feature, yet arm-1 is still recorded as critical']),
+    ('exploratory work that skips the comparison', lambda r: (r.pop('approach'), r.update(status='exploratory', experiment='Insertion coupon')),
+     ['Restate what the assembly must do']),
     ('straight to the mechanism, nothing compared', lambda r: r.pop('approach'), ['Restate what the assembly must do']),
-    ('the comparison is one confident sentence', lambda r: r.update(approach='A snap is obviously best'), ['Restate what the assembly must do']),
     ('only the first idea is on the table', options(lambda k: k == 'current'),
      [MISSING+'doing without the feature as an option of kind eliminate; a simpler mechanism as an option of kind simpler_mechanism; standard hardware']),
     ('never asked whether the feature is needed', options(lambda k: k != 'eliminate'), [MISSING+'doing without the feature as an option of kind eliminate']),
@@ -470,12 +471,17 @@ class Preflight(unittest.TestCase):
                     self.assertEqual(len(errors), len(held), errors)
                     for error, reason in zip(errors, held):
                         self.assertIn(reason, error)
-        # Deferred work is shown, never dropped. An open doubt still holds it.
-        defer = APPROACHES[7][1]
-        self.assertTrue(any(n.startswith('compare ways to meet the need') for n in approach_case(defer)[1]))
-        errors, _ = approach_case(lambda r: (defer(r), r.update(approach=dict(doubts=[dict(doubt='A screw may replace the arm')]))))
-        self.assertEqual(errors, [OPEN+' — A screw may replace the arm. Answer it and say whether evidence, a change or a test '
-                                  'settles it before the next revision'])
+        # Exploratory work is held like any other until someone has compared and argued. Its other unknowns stay notes.
+        def explore(record):
+            record.update(status='exploratory', experiment='Insertion coupon')
+            record['function']['environment'] = 'unknown'
+        for change, reason in ((doubts(), 'no recorded critique'), (doubts(dict(CRITIQUE, favours='current')), ARGUE),
+                               (field(decision='eliminate'), 'chose to do without the feature'),
+                               (lambda r: r.update(approach='A snap is obviously best'), 'Restate what the assembly must do')):
+            errors, notices = approach_case(lambda r: (explore(r), change(r)))
+            self.assertEqual(len(errors), 1)
+            self.assertIn(reason, errors[0])
+            self.assertIn('environment unknown', notices)
 
     def test_roles_show_conflicting_jobs(self):
         record = snap_record()

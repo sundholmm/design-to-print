@@ -14,7 +14,7 @@ Before modeling, restate what the assembly must do. Identify which constraints a
 
 Then try to find the flaw in the idea you chose. A reviewer who argues against a good-looking idea is not obstructing it. Objections raised early cost a paragraph. Objections found by a broken part cost a print. A fix that creates another problem, growing complexity and any failure are doubts as well. Answer each one before the next revision.
 
-**In the workflow.** Preflight holds a functional part until its [`approach` record](mechanics.md#question-the-approach) compares every kind of alternative and carries a recorded critique. At least one objection must argue for a compared alternative, and every answer says whether evidence, a change or a test settles it. An open doubt holds the job at every stage, coupons and exploratory work included. An earlier failure of the same feature type under similar conditions, in any part, reopens the approach and must be answered as a doubt. `dtp_choices` has an `approach` stage for the decision.
+**In the workflow.** Preflight holds a functional part until its [`approach` record](mechanics.md#question-the-approach) compares every kind of alternative and carries a recorded critique. At least one objection must argue for a compared alternative, and every answer says whether evidence, a change or a test settles it. The comparison, the critique and every open doubt hold the job at every stage, coupons and exploratory work included. An earlier failure of the same feature type under similar conditions, in any part, reopens the approach and must be answered as a doubt. `dtp_choices` has an `approach` stage for the decision.
 
 ## 3. Decide which functions belong together
 
