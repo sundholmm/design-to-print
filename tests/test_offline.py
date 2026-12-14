@@ -45,6 +45,9 @@ class Offline(unittest.TestCase):
     def test_handoff(self):
         init = client_bridge.reply(dict(id=1,method='initialize'))
         self.assertIn('native choice',init['result']['instructions'])
+        self.assertIn('wait indefinitely', init['result']['instructions'])
+        self.assertIn('Never finalize the turn', init['result']['instructions'])
+        self.assertIn('printing, installation and use', init['result']['instructions'])
         for stage in choices.PROMPTS:
             data = json.loads(client_bridge.call('dtp_choices',dict(stage=stage))[0]['text'])
             self.assertFalse(data['authorization'])
