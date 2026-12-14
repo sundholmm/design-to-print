@@ -11,11 +11,11 @@ A beginner can describe the object in their own words. The assistant owns the ma
 5. Before slicing, compare matched views, measure critical features and identify the intended bed face. After slicing, revisit each decision against the selected plate and digest. Record actual layer numbers, screenshots and warnings. Review `fdm_after_slice`. When a check fails, change one relevant free variable, remeasure and repeat affected checks. Never quietly relax a dimension.
 6. Present a short recommendation, the most important compromise and remaining uncertainty in ordinary language. Offer a small representative trial for uncertain appearance, grip or fit. Keep proposed settings, observed paths and physical outcomes separate. The planner and ranking output cannot satisfy a review check by themselves.
 
-## Replacement clips
+## Replacing a snap part
 
 Before CAD, ask for a side view and an end view of an intact tooth. Mark the flange end, the widest hook section and the point across each section where thickness is taken. Width runs across one tooth. Thickness runs from its inside wall to its outside wall. Axial panel capture is a separate measurement. Record any damage, uncertainty and tolerance. When the original is unavailable, label the proposed geometry as a hypothesis.
 
-Compare those same sections in the exported model and inspect the sliced paths there. Check that the teeth stay separate as they move and that the central opening stays usable at the intended assembly step. If teeth break, [record the failure](mechanics.md#after-a-failure) with observed facts kept apart from possible causes, inspect the fracture location and compare the printed sections separately before changing material. A different material alone does not clear a failed design. Derive the inward travel per side from the opening and the hook span. Room to deflect does not show that the tooth recovers. A previous model can show what changed but cannot establish the original dimensions.
+Compare those same sections in the exported model and inspect the sliced paths there. A previous model can show what changed but cannot establish the original dimensions. For travel, recovery and what to do after a break see the [force and orientation review](mechanics.md#after-a-failure).
 
 ## Try it offline
 
@@ -52,18 +52,8 @@ Use [dtp_compare](previews.md) on relevant sections to see component and hole co
 
 Identify where the mark appears, which face was on the bed, when it began and what changed. Compare the physical observation with the same region in the actual slice. Check for competing explanations before altering the process. The planner suggests a discriminating check and one trial for stringing, lifting, ringing, roof defects, seams, lost lettering, underside damage, uneven gloss, binding and fractures.
 
-For example, locate the roughness on a lid. Pits matching the infill suggest checking the roof span and top shells. A ridge following perimeter starts calls for seam inspection. Roughness on the underside calls for a support contact comparison. Ironing the top would leave the underside unchanged. Change one variable in a private revision and record the result, including regressions. Use the existing calibration command only for genuine physical measurements. Searchable import and automatic learning remain planned.
+For example, locate the roughness on a lid. Pits matching the infill suggest checking the roof span and top shells. A ridge following perimeter starts calls for seam inspection. Roughness on the underside calls for a support contact comparison. Ironing the top would leave the underside unchanged. Change one variable in a private revision and record the result, including regressions. Record only genuine physical measurements with the calibration command.
 
-## Sources and limits
+## Sources
 
-The planner returns source links with each set of rules. These are engineering starting points and project preferences, reviewed 2026-12-12. Verify applicability and cite the exact edition or snapshot used in a real job. No third-party code or printer settings were imported. See the [audit](audit.md) for the initial revisions.
-
-| Reference | Practice adopted here | Limit |
-|---|---|---|
-| [Wilson Waters](https://github.com/wilsonwaters/3d-printing) | Explore self-supporting shapes, local reinforcement and splits early | A split needs access, assembly and joint validation |
-| [print3d](https://github.com/mfranzon/print3d) | Preserve dimension provenance and distinguish fit purposes | Clearances require relevant measurements |
-| [Bambu Studio AI](https://github.com/heyixuan2/bambu-studio-ai) | Consider thin features, bed contact and compatibility before handoff | Some checks still need human inspection |
-| [3D printing skill](https://github.com/TrillyD13/3d-printing-skill) | Protect hardware dimensions and record failed attempts | Recheck every interface after resizing |
-| [Bambu printer MCP](https://github.com/DMontgomery40/bambu-printer-mcp) | Review fit, flexures, assembly, colour transitions and actual slices in context | Tool availability varies by client |
-| [Prusa modeling](https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135), [shells](https://help.prusa3d.com/article/layers-and-perimeters_1748), [seams](https://help.prusa3d.com/article/seam-position_151069), [adaptive layers](https://help.prusa3d.com/article/variable-layer-height-function_1750), [ironing](https://help.prusa3d.com/article/ironing_177488), [variable widths](https://help.prusa3d.com/article/arachne-perimeter-generator_352769) | Relate surface geometry and small features to extrusion paths | General principles only. Confirm Studio controls and printer-specific limits independently |
-| [Warping](https://help.prusa3d.com/article/warping_2011), [stringing](https://help.prusa3d.com/article/stringing-and-oozing_1805), [ghosting](https://help.prusa3d.com/article/ghosting_1801) | Form defect hypotheses and isolate changes | A symptom alone cannot establish cause |
+The planner returns source links with each set of rules. They are starting points. Check that a source applies to the actual material, printer and slicer before relying on a number.

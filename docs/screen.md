@@ -44,19 +44,6 @@ Run `./install.sh --engineering` once to add the packages pinned in dtp/requirem
 
 Trimesh checks closure and winding. SciPy counts face-connected shells. Manifold3D accepts or rejects the indexed surface and reports its genus. Both volume integrations must match the built-in signed volume to a relative 1e-8. Any disagreement stops the screen. The input is never repaired, and an explicit request never falls back to the built-in check alone. The report gains a `crosscheck` entry with package versions, volumes, shell count and genus. All other results are unchanged.
 
-## Speed
-
-Sections and the wall scan run as NumPy array operations. The coarse thickness comparison reuses the rays of triangles that neither resolution subdivides. Reports and section areas are identical to the earlier implementation on four reference meshes.
-
-| Model | Triangles | One section before, ms | After, ms | Full screen before, s | After, s | With cross-check, s |
-|---|---|---|---|---|---|---|
-| Mesh 1 | 1,370 | 2.8 | 0.9 | 0.035 | 0.039 | 0.041 |
-| Mesh 2 | 13,840 | 10.5 | 0.7 | 0.59 | 0.39 | 0.40 |
-| Mesh 3 | 26,566 | 24.4 | 3.2 | 1.17 | 0.75 | 0.78 |
-| Mesh 4 | 89,698 | 70.0 | 5.1 | 3.75 | 2.48 | 2.57 |
-
-Best of five sections and three screens on an Apple M2 Max with Python 3.15.2, NumPy 2.5.5 and Shapely 2.2.0, measured 2026-12-12. The smallest mesh shows no gain on the full screen. Expect different absolute times on other machines.
-
 ## Acting on findings
 
 Start with the intended bed face down and +Z up. Review each horizontal underside above the bed, even if a different orientation avoids it. The screen sums downward triangles by bed-relative height rounded to 0.0001 mm. A level can include several features. For a possible full ring it estimates radial width from the XY bounds and sampled radii, checking area against a complete annulus within 1%. Inspect the section to distinguish an external flange from an internal shelf. For a free flange, try a taper with rise equal to or greater than the radial run. Verify available space, fit, surface finish and actual overlap. Bridge anchors and sloping faces need separate review.

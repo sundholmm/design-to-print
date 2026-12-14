@@ -2,11 +2,9 @@
 
 These tools work without a printer connection. Use a fresh name for each job and keep inputs under jobs/ or local/. The examples use fictional dimensions. Use the preview Python for CAD, photos, geometry and Studio work. In a daily workspace run commands from its root.
 
-## Conversation
+## Client tools
 
-The assistant continues agreed work after a short acknowledgment. At decisions and handoffs it should show a native question with the recommended option first. The client owns the buttons. The bridge advertises this behavior at initialization and offers `dtp_choices` for brief, design, approach, mechanics, geometry, plate, conditioning, review and delivery. A client without a question UI can show the returned numbered list. Explicit authorization is separate for actions on hardware. Reconnect existing clients after an update.
-
-`dtp_review` runs the same preflight, design and check gate as `workflow.py`. `dtp_mechanics` covers the [force and orientation review](mechanics.md). The client bridge exposes the same studies through `dtp_reference`, `dtp_engineering` and `dtp_path_view`.
+`dtp_review` runs the same preflight, design and check gate as `workflow.py`. `dtp_mechanics` covers the [force and orientation review](mechanics.md). `dtp_choices` returns the next choices to show for brief, design, approach, mechanics, geometry, plate, conditioning, review and delivery. The studies below are also available as `dtp_reference`, `dtp_engineering` and `dtp_path_view`. Reconnect clients after an update.
 
 ## Photo measurements
 
@@ -66,15 +64,6 @@ The first job supplies the plate process. Differences in the eight illustrated f
 The layout uses 10 mm between bounding boxes and a 10 mm edge margin. It can reject a set that might fit with manual placement. Both archives must preserve each mesh, transform, identifier and override. The checker groups commands by object before testing Z increments. The wall witness samples the second layer at mid-depth and can be inconclusive on irregular shapes. Ironing is checked by path role. Inspect shell thickness, infill, seams, finish, clearance and first-layer differences in the final combined slice. A preserved setting alone cannot establish path quality.
 
 Review plate.json, paths.html and both archives. Run `python3 workflow.py check combined` after recording evidence. A new review starts pending. Nothing transfers print approval from a source job.
-
-### Mixed plate results
-
-In a two-part Bambu Studio test, both objects shared a 0.20 mm first layer. The exported G-code showed different settings on subsequent layers.
-
-| Part | Layer increment after layer one | Walls sampled on layer two | Ironing paths |
-|---|---:|---:|---|
-| Object A | 0.12 mm | 3 | Present |
-| Object B | 0.20 mm | 4 | Absent |
 
 ## AMS 2 Pro
 

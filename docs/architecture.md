@@ -2,66 +2,66 @@
 
 ![Design, verification and revision loop](architecture.svg)
 
-Codex or Claude coordinates two external MCP servers. Python is an offline evidence layer with no print transport. The checkout contains the operating procedure, skills, tests and engineering guidance. The daily workspace has no Git metadata. Each jobs/NAME directory owns one plate and revision. The private local/ directory holds machine configuration and calibration history. Never include a raw status response, access code, serial or host in a report.
+Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCraft for CAD and the Bambu server for slicing, inspection and the printer. The Python code in this repository is an offline evidence layer. It reads files, checks records and writes reports. It has no print transport.
 
-For a declared snap interface, the design and final checks share the section and travel checks in `dtp.fit`. A mesh digest ties the record to the reviewed STL. The reviewer supplies the measured sections, checks the measurement planes and assesses bending and material. A failed trial holds that revision. See [snap interfaces](reference.md#snap-interfaces).
+## Where things live
 
-The [force and orientation review](mechanics.md) in `dtp.mechanics` is one function behind `workflow.py preflight`, `design` and `check`, the `dtp_review` client tool and the standalone preflight. The record lives in review.json at schema 3. It carries loads, local tensile axes, compared poses, the selected pose, printed objects, material and process binding and physical trials. Preflight needs no mesh. Design binds mesh digests, sections and snap travel. Check reads each object's rotation from the sliced archive and compares it with the selected pose. Tension across layers at a critical feature holds a full part until a matching physical trial passes. Geometric clearance and elastic capacity are reported separately. Snap travel is derived at the contact point and at the free tip. Each critical feature lists what it locates, carries, moves and retains. A load that repeats or lasts is covered only by a trial that records its cycles, hours and temperature. A recorded failure invalidates approval of that revision and is stored in the private history by feature type, layer alignment and bending strain. A later feature of that type under similar conditions, in any part, must compare against it. Preflight also needs an approach record that compares doing without the feature, a simpler mechanism, standard hardware and a different assembly sequence, with a recorded critique that argues for at least one alternative and says what settles every doubt. An earlier failure under similar conditions reopens it. No lookup reads a job name. The [engineering lessons](lessons.md) map each principle to its check.
+| Place | Holds |
+|---|---|
+| Development checkout | Code, tests, AGENTS.md, skills and docs |
+| Daily workspace | The installed software under system/, linked entry points and the private jobs/ and local/. No Git metadata |
+| jobs/NAME | One revision and one plate: brief, CAD, exports, slice, reports and review.json |
+| local/ | Machine profile, calibration and failure history, and the optional printer connection file |
 
-| Producer | Output | Consumer and invariant |
+## Who produces what
+
+| Producer | Output | Consumer and rule |
 |---|---|---|
-| Force and orientation record | Loads, tensile axes, pose table and load diagram bound to the record digest | Reviewer selects a pose or marks the design exploratory. No pose is chosen automatically and no risk is averaged |
-| Brief and references | Numbered pictures with letter tables and one reply template. Answers are mapped to a feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |
-| Snap interface brief | Original tooth width and thickness at the root and hook, with measurement locations | Compare corresponding exported sections before slicing. Track fracture observations separately |
-| SolidCraft | Native copy, measured solids, topology and views, STEP, per-body STL | Independent verifier compares in the same orientation and declared mm. Unknown geometry stays pending |
-| Geometry screen | Horizontal undersides by height, wall checks, proposals and optional earlier STL snapshot | Each decision references evidence. The design and final checks verify the screen digest, findings and mesh identity |
-| Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings, selected plate metadata | Inspector and reviewer use the exact sliced bytes |
-| Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
-| Sliced plate | Per-object rotation, overrides, material and process names | Each object's layer normal must match its selected pose. Unknown transforms stay pending |
-| Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
+| Brief and references | Measurement pictures with letter tables, answers mapped to a feature table with datum, units, tolerance, source and confidence | The designer keeps measured, derived and estimated values apart |
+| Force and orientation record | Loads, tensile axes, pose table and load diagram bound to the record digest | The reviewer selects a pose or marks the design exploratory. No pose is chosen automatically and no risk is averaged |
+| SolidCraft | Native copy, measured solids, topology, views, STEP and one STL per body | The mesh verifier compares the export in the same orientation in mm |
+| Geometry screen | Wall checks, undersides by height, orientation comparison and proposals | Each finding needs a decision with evidence. The design and final checks verify the screen digest and mesh identity |
+| Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings and plate metadata | Review uses the exact sliced bytes |
+| Sliced plate | Rotation, overrides, material and process per object | Each object's layer normal must match its selected pose. Unknown transforms stay pending |
+| Reviewer | review.json, reports, screenshots and the slice digest | `workflow.py check` tests bookkeeping only. The reviewer owns interpretation |
+| Operator | Trial observations | The local database records context and signed deviation. Presets never change automatically |
 
-## Integration boundaries
+## The review gate
 
-Read-only job lookup checks the daily root and current root without redirecting job writes. The Studio preflight reports executable and session restrictions without starting the app. A successful preflight leaves actual export unverified.
+`workflow.py preflight`, `design` and `check` and the client tool `dtp_review` run one function in `dtp.mechanics`. The record lives in review.json at schema 3. Preflight needs no mesh. Design binds mesh digests, sections and snap travel. Check reads each object's rotation from the sliced archive. Snap section and travel checks are shared with `dtp.fit`. See the [force and orientation review](mechanics.md) and the [engineering lessons](lessons.md).
 
-The shared resolver in `dtp.integrations` locates the CAD CLI, Studio executable, preset catalogue and preview interpreter. The client owns MCP sessions. The Studio launcher owns the graphics guard. Only the separate Bambu server can communicate with the printer. The [Windows checkout tests](windows.md) exercise offline commands independently of desktop setup.
+Failures are stored in the private history by feature type, layer alignment and strain. No lookup reads a job name.
 
-The [Orca reader](orcaslicer.md) consumes saved archives and returns pending evidence. It reuses narrow geometry and linear motion checks only after selecting the expected archive layout. Producer identity, missing support and open questions travel with the report. Bambu Studio remains the default. No saved export grants permission to use a live tool.
+## Boundaries
 
-## Offline studies and interaction
-
-Calibration advice compares median signed errors from explicitly matched physical jobs. Only a fresh coupon can test that recommendation.
-
-The [offline tools](offline.md) work from sanitized inputs. A known planar rectangle maps pixel annotations to estimated dimensions. CAD sections project back into the reference for comparison. Engineering calculations compare signed tolerance extremes, cantilever estimates and costs. Archived process comparisons require matching mesh, placement, machine, material and Studio version.
-
-The agent instructions and MCP initialization request native choices at decision points and handoffs. The host renders them. The agent flags risks in printing, installation and use before design decisions and waits without a deadline for an answer or dismissal before ending the turn. Only independent authorized work can continue while a choice is pending. The bridge supplies instructions and cannot control the lifetime of the host UI. Acknowledgments continue previously agreed work only. The drying planner reads a four-slot snapshot and optional local recipes. It reports blockers and never starts hardware. A job's optional ams2.json becomes a hashed input to layer review. macOS Studio exports stop before process creation under Codex seatbelt. Existing archive analysis is independent of Studio launch.
-
-## Plate planning
-
-A physical plate can contain multiple compatible parts. Keep single-object studies as analysis inputs. Compare shared and separate runs including startup, handling, waste and failure risk. For a shared run, record the source hashes and verify every transform, spacing and toolpath on the final plate. Where the automated reader cannot register multiple objects, inspect them in Studio. Approval applies only to the reviewed combined archive.
-
-The mixed plate workflow selects a common process and promotes compatible differences to object metadata. It validates each object in the editable and sliced archives and groups paths by object before measuring layer increments. Review binds plate.json to the slice digest, placement plan, meshes, project, sampled viewer, Studio results and log. Wall crossings are local samples. Support, brim, hidden overrides and ambiguous paths require manual handling.
-
-## Experiment evidence
-
-A summary job references distinct plate jobs. The studio module checks template geometry, presets, embedded G-code and inspection digests. The toolpaths module parses modal extrusion moves. The experiment module compares layer sections and actual crossings and writes a report with annotated images. The summary cannot authorize a plate. Replaying a study reads existing evidence into a fresh summary without invoking Studio.
-
-## Layer diagnostics
-
-Layer reports retain the raw bed-face comparison alongside an optional compensated rectangular reference. The terminal command window is checked against the embedded project end program. Neither diagnostic authorizes dispatch.
-
-## Invalidation
-
-A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed load, pose or feature makes the saved pose table stale. A changed mesh, pose, material, process or slice invalidates physical evidence that depended on it. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.
-
-## Failure handling
-
-Keep pending or failed results with reasons. A missing preset stops slicing. A missing image stops visual approval. Never infer extrusion from progress counters. An authorized monitoring session records visual uncertainty when the bed is obscured. It cannot pause, cancel or start another job implicitly.
+- `dtp.integrations` locates the CAD CLI, the Studio executable, the preset catalogue and the preview interpreter. A path on disk says nothing about an active MCP connection.
+- `dtp.studio` is the only way Studio is started. On macOS it refuses to launch under the Codex sandbox before a process is created. Reading existing archives needs no Studio.
+- Only the separate Bambu server talks to the printer. The optional launcher in `client_bridge.py` reads the private LAN settings when it starts that server, checks file permissions, compares the saved model with the active profile and passes the settings through the child process environment.
+- Job lookup reads the daily root and the current root. It never redirects writes.
+- The [Orca reader](orcaslicer.md) reads saved archives and returns pending evidence.
+- The drying planner reads a four-slot snapshot and reports blockers. It never starts hardware.
+- The path viewer writes a local HTML projection of commanded lines.
 
 ## Client adapters
 
-Codex and Claude Code can run the Python utilities in the daily workspace. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers the same review gate as the command line, the force and orientation tools, the shared guide, a redacted doctor, [geometry checks](screen.md), [orientation studies](improve.md), a job-specific section comparison and controlled [Studio experiments](experiments.md). These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
+Codex and Claude Code run the Python utilities directly. Claude Code imports AGENTS.md through CLAUDE.md.
 
-The optional Bambu launcher reads private LAN settings only when starting the vendor server, checks file permissions and compares the saved model to the active profile. It passes settings through the child process environment. Never share local/, jobs/ or generated client configuration. The setup wizard writes only missing entries and leaves existing server definitions unchanged.
+`client_bridge.py` is an optional stdio MCP server for a client without shell access. It offers the review gate, the force and orientation tools, the guide, a redacted doctor, [geometry checks](screen.md), [orientation studies](improve.md), section comparison and [Studio experiments](experiments.md). It cannot dispatch a print. The setup wizard adds only missing client entries and leaves existing server definitions unchanged.
 
-The path viewer projects selected commanded lines in a local HTML file. It cannot replace Studio Preview.
+## Shared plates and experiments
+
+`dtp.mixed` selects a common process and promotes compatible differences to per-object settings. It validates each object in the editable and sliced archives and groups paths by object before measuring layer increments. plate.json binds the slice digest, placement, meshes and project.
+
+For an [experiment](experiments.md), a summary job references separate plate jobs. `dtp.studio` checks template geometry, presets, embedded G-code and inspection digests. `dtp.toolpaths` parses the extrusion moves. `dtp.experiment` compares layer sections with actual path crossings. A summary is never a printable plate.
+
+## Invalidation
+
+| Change | Redo |
+|---|---|
+| Datum, model or export | Measurement, slice and review |
+| Profile or orientation | Slice and layer inspection |
+| Load, pose or feature | Pose table |
+| Mesh, pose, material, process or slice | Physical evidence that depended on it |
+| Plate or revision | Start a new job |
+
+Earlier reports are kept. Evidence is local and editable. It is not a signature.

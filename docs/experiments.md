@@ -4,7 +4,7 @@ Use this for single-material vertical detail gauges. Start with a trusted, unsli
 
 ## Run a matrix
 
-Run `./install.sh --previews` once in the daily workspace. Bambu Studio must be installed in /Applications. The following example assumes a private job called gauge-base containing gauge-base.3mf and model.stl. To prepare it, run `python3 -m dtp demo detail`, import that job's model.stl into Studio, select the exact presets and save an editable project named after the job. Substitute that actual job name below.
+Run `./install.sh --previews` once in the daily workspace. Bambu Studio must be installed in /Applications. The following example assumes a private job called gauge-base containing gauge-base.3mf and model.stl. To prepare it, import the gauge model.stl into Studio, select the exact presets and save an editable project named after the job. Substitute that actual job name below.
 
 ```sh
 local/preview-env/bin/python -m dtp.experiment run study-01 \

@@ -2,15 +2,15 @@
 
 ## Manual commands
 
-- `python3 workflow.py init radio-v1` creates a fresh job and a local profile if absent. Verify local/profile.json against your hardware. Use a new job name per revision and plate.
-- Keep CAD, photos, exports, screenshots, settings, physical results and review evidence under jobs/radio-v1/. Record plate as the sliced plate identifier. Store evidence paths relative to that directory.
-- `python3 workflow.py preflight radio-v1` checks the [force and orientation record](mechanics.md) before a mesh exists. `python3 workflow.py design radio-v1` repeats it with meshes and sections before slicing.
-- `python3 workflow.py hash jobs/radio-v1/part.gcode.3mf` prints the SHA-256 for review.json after inspection.
-- `python3 workflow.py check radio-v1` checks recorded statuses, nonempty evidence files and slice identity. Review the evidence yourself. A changed design requires fresh verification even if the old slice still matches.
+- `python3 workflow.py init NAME` creates a fresh job and a local profile if absent. Verify local/profile.json against your hardware. Use a new job name per revision and plate.
+- Keep CAD, photos, exports, screenshots, settings, physical results and review evidence under jobs/NAME/. Record plate as the sliced plate identifier. Store evidence paths relative to that directory.
+- `python3 workflow.py preflight NAME` checks the [force and orientation record](mechanics.md) before a mesh exists. `python3 workflow.py design NAME` repeats it with meshes and sections before slicing.
+- `python3 workflow.py hash jobs/NAME/part.gcode.3mf` prints the SHA-256 for review.json after inspection.
+- `python3 workflow.py check NAME` checks recorded statuses, nonempty evidence files and slice identity. Review the evidence yourself. A changed design requires fresh verification even if the old slice still matches.
 
 ## Sharing
 
-Run Git commands only from the development checkout. Commit workflow improvements and sanitized examples only. Keep real projects, credentials and printer-specific calibration local. Ignore rules do not protect secrets pasted into tracked files. Review staged changes before publishing. To share an updated offline copy run `git bundle create ../design-to-print.bundle --all` after reviewing history.
+Run Git commands only from the development checkout. Commit workflow improvements and sanitized examples only. Keep real projects, credentials and printer-specific calibration local. Ignore rules do not protect secrets pasted into tracked files. Review staged changes before publishing.
 
 ## Offline setup and calibration
 
@@ -24,8 +24,6 @@ python3 -m dtp doctor
 Setup creates missing directories and copies the example only when absent. Existing users can add process_preset to local/profile.json manually. Doctor reports availability at standard macOS paths, missing profile fields and a bundled BBL machine match. Custom presets and other platforms need manual verification. Doctor is informational and does not connect to either server. In Codex check version, documents and authorized read-only printer status separately. The repository skills are getting-started, solidcraft-review and bambu-slice-review.
 
 After a physical trial run `python3 -m dtp record JOB FEATURE ORIENTATION NOMINAL_MM MEASURED_MM` with the matching active profile. Feature is one of hole, shaft, slot, tab, wall, outer or gap. Orientation is the direction of the measured size relative to the layers: in_plane, across_layers or tilted. Records from any part inform later parts with the same feature type, direction and similar size. Run `python3 -m dtp history` to see private SQLite records and signed deviations. Each observation snapshots the six preset fields at entry time. Verify these match the actual trial. Supply [matched conditions](offline.md#learning-from-coupons) for coupon advice. Earlier profile calibration arrays remain untouched. Back up local/ and jobs/ privately.
-
-See the [roadmap](../ROADMAP.md), [engineering procedure](engineering-v1.md), [architecture](architecture.md), [capabilities](capabilities.md) and [source audit](audit.md).
 
 ## Independent export comparison
 

@@ -20,7 +20,7 @@ Design to Print gives the assistant a procedure to follow and tools to check its
 - **It plans the print before the shape.** Forces, bed face and print orientation are decided before CAD, because a part can slice cleanly and still split along its layers the first time it is used.
 - **It shows evidence.** A check passes only with a measured model, a screened mesh or the actual sliced toolpaths behind it. Everything else stays pending and visible.
 - **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part.
-- **It argues against its own idea first.** Before modeling, the assistant asks whether the feature is needed at all and compares a simpler mechanism, standard hardware and a different assembly order. Then it looks for flaws in the idea it chose and answers each objection. Any later doubt or failure sends it back to that comparison.
+- **It argues against its own idea first.** Before modeling, the assistant asks whether the feature is needed at all, compares simpler alternatives and answers the objections to the idea it chose.
 - **You stay in control.** Nothing prints, heats or changes an open design without your explicit approval. Your files stay on your computer.
 
 ## What it looks like
@@ -71,16 +71,7 @@ Open the workspace in your client.
 
 Then describe what you want to make. The system ships no sample parts, so the first job is your own.
 
-### Try it without an assistant
-
-```sh
-./install.sh --workspace "$HOME/DesignToPrint" --offline
-cd ~/DesignToPrint
-python3 -m dtp doctor
-python3 workflow.py init first-part
-```
-
-The doctor lists what is installed and what is optional. The last command creates `jobs/first-part/` with an empty brief and a pending review. The [setup guide](QUICKSTART.md) covers client configuration, SolidCraft and the optional printer connection.
+The [setup guide](QUICKSTART.md) covers a first run without an assistant, client configuration, SolidCraft and the optional printer connection.
 
 ## How a job goes
 
@@ -111,13 +102,13 @@ Your assistant runs the same checks through its tools, so you rarely need to typ
 
 Design to Print is experimental and under active development. Commands, records and checks can change between commits.
 
-- **Platforms.** The full workflow is developed on macOS. CI runs the offline tests on Linux with Python 3.12 to 3.15 and the offline core on Windows x64. See the [Windows plan](docs/windows.md).
-- **Slicer.** Bambu Studio is the supported slicer. [OrcaSlicer](docs/orcaslicer.md) support is a pilot.
+- **Platforms.** The full workflow is developed on macOS. CI runs the offline tests on Linux with Python 3.12 to 3.15 and the offline core on Windows x64. See [Windows](docs/windows.md).
+- **Slicer.** Bambu Studio is the supported slicer. For [OrcaSlicer](docs/orcaslicer.md) there is only an experimental reader for saved exports.
 - **No strength calculation.** The checks cover geometry, orientation and bookkeeping. Physical fit, strength and finish need a printed trial. A test piece that fits shows fit under the tested conditions. Durability needs a trial with representative loads, cycles, temperature and time.
 - **Photos.** Scale is not recovered automatically. Measurements from a photo need a known reference in the same plane.
 - **Generic by design.** The tools carry no templates for particular parts. Your assistant models the part and the tools check the result.
 
-The [capability matrix](docs/capabilities.md) lists what each stage covers today. The [roadmap](ROADMAP.md) lists what comes next.
+The [roadmap](ROADMAP.md) lists what comes next.
 
 ## Documentation
 
