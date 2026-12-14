@@ -53,11 +53,14 @@
     "doubts": [
       {
         "doubt": "A screw is simpler and cannot crack like a flexing arm",
-        "response": "Compared as standard hardware. Rejected because removal must be tool-free and no boss fits behind the panel"
+        "favours": "screw",
+        "response": "Compared as standard hardware. Removal must be tool-free and no boss fits behind the panel",
+        "settled_by": "evidence"
       },
       {
         "doubt": "Four arms may be more than the panel needs",
-        "response": "Kept for now. The retention trial will show whether two opposing arms hold the panel"
+        "response": "The retention trial compares two opposing arms with four",
+        "settled_by": "test"
       }
     ]
   },

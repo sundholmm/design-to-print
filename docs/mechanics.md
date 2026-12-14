@@ -38,16 +38,18 @@ A design that is reviewed only after it breaks has already cost the prints. The 
 | `inherited` | Constraints that were only assumed or came from an earlier design. May be empty |
 | `options` | One entry or more for each `kind` of `eliminate`, `simpler_mechanism`, `standard_hardware` and `assembly_sequence`, plus `current` for the idea on the table. Each has a `name`, installation `access`, `maintenance` and the `consequence` of failure |
 | `decision` and `reason` | The name of the chosen option and why |
-| `doubts` | Objections to the chosen approach. Each has the `doubt`, a `response` and, when an earlier failure raised it, that `failure` id |
+| `doubts` | Objections to the chosen approach. Each has the `doubt`, a `response` and `settled_by` of `evidence`, `change` or `test`. Add `favours` with the name of the option the objection argues for, and the `failure` id when an earlier failure raised it |
 
 `eliminate` asks whether the feature is needed at all. The critique is deliberate opposition in good faith. Where the client offers a separate reviewer or subagent, give it the brief and the chosen option and ask for the strongest reasons the idea is wrong, unnecessary or more complex than it needs to be. Otherwise make a separate pass with that single purpose. Answer each objection with evidence, a design change or a test that would settle it.
 
 - An approach without any recorded objection is held as not yet critiqued.
-- An unanswered doubt is an error at every stage, including coupons and exploratory work.
+- At least one objection must favour a compared option other than the chosen one. A critique that never speaks for an alternative has not tested the choice.
+- A doubt without a response and what settles it is an error at every stage, including coupons and exploratory work.
+- An incomplete comparison names each missing item, such as the option kind that was not compared.
 - A fix that creates a new problem, growing complexity, a surprise in a trial and a remark from the user are doubts. Add them when they arise.
 - Exploratory work may defer the comparison itself. It is then printed as a note.
 
-The gate checks that the comparison and the answers exist. It cannot judge whether an answer is good. Use the `approach` stage of `dtp_choices` when the decision is the user's.
+The gate checks that the comparison, the objections and what settles them exist. It cannot judge whether an objection is sharp or an answer is good. That stays with the reviewer and the user. Use the `approach` stage of `dtp_choices` when the decision is the user's.
 
 ### The push is not the tension
 

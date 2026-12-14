@@ -53,14 +53,15 @@ def pose(name, degrees, axis=(1, 0, 0), **extra):
     return row | extra
 
 
-CRITIQUE = dict(doubt='A screw would be simpler than a flexing arm', response='No tool access from the front. Compared in the options')
+CRITIQUE = dict(doubt='A screw would be simpler than a flexing arm', response='No tool access from the front. Compared in the options',
+                settled_by='evidence', favours='standard_hardware')
 
 
 def approach(**extra):
     """The need, its constraints and every kind of alternative, compared before CAD."""
     option = dict(access='from the front', maintenance='replace the retainer alone', consequence='panel rattles')
     return dict(must_do='Hold the panel and let it come off by hand', fixed=['opening size'], inherited=[],
-                options=[dict(option, name=k, kind=k) for k in m.ALTERNATIVES+('current',)], decision='current',
+                options=[dict(option, name=k, kind=k) for k in (*m.ALTERNATIVES, 'current')], decision='current',
                 reason='No fastener access from the front') | dict(doubts=[dict(CRITIQUE)]) | extra
 
 
@@ -385,35 +386,55 @@ class Preflight(unittest.TestCase):
         self.assertTrue(any('needs at least one critical feature' in e for e in preflight(record)[0]))
 
     def test_approach_is_questioned_before_cad(self):
-        pause = 'compare ways to meet the need before CAD (approach record)'
+        pause = 'compare ways to meet the need before CAD (approach record). '
         record = snap_record()
         del record['approach']
-        self.assertTrue(preflight(record)[0][0].startswith(pause))
+        self.assertTrue(preflight(record)[0][0].startswith(pause+'Restate what the assembly must do'))
         whole = approach()
-        for broken in (dict(whole, options=whole['options'][1:]), dict(whole, options=whole['options'][:-2]), dict(whole, fixed=[]),
-                       dict(whole, must_do='unknown'), dict(whole, decision='something else'), dict(whole, reason=''),
-                       dict(whole, options=[dict(o, access='') for o in whole['options']])):
+        # Each gap is named, so the reader knows what to add.
+        for broken, missing in (
+                (dict(whole, options=whole['options'][1:]), 'doing without the feature as an option of kind eliminate'),
+                (dict(whole, options=whole['options'][:2]+whole['options'][3:]), 'standard hardware as an option of kind standard_hardware'),
+                (dict(whole, fixed=[]), 'at least one fixed constraint, and the inherited ones as a list'),
+                (dict(whole, must_do='unknown'), 'what the assembly must do'),
+                (dict(whole, decision='something else'), 'a decision naming one of the complete options'),
+                (dict(whole, reason=''), 'the reason for the decision'),
+                (dict(whole, options=whole['options'][:-1]+[dict(whole['options'][-1], access='')]),
+                 'current lacks access; a decision naming one of the complete options'),
+                (dict(whole, options=whole['options']+[dict(name='magnets', kind='magic')]),
+                 'magnets lacks a kind among eliminate, simpler_mechanism, standard_hardware, assembly_sequence, current, '
+                 'access, maintenance, consequence')):
             record['approach'] = broken
-            self.assertTrue(preflight(record)[0][0].startswith(pause))
+            self.assertEqual(preflight(record)[0], [pause+'Missing — '+missing])
         # The current idea need not be listed. Every kind of alternative must be.
-        record['approach'] = dict(whole, options=whole['options'][:-1], decision='standard_hardware')
+        record['approach'] = dict(whole, options=whole['options'][:-1], decision='simpler_mechanism')
         self.assertEqual(preflight(record)[0], [])
         # Nobody has tried to find a flaw yet. An idea that only seems good is held.
         for none in ([], None):
             record['approach'] = approach(doubts=none)
             self.assertEqual(preflight(record)[0], ['the chosen approach has no recorded critique. Argue against it as a reviewer '
                                                     'looking for flaws would and record each objection as a doubt with its answer'])
-        # A doubt holds the design like a failure until the comparison answers it, exploratory work included.
-        record['approach'] = approach(doubts=[dict(doubt='Each fix has added a part')])
+        # A critique that never speaks for another option, or only for the chosen one, has not tested the choice.
+        argue = ['the critique never argues for an alternative. Record at least one objection that favours a compared option '
+                 'other than the chosen one']
+        for favours in (None, 'current', 'a rivet'):
+            record['approach'] = approach(doubts=[dict(CRITIQUE, favours=favours)])
+            self.assertEqual(preflight(record)[0], argue)
+        # A doubt holds the design like a failure until it is answered and settled, exploratory work included.
+        still = 'Answer it and say whether evidence, a change or a test settles it before the next revision'
+        record['approach'] = approach(doubts=[dict(CRITIQUE), dict(doubt='Each fix has added a part')])
         record.update(status='exploratory', experiment='Insertion coupon')
-        self.assertEqual(preflight(record)[0], ['open doubt about the approach — Each fix has added a part. '
-                                                'Answer it in the approach comparison before the next revision'])
-        record['approach']['doubts'][0]['response'] = 'Compared a screw. No access from the front'
+        self.assertEqual(preflight(record)[0], ['open doubt about the approach — Each fix has added a part. '+still])
+        record['approach']['doubts'][1]['response'] = 'yes'
+        self.assertEqual(preflight(record)[0], ['open doubt about the approach — Each fix has added a part. '+still])
+        record['approach']['doubts'][1].update(response='Count parts on the coupon against the screw option', settled_by='test')
         self.assertEqual(preflight(record)[0], [])
         # A doubt in any shape is kept open, never dropped.
-        for loose in (record['approach']['doubts']+['is the arm needed'], 'too complex', [dict(response='fine')]):
+        for loose in (record['approach']['doubts']+['is the arm needed'], 'too complex', [dict(response='fine', settled_by='evidence')],
+                      [dict(CRITIQUE, settled_by='opinion')]):
             record['approach']['doubts'] = loose
-            self.assertEqual(preflight(record)[0], ['open doubt about the approach. Answer it in the approach comparison before the next revision'])
+            self.assertEqual(len(preflight(record)[0]), 1)
+            self.assertTrue(preflight(record)[0][0].startswith('open doubt about the approach'))
         # Exploratory work may defer the comparison. It is shown, never dropped.
         del record['approach']
         errors, notices, _ = preflight(record)
@@ -814,8 +835,8 @@ class Job(unittest.TestCase):
             def change(data, record):
                 record['prior_failures'] = [dict(failure=1, comparison='compare.md', changed=changed,
                                                  explanation='Compared section, load direction, travel and pose')]
-                record['approach']['doubts'] = [dict(failure=1, doubt='An arm like this cracked at its root',
-                                                     response='Compared a screw and a separate retainer. Kept the arm with a longer bend')]
+                record['approach']['doubts'] = [dict(CRITIQUE), dict(failure=1, doubt='An arm like this cracked at its root', settled_by='change',
+                                                                     response='Compared a screw and a separate retainer. Kept the arm with a longer bend')]
                 if not trial:
                     record.pop('physical', None)
             return change
@@ -844,11 +865,11 @@ class Job(unittest.TestCase):
         for job in (third, coupon):
             self.assertEqual(self.run_gate(lambda d, r: (r.update(prior_failures=cited), r['approach'].update(doubts=[dict(CRITIQUE)])),
                                            job=job, stage='preflight'), reopen)
-        unanswered = self.run_gate(lambda d, r: r['approach'].update(doubts=[dict(failure=1, doubt='An arm like this cracked')]),
+        unanswered = self.run_gate(lambda d, r: r['approach'].update(doubts=[dict(CRITIQUE), dict(failure=1, doubt='An arm like this cracked')]),
                                    job=third, stage='preflight')
         self.assertEqual(len(unanswered), 2)
-        self.assertEqual(self.run_gate(lambda d, r: r['approach']['doubts'][0].update(response='Compared a screw. Kept the arm, longer bend'),
-                                       job=third, stage='preflight'), [])
+        self.assertEqual(self.run_gate(lambda d, r: r['approach']['doubts'][1].update(response='Compared a screw. Kept the arm, longer bend',
+                                                                                    settled_by='change'), job=third, stage='preflight'), [])
         # Well below the failed strain the conditions differ and nothing is reopened. Strain needs the measured spans.
         self.assertEqual(self.run_gate(lambda d, r: (r['approach'].update(doubts=[dict(CRITIQUE)]), r.pop('prior_failures'),
                                                      r['features'][0]['motion'].update(hook_span_mm=9.6)), job=third, stage='design'), [])

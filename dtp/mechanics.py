@@ -21,7 +21,10 @@ EXPOSURE = dict(repeated=('cycles',), sustained=('hours', 'temperature_c'))
 ROLES = ('locate', 'carry', 'move', 'retain')
 TRIAL_CHECKS = ('force', 'recovery', 'retention')
 # Ways to meet the need that every plan compares before CAD, starting with doing without the feature.
-ALTERNATIVES = ('eliminate', 'simpler_mechanism', 'standard_hardware', 'assembly_sequence')
+ALTERNATIVES = dict(eliminate='doing without the feature', simpler_mechanism='a simpler mechanism',
+                    standard_hardware='standard hardware', assembly_sequence='a different assembly sequence')
+# An answer to a doubt says what settles it.
+SETTLED = ('evidence', 'change', 'test')
 MODES = ('tension', 'shear', 'torsion', 'combined', 'creep', 'unknown')
 FUNCTION = ('purpose', 'contact', 'restraint', 'motion', 'assembly', 'environment')
 CONVENIENCE = ('stability', 'first_layer', 'supports', 'accuracy', 'bridging', 'seam', 'scars',
@@ -364,17 +367,30 @@ def mismatch(trial, feature, share, binding, travel, artifact):
     return reasons
 
 
-def approached(note):
-    """A recorded comparison of ways to meet the need: what it is, the constraints and the simpler alternatives."""
-    if not said(note.get('must_do')) or not said(note.get('reason')):
-        return False
-    options = note.get('options') if isinstance(note.get('options'), list) else []
+def approach_gaps(note):
+    """What the comparison of ways to meet the need still lacks, named one by one."""
+    gaps = [] if said(note.get('must_do')) else ['what the assembly must do']
     lists = [note.get(k) for k in ('fixed', 'inherited')]
-    return (all(isinstance(x, list) and all(said(i) for i in x) for x in lists) and bool(lists[0])
-            and all(isinstance(o, dict) and o.get('kind') in ALTERNATIVES+('current',)
-                    and all(said(o.get(k)) for k in ('name', 'access', 'maintenance', 'consequence')) for o in options)
-            and set(ALTERNATIVES) <= {o['kind'] for o in options}
-            and note.get('decision') in [o['name'] for o in options])
+    if not all(isinstance(x, list) and all(said(i) for i in x) for x in lists) or not lists[0]:
+        gaps.append('at least one fixed constraint, and the inherited ones as a list')
+    options = [o if isinstance(o, dict) else {} for o in note.get('options')] if isinstance(note.get('options'), list) else []
+    names = []
+    for o in options:
+        label = o['name'].strip() if said(o.get('name')) else 'an unnamed option'
+        absent = [k for k in ('name', 'access', 'maintenance', 'consequence') if not said(o.get(k))]
+        if o.get('kind') not in (*ALTERNATIVES, 'current'):
+            absent.insert(0, 'a kind among '+', '.join((*ALTERNATIVES, 'current')))
+        if absent:
+            gaps.append(f"{label} lacks {', '.join(absent)}")
+        else:
+            names.append(o['name'])
+    kinds = [o.get('kind') for o in options]
+    gaps += [f'{words} as an option of kind {kind}' for kind, words in ALTERNATIVES.items() if kind not in kinds]
+    if note.get('decision') not in names:
+        gaps.append('a decision naming one of the complete options')
+    if not said(note.get('reason')):
+        gaps.append('the reason for the decision')
+    return gaps, names
 
 
 def snap_like(item):
@@ -531,22 +547,32 @@ def inspect(data, artifact, stage, root, job):
     if not critical:
         errors.append('a functional part needs at least one critical feature. Use a decorative exemption if nothing is loaded')
     approach = record.get('approach') if isinstance(record.get('approach'), dict) else {}
-    if critical and not approached(approach):
-        gap('compare ways to meet the need before CAD (approach record). Restate what the assembly must do, separate fixed '
-            'constraints from those inherited from an earlier design and compare doing without the feature, a simpler mechanism, '
-            'standard hardware and a different assembly sequence with access, maintenance and the consequence of failure')
+    lacking, names = approach_gaps(approach)
+    if critical and lacking:
+        gap('compare ways to meet the need before CAD (approach record). '+(
+            'Missing — '+'; '.join(lacking) if set(approach)-{'doubts'} else
+            'Restate what the assembly must do, separate fixed constraints from those inherited from an earlier design and compare '
+            'doing without the feature, a simpler mechanism, standard hardware and a different assembly sequence with access, '
+            'maintenance and the consequence of failure'))
     # Someone must try to find the flaw. A doubt reopens the comparison exactly as a failure does and needs an answer.
     answered = set()
     doubts = approach.get('doubts') or []
-    if critical and approached(approach) and not doubts:
-        gap('the chosen approach has no recorded critique. Argue against it as a reviewer looking for flaws would '
-            'and record each objection as a doubt with its answer')
-    for doubt in doubts if isinstance(doubts, list) else [doubts]:
-        if isinstance(doubt, dict) and said(doubt.get('doubt')) and said(doubt.get('response')):
+    doubts = doubts if isinstance(doubts, list) else [doubts]
+    for doubt in doubts:
+        if (isinstance(doubt, dict) and said(doubt.get('doubt')) and said(doubt.get('response'))
+                and doubt.get('settled_by') in SETTLED):
             answered.add(doubt.get('failure'))
         else:
             named = f" — {doubt['doubt'].strip()}" if isinstance(doubt, dict) and said(doubt.get('doubt')) else ''
-            errors.append(f'open doubt about the approach{named}. Answer it in the approach comparison before the next revision')
+            errors.append(f'open doubt about the approach{named}. Answer it and say whether evidence, a change or a test '
+                          'settles it before the next revision')
+    if critical and not lacking:
+        if not doubts:
+            gap('the chosen approach has no recorded critique. Argue against it as a reviewer looking for flaws would '
+                'and record each objection as a doubt with its answer')
+        elif not any(isinstance(d, dict) and d.get('favours') in names and d.get('favours') != approach['decision'] for d in doubts):
+            gap('the critique never argues for an alternative. Record at least one objection that favours a compared option '
+                'other than the chosen one')
     poses = record.get('poses')
     table, by_id = None, {}
     if not isinstance(poses, list) or not poses or not all(isinstance(p, dict) for p in poses):
