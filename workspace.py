@@ -15,7 +15,7 @@ SOURCE = Path(__file__).resolve().parent
 # Stable entry points. Client-specific settings beside the skill directories stay private.
 ENTRIES = ('dtp', 'docs', '.agents/skills', '.claude/skills',
            'workflow.py', 'client_bridge.py', 'install.sh', 'requirements-preview.txt',
-           'profile.example.json', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'QUICKSTART.md', 'ROADMAP.md')
+           'profile.example.json', 'AGENTS.md', 'CLAUDE.md', 'README.md', 'QUICKSTART.md', 'ROADMAP.md', 'LICENSE')
 MARKER = '.release.json'
 
 

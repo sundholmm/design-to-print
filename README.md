@@ -154,4 +154,4 @@ Keep changes generic. A check or a stored learning describes a feature type and 
 
 ## License
 
-This repository has no license file yet. Until one is added, all rights are reserved by the author.
+Released under the [MIT License](LICENSE).
