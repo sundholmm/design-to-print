@@ -20,7 +20,8 @@ CASES = ('installation', 'operation', 'retention', 'removal', 'abuse', 'repeated
 EXPOSURE = dict(repeated=('cycles',), sustained=('hours', 'temperature_c'))
 ROLES = ('locate', 'carry', 'move', 'retain')
 TRIAL_CHECKS = ('force', 'recovery', 'retention')
-ALTERNATIVES = ('simpler_mechanism', 'standard_hardware', 'assembly_sequence')
+# Ways to meet the need that every plan compares before CAD, starting with doing without the feature.
+ALTERNATIVES = ('eliminate', 'simpler_mechanism', 'standard_hardware', 'assembly_sequence')
 MODES = ('tension', 'shear', 'torsion', 'combined', 'creep', 'unknown')
 FUNCTION = ('purpose', 'contact', 'restraint', 'motion', 'assembly', 'environment')
 CONVENIENCE = ('stability', 'first_layer', 'supports', 'accuracy', 'bridging', 'seam', 'scars',
@@ -34,8 +35,6 @@ DECISION = ('classification', 'exemption', 'status', 'experiment', 'function',
 HIGH, PARTIAL = .8, .35
 # Below this share of a failed feature's alignment or strain, conditions count as different.
 MILDER = .8
-# This many earlier failures of one feature type under similar conditions call for a new look at the mechanism.
-REPEAT = 2
 NAME = '[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}'
 IDENTITY = [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]
 GUIDE = 'docs/mechanics.md'
@@ -365,9 +364,9 @@ def mismatch(trial, feature, share, binding, travel, artifact):
     return reasons
 
 
-def rethought(note):
-    """A recorded second look at the mechanism: the need, the constraints and the simpler alternatives."""
-    if not isinstance(note, dict) or not said(note.get('must_do')) or not said(note.get('reason')):
+def approached(note):
+    """A recorded comparison of ways to meet the need: what it is, the constraints and the simpler alternatives."""
+    if not said(note.get('must_do')) or not said(note.get('reason')):
         return False
     options = note.get('options') if isinstance(note.get('options'), list) else []
     lists = [note.get(k) for k in ('fixed', 'inherited')]
@@ -531,6 +530,23 @@ def inspect(data, artifact, stage, root, job):
     critical = [f for f in features if f.get('critical') is True]
     if not critical:
         errors.append('a functional part needs at least one critical feature. Use a decorative exemption if nothing is loaded')
+    approach = record.get('approach') if isinstance(record.get('approach'), dict) else {}
+    if critical and not approached(approach):
+        gap('compare ways to meet the need before CAD (approach record). Restate what the assembly must do, separate fixed '
+            'constraints from those inherited from an earlier design and compare doing without the feature, a simpler mechanism, '
+            'standard hardware and a different assembly sequence with access, maintenance and the consequence of failure')
+    # Someone must try to find the flaw. A doubt reopens the comparison exactly as a failure does and needs an answer.
+    answered = set()
+    doubts = approach.get('doubts') or []
+    if critical and approached(approach) and not doubts:
+        gap('the chosen approach has no recorded critique. Argue against it as a reviewer looking for flaws would '
+            'and record each objection as a doubt with its answer')
+    for doubt in doubts if isinstance(doubts, list) else [doubts]:
+        if isinstance(doubt, dict) and said(doubt.get('doubt')) and said(doubt.get('response')):
+            answered.add(doubt.get('failure'))
+        else:
+            named = f" — {doubt['doubt'].strip()}" if isinstance(doubt, dict) and said(doubt.get('doubt')) else ''
+            errors.append(f'open doubt about the approach{named}. Answer it in the approach comparison before the next revision')
     poses = record.get('poses')
     table, by_id = None, {}
     if not isinstance(poses, list) or not poses or not all(isinstance(p, dict) for p in poses):
@@ -724,7 +740,6 @@ def inspect(data, artifact, stage, root, job):
             errors.append('failure history unreadable')
         cited = {r.get('failure'): r for r in record.get('prior_failures') or [] if isinstance(r, dict)} \
             if isinstance(record.get('prior_failures'), list) else {}
-        similar = {}
         for row in earlier:
             # Match on feature type and severity only. Nothing here may depend on which part failed.
             alike = [f['id'] for f in critical if family(f.get('kind')) and family(f.get('kind')) == family(row['kind'])]
@@ -736,24 +751,20 @@ def inspect(data, artifact, stage, root, job):
             if not [fid for fid in alike if not any(num(capacity[fid].get(k)) and num(row.get(k))
                                                     and capacity[fid][k] < row[k]*MILDER for k in ('alignment', 'strain'))]:
                 continue
-            similar.setdefault(family(row['kind']), []).append(row['id'])
             ref = cited.get(row['id'])
             changed = ref.get('changed') if ref and isinstance(ref.get('changed'), list) else []
             if (not ref or not said(ref.get('explanation')) or not changed or set(changed)-set(CHANGES)
                     or (stage != 'preflight' and not artifact(ref.get('comparison')))):
                 errors.append(f"earlier {row['kind']} failure {row['id']} under similar conditions needs a comparison "
                               f"and what changed ({', '.join(alike)})")
+            elif row['id'] not in answered:
+                errors.append(f"earlier {row['kind']} failure {row['id']} under similar conditions reopens the approach. "
+                              'Answer it as a doubt in the approach comparison')
             elif not set(changed)-{'material', 'process'} and not coupon and not (
                     capacity and all(v['elastic_capacity'] != 'unverified' for v in capacity.values())):
                 errors.append(f"a different material or process alone does not clear failure {row['id']}. "
                               'Change geometry pose or load path or pass a matched coupon first')
 
-        repeated = {k: v for k, v in similar.items() if len(v) >= REPEAT}
-        if repeated and not rethought(record.get('rethink')):
-            errors.append(f"{' and '.join(f'{len(v)} earlier {k} failures' for k, v in repeated.items())} under similar conditions. "
-                          'Pause before the next revision. Restate what the assembly must do, separate fixed constraints from those '
-                          'inherited from the first design and compare a simpler mechanism, standard hardware and a different assembly '
-                          'sequence with access, maintenance and the consequence of failure (rethink record)')
 
     if stage == 'preflight':
         return errors, notices, table
@@ -1044,7 +1055,8 @@ def hints(topics):
     loaded = sorted(set(topics) & {'load', 'flex', 'fit', 'stand'})
     return dict(function_hint='functional' if loaded else 'unclassified', matched_topics=loaded, record='mechanics in review.json',
                 guide=GUIDE, preflight='python3 workflow.py preflight JOB',
-                evidence=['function, contact, restraint, motion, assembly and environment',
+                evidence=['whether the feature is needed at all, against a simpler mechanism, standard hardware and another assembly order',
+                          'function, contact, restraint, motion, assembly and environment',
                           'what locates, carries, moves and retains, and whether one feature must do conflicting jobs',
                           'each load with region, restraint, direction, magnitude, source and consequence',
                           'likely fracture, local tensile axis and the interface that could open or shear',

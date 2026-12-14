@@ -171,7 +171,7 @@ DEFECTS = {
     'fracture': (r'split layers?|delamination|cracked root|weak mount|snapped(?!\s+(?:in|into|onto)\b)|broken (?:tooth|teeth|clips?|latch)', 'design',
                  'Locate the break relative to layer planes, shell gaps, restraints and sharp roots.',
                  'For a noncritical case compare a blended root under the same defined test. Hold use pending validation. '
-                 'After a repeat, restate the need and compare a simpler mechanism or standard hardware before another revision.'),
+                 'Treat the break as a doubt about the approach and answer it there before another revision.'),
     'strings': ('stringing|wisps?|strings?', 'strings',
                 'Check whether hairs span travel moves and verify spool storage.',
                 'Repeat the same travel sample with a properly conditioned spool of the same grade.'),

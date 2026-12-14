@@ -8,11 +8,13 @@ Trace the loads during assembly, use and removal. Mark where bending creates ten
 
 **In the workflow.** The [force and orientation review](mechanics.md) runs before CAD. It needs every load case, the likely fracture, the local tensile axis and a comparison of the current pose, a tilt and a side pose. The final check compares each sliced object with its selected pose and needs a matching trial of every critical load in that pose.
 
-## 2. Reconsider the mechanism when complexity grows
+## 2. Question the approach before the first design, and at every doubt
 
-If failures repeat or each fix creates another problem, pause before the next revision. Restate what the assembly must do. Identify which constraints are fixed and which came from the first design. Compare a simpler mechanism, standard hardware and a different assembly sequence. Include installation access, maintenance and the consequences of failure.
+Before modeling, restate what the assembly must do. Identify which constraints are fixed and which were only assumed or came from an earlier design. Ask whether the feature is needed at all. Compare a simpler mechanism, standard hardware and a different assembly sequence. Include installation access, maintenance and the consequences of failure.
 
-**In the workflow.** Two earlier failures of one feature type under similar conditions hold every later revision, coupons included, until a [`rethink` record](mechanics.md#when-failures-repeat) is complete. The match is on feature type, layer alignment and strain, never on a part. A fix that creates a new problem leaves no trace the tools can count, so the assistant raises the same pause itself. `dtp_choices` has a `rethink` stage for the decision.
+Then try to find the flaw in the idea you chose. A reviewer who argues against a good-looking idea is not obstructing it. Objections raised early cost a paragraph. Objections found by a broken part cost a print. A fix that creates another problem, growing complexity and any failure are doubts as well. Answer each one before the next revision.
+
+**In the workflow.** Preflight holds a functional part until its [`approach` record](mechanics.md#question-the-approach) compares every kind of alternative and carries at least one recorded objection with an answer. An open doubt holds the job at every stage, coupons and exploratory work included. An earlier failure of the same feature type under similar conditions, in any part, reopens the approach and must be answered as a doubt. `dtp_choices` has an `approach` stage for the decision.
 
 ## 3. Decide which functions belong together
 

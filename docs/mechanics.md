@@ -20,11 +20,34 @@ Every new job starts with `"classification": "pending"` in the `mechanics` recor
 
 Record these in the job brief and in the `mechanics` record. Ask only for information that changes the design. Keep unknowns as `unknown`. Derive a range only when it can be justified.
 
-1. **Function.** Purpose, contact, restraint, permitted motion, assembly order and service environment. Give each critical feature its `roles` among `locate`, `carry`, `move` and `retain`. A feature that must flex and also locate or carry is named at preflight, because compliance and stiffness pull apart. Compare separate parts or materials and treat each new joint as an unverified fit.
-2. **Loads per critical feature.** Installation, operation, retention, removal and credible abuse or repeated loading as applicable. Include screw insertion, vibration, heat and creep where relevant. Each load has a region of application, a restraint, a direction in part coordinates, a magnitude or displacement with units, a source, a confidence, repetition, consequence and a critical flag.
-3. **Likely failure.** The fracture location, the failure mode, the local tensile axis in part coordinates and the layer interface that could open or shear. Record each arm separately, including opposing arms and load reversals.
-4. **Poses.** The current pose, a tilt near 45° and a side pose near 90°, each defined from a named datum. Add other tilt axes and roll where they matter. A pose that needs supports still gets analysed. List an infeasible pose with its reason.
-5. **Decision.** A provisional pose with reasons, or `"status": "exploratory"` with the experiment that will resolve the unknowns.
+1. **Approach.** Whether this is the right way to meet the need at all. See [question the approach](#question-the-approach).
+2. **Function.** Purpose, contact, restraint, permitted motion, assembly order and service environment. Give each critical feature its `roles` among `locate`, `carry`, `move` and `retain`. A feature that must flex and also locate or carry is named at preflight, because compliance and stiffness pull apart. Compare separate parts or materials and treat each new joint as an unverified fit.
+3. **Loads per critical feature.** Installation, operation, retention, removal and credible abuse or repeated loading as applicable. Include screw insertion, vibration, heat and creep where relevant. Each load has a region of application, a restraint, a direction in part coordinates, a magnitude or displacement with units, a source, a confidence, repetition, consequence and a critical flag.
+4. **Likely failure.** The fracture location, the failure mode, the local tensile axis in part coordinates and the layer interface that could open or shear. Record each arm separately, including opposing arms and load reversals.
+5. **Poses.** The current pose, a tilt near 45° and a side pose near 90°, each defined from a named datum. Add other tilt axes and roll where they matter. A pose that needs supports still gets analysed. List an infeasible pose with its reason.
+6. **Decision.** A provisional pose with reasons, or `"status": "exploratory"` with the experiment that will resolve the unknowns.
+
+### Question the approach
+
+A design that is reviewed only after it breaks has already cost the prints. The first plan therefore compares ways to meet the need, and then someone tries to find the flaw in the chosen one. Record both in `approach`.
+
+| Field | Content |
+|---|---|
+| `must_do` | What the assembly must do, stated without the mechanism |
+| `fixed` | Constraints that cannot change. At least one |
+| `inherited` | Constraints that were only assumed or came from an earlier design. May be empty |
+| `options` | One entry or more for each `kind` of `eliminate`, `simpler_mechanism`, `standard_hardware` and `assembly_sequence`, plus `current` for the idea on the table. Each has a `name`, installation `access`, `maintenance` and the `consequence` of failure |
+| `decision` and `reason` | The name of the chosen option and why |
+| `doubts` | Objections to the chosen approach. Each has the `doubt`, a `response` and, when an earlier failure raised it, that `failure` id |
+
+`eliminate` asks whether the feature is needed at all. The critique is deliberate opposition in good faith. Where the client offers a separate reviewer or subagent, give it the brief and the chosen option and ask for the strongest reasons the idea is wrong, unnecessary or more complex than it needs to be. Otherwise make a separate pass with that single purpose. Answer each objection with evidence, a design change or a test that would settle it.
+
+- An approach without any recorded objection is held as not yet critiqued.
+- An unanswered doubt is an error at every stage, including coupons and exploratory work.
+- A fix that creates a new problem, growing complexity, a surprise in a trial and a remark from the user are doubts. Add them when they arise.
+- Exploratory work may defer the comparison itself. It is then printed as a note.
+
+The gate checks that the comparison and the answers exist. It cannot judge whether an answer is good. Use the `approach` stage of `dtp_choices` when the decision is the user's.
 
 ### The push is not the tension
 
@@ -75,7 +98,7 @@ One review runs behind every entry point. `python3 workflow.py STAGE JOB` and th
 
 | Stage | Command | Required |
 |---|---|---|
-| Preflight | `workflow.py preflight JOB` | Classification, function, loads, failure modes, pose alternatives and a decision. Works before a mesh exists. Earlier failures of the same feature type are shown |
+| Preflight | `workflow.py preflight JOB` | Classification, the approach comparison with its answered doubts, function, roles, loads, failure modes, pose alternatives and a decision. Works before a mesh exists. Earlier failures of the same feature type are shown |
 | Design | `workflow.py design JOB` | Preflight plus mesh digests per printed object, section evidence, root thickness, width, radius and bend length, snap travel from the opening and hook span at the contact point and the free tip, motion evidence from first contact through release, intended material and process, and a current table and diagram |
 | Check | `workflow.py check JOB` | Design plus the actual pose of every object in the slice, path previews, material and process read from the slice, the slice digest and matching physical trials |
 
@@ -143,19 +166,7 @@ Every later job with a critical feature of that type shows the failure at prefli
 
 A fracture flush along a layer is consistent with root bending opening a layer interface. It does not prove a specific material or bonding defect. Keep causes as hypotheses until a trial separates them.
 
-## When failures repeat
-
-Two earlier failures of one feature type under similar conditions hold every later revision at preflight, coupons included. Another fix of the same mechanism is not the next step. Add a `rethink` record first.
-
-| Field | Content |
-|---|---|
-| `must_do` | What the assembly must do, restated without the current mechanism |
-| `fixed` | Constraints that cannot change. At least one |
-| `inherited` | Constraints that only came from the first design |
-| `options` | One entry or more for each `kind` of `simpler_mechanism`, `standard_hardware` and `assembly_sequence`, plus `current` if it stays in the comparison. Each has a `name`, installation `access`, `maintenance` and the `consequence` of failure |
-| `decision` and `reason` | The name of the chosen option and why |
-
-The hold counts conditions, not parts. Below 80% of the failed alignment or strain a feature is a different condition. The tools cannot see a fix that creates a new problem, so raise the same pause then and use the `rethink` stage of `dtp_choices`. See the [lessons](lessons.md).
+An earlier failure under similar conditions also reopens the [approach](#question-the-approach). After the comparison is cited, the failure must be answered there as a doubt with its `failure` id. This applies from the first failure and to coupons.
 
 ## Exceptions
 
@@ -177,7 +188,7 @@ python3 -m dtp mechanics failures --kind snap
 python3 -m unittest -v tests.test_mechanics
 ```
 
-The client tool `dtp_mechanics` offers `preflight`, `poses`, `snap`, `report`, `fail` and `failures`. `dtp_choices` has a `mechanics` stage for the decision and a `rethink` stage for repeated failures.
+The client tool `dtp_mechanics` offers `preflight`, `poses`, `snap`, `report`, `fail` and `failures`. `dtp_choices` has an `approach` stage for the way to meet the need and a `mechanics` stage for the pose decision.
 
 ## Schema and migration
 
@@ -187,7 +198,7 @@ The client tool `dtp_mechanics` offers `preflight`, `poses`, `snap`, `report`, `
 - To migrate, add `"mechanics": {"version": 1, "classification": "pending"}` to review.json, classify the part and run `python3 workflow.py preflight JOB`. Set `"schema": 3` once the record is complete.
 - A record on an older review is always validated in full.
 
-Record fields are `version`, `classification`, `exemption`, `status`, `experiment`, `function`, `features`, `poses`, `selected`, `split`, `rethink`, `prior_failures`, `objects`, `binding`, `physical`, `exceptions` and `report`. The [example](mechanics-example.json) shows the fields needed at preflight. A pose takes a proper 3 by 3 `rotation` from part to bed, or an `axis` and `angle_deg` with optional `roll_deg` about the bed normal, plus an optional `translation_mm`.
+Record fields are `version`, `classification`, `exemption`, `status`, `experiment`, `function`, `approach`, `features`, `poses`, `selected`, `split`, `prior_failures`, `objects`, `binding`, `physical`, `exceptions` and `report`. The [example](mechanics-example.json) shows the fields needed at preflight. A pose takes a proper 3 by 3 `rotation` from part to bed, or an `axis` and `angle_deg` with optional `roll_deg` about the bed normal, plus an optional `translation_mm`.
 
 ## Limits
 

@@ -2,6 +2,65 @@
   "version": 1,
   "classification": "functional",
   "status": "provisional",
+  "approach": {
+    "must_do": "Hold a removable panel in a housing and release it by hand without tools",
+    "fixed": [
+      "Opening size in the housing",
+      "Panel must come off for service"
+    ],
+    "inherited": [
+      "Arms moulded in one piece with the flange"
+    ],
+    "options": [
+      {
+        "name": "no retainer",
+        "kind": "eliminate",
+        "access": "Not applicable",
+        "maintenance": "None",
+        "consequence": "Panel falls out when the housing is tilted"
+      },
+      {
+        "name": "friction fit",
+        "kind": "simpler_mechanism",
+        "access": "Push in from the front",
+        "maintenance": "Loosens with wear",
+        "consequence": "Panel works loose"
+      },
+      {
+        "name": "screw",
+        "kind": "standard_hardware",
+        "access": "Needs a tool and a boss behind the panel",
+        "maintenance": "Replace the screw",
+        "consequence": "Panel stays if the boss holds"
+      },
+      {
+        "name": "panel before housing",
+        "kind": "assembly_sequence",
+        "access": "Only before the housing is closed",
+        "maintenance": "Housing must be opened",
+        "consequence": "Panel cannot be serviced"
+      },
+      {
+        "name": "snap arms",
+        "kind": "current",
+        "access": "Push in from the front by hand",
+        "maintenance": "Replace the flange part",
+        "consequence": "Arm cracks and the panel is not retained"
+      }
+    ],
+    "decision": "snap arms",
+    "reason": "Tool-free removal from the front is required and no boss fits behind the panel",
+    "doubts": [
+      {
+        "doubt": "A screw is simpler and cannot crack like a flexing arm",
+        "response": "Compared as standard hardware. Rejected because removal must be tool-free and no boss fits behind the panel"
+      },
+      {
+        "doubt": "Four arms may be more than the panel needs",
+        "response": "Kept for now. The retention trial will show whether two opposing arms hold the panel"
+      }
+    ]
+  },
   "function": {
     "purpose": "Hold a removable panel in a housing",
     "contact": "hook on the panel edge",

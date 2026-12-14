@@ -20,7 +20,7 @@ Design to Print gives the assistant a procedure to follow and tools to check its
 - **It plans the print before the shape.** Forces, bed face and print orientation are decided before CAD, because a part can slice cleanly and still split along its layers the first time it is used.
 - **It shows evidence.** A check passes only with a measured model, a screened mesh or the actual sliced toolpaths behind it. Everything else stays pending and visible.
 - **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part.
-- **It stops repeating a failure.** After two similar failures the assistant pauses, restates what the part must do and compares a simpler mechanism or standard hardware before another revision.
+- **It argues against its own idea first.** Before modeling, the assistant asks whether the feature is needed at all and compares a simpler mechanism, standard hardware and a different assembly order. Then it looks for flaws in the idea it chose and answers each objection. Any later doubt or failure sends it back to that comparison.
 - **You stay in control.** Nothing prints, heats or changes an open design without your explicit approval. Your files stay on your computer.
 
 ## What it looks like

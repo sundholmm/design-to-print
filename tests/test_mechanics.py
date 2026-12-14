@@ -53,9 +53,20 @@ def pose(name, degrees, axis=(1, 0, 0), **extra):
     return row | extra
 
 
+CRITIQUE = dict(doubt='A screw would be simpler than a flexing arm', response='No tool access from the front. Compared in the options')
+
+
+def approach(**extra):
+    """The need, its constraints and every kind of alternative, compared before CAD."""
+    option = dict(access='from the front', maintenance='replace the retainer alone', consequence='panel rattles')
+    return dict(must_do='Hold the panel and let it come off by hand', fixed=['opening size'], inherited=[],
+                options=[dict(option, name=k, kind=k) for k in m.ALTERNATIVES+('current',)], decision='current',
+                reason='No fastener access from the front') | dict(doubts=[dict(CRITIQUE)]) | extra
+
+
 def snap_record(selected='side'):
     poses = [pose('upright', 0, role='current'), pose('tilt', 45), pose('side', 90)]
-    return dict(version=1, classification='functional', status='provisional',
+    return dict(version=1, classification='functional', status='provisional', approach=approach(),
                 function=dict(purpose='hold a panel', contact='hook on the panel edge', restraint='flange on the housing',
                               motion='arms deflect inward during insertion', assembly='push in before the screw',
                               environment='indoor, room temperature'),
@@ -319,7 +330,8 @@ class Preflight(unittest.TestCase):
         for change in (dict(features='arm'), dict(features=[5]), dict(poses=[5]), dict(poses='side'),
                        dict(selected=dict(pose=['side'])), dict(selected=dict(pose='side', controlling_load=[1], weakest={})),
                        dict(prior_failures=[dict(failure=[1])]), dict(function='hold'), dict(physical=[dict(feature='arm-1', loads=5)]),
-                       dict(objects='part.stl'), dict(split=[1]), dict(status=None), dict(rethink=[1])):
+                       dict(objects='part.stl'), dict(split=[1]), dict(status=None), dict(approach=[1]),
+                       dict(approach=dict(approach(), options='screw'))):
             record = snap_record() | change
             # Fields a stage does not read yet may be ignored there. Nothing may crash or pass the final check.
             for stage in ('preflight', 'design', 'check'):
@@ -371,6 +383,42 @@ class Preflight(unittest.TestCase):
         self.assertIn('arm-1 needs at least one critical load case', preflight(record)[0])
         record['features'][0]['critical'] = False
         self.assertTrue(any('needs at least one critical feature' in e for e in preflight(record)[0]))
+
+    def test_approach_is_questioned_before_cad(self):
+        pause = 'compare ways to meet the need before CAD (approach record)'
+        record = snap_record()
+        del record['approach']
+        self.assertTrue(preflight(record)[0][0].startswith(pause))
+        whole = approach()
+        for broken in (dict(whole, options=whole['options'][1:]), dict(whole, options=whole['options'][:-2]), dict(whole, fixed=[]),
+                       dict(whole, must_do='unknown'), dict(whole, decision='something else'), dict(whole, reason=''),
+                       dict(whole, options=[dict(o, access='') for o in whole['options']])):
+            record['approach'] = broken
+            self.assertTrue(preflight(record)[0][0].startswith(pause))
+        # The current idea need not be listed. Every kind of alternative must be.
+        record['approach'] = dict(whole, options=whole['options'][:-1], decision='standard_hardware')
+        self.assertEqual(preflight(record)[0], [])
+        # Nobody has tried to find a flaw yet. An idea that only seems good is held.
+        for none in ([], None):
+            record['approach'] = approach(doubts=none)
+            self.assertEqual(preflight(record)[0], ['the chosen approach has no recorded critique. Argue against it as a reviewer '
+                                                    'looking for flaws would and record each objection as a doubt with its answer'])
+        # A doubt holds the design like a failure until the comparison answers it, exploratory work included.
+        record['approach'] = approach(doubts=[dict(doubt='Each fix has added a part')])
+        record.update(status='exploratory', experiment='Insertion coupon')
+        self.assertEqual(preflight(record)[0], ['open doubt about the approach — Each fix has added a part. '
+                                                'Answer it in the approach comparison before the next revision'])
+        record['approach']['doubts'][0]['response'] = 'Compared a screw. No access from the front'
+        self.assertEqual(preflight(record)[0], [])
+        # A doubt in any shape is kept open, never dropped.
+        for loose in (record['approach']['doubts']+['is the arm needed'], 'too complex', [dict(response='fine')]):
+            record['approach']['doubts'] = loose
+            self.assertEqual(preflight(record)[0], ['open doubt about the approach. Answer it in the approach comparison before the next revision'])
+        # Exploratory work may defer the comparison. It is shown, never dropped.
+        del record['approach']
+        errors, notices, _ = preflight(record)
+        self.assertEqual(errors, [])
+        self.assertTrue(any(n.startswith(pause) for n in notices))
 
     def test_roles_show_conflicting_jobs(self):
         record = snap_record()
@@ -766,6 +814,8 @@ class Job(unittest.TestCase):
             def change(data, record):
                 record['prior_failures'] = [dict(failure=1, comparison='compare.md', changed=changed,
                                                  explanation='Compared section, load direction, travel and pose')]
+                record['approach']['doubts'] = [dict(failure=1, doubt='An arm like this cracked at its root',
+                                                     response='Compared a screw and a separate retainer. Kept the arm with a longer bend')]
                 if not trial:
                     record.pop('physical', None)
             return change
@@ -787,25 +837,20 @@ class Job(unittest.TestCase):
             cite(['material'], trial=False)(data, record)
         for stage in ('preflight', 'design', 'check'):
             self.assertEqual(self.run_gate(trial, job=coupon, stage=stage), [])
-        # A second failure under similar conditions stops the cycle of fixes, coupons included.
-        m.record_failure(self.root, 'door-latch', 'arm-1', ['Arm cracked at the root on removal'])
+        # The first failure already reopens the approach, coupons included. Comparing sections alone is not enough.
         third = self.make('third')
-        both = [dict(failure=i, comparison='compare.md', changed=['geometry'], explanation='Compared sections and travel') for i in (1, 2)]
-        pause = '2 earlier bending failures under similar conditions. Pause before the next revision'
+        cited = [dict(failure=1, comparison='compare.md', changed=['geometry'], explanation='Compared sections and travel')]
+        reopen = ['earlier snap failure 1 under similar conditions reopens the approach. Answer it as a doubt in the approach comparison']
         for job in (third, coupon):
-            errors = self.run_gate(lambda d, r: r.update(prior_failures=both), job=job, stage='preflight')
-            self.assertEqual(len(errors), 1)
-            self.assertTrue(errors[0].startswith(pause))
-        option = dict(access='from the front', maintenance='replace the retainer alone', consequence='panel rattles')
-        rethink = dict(must_do='Hold the panel and let it be removed by hand', fixed=['opening size'], inherited=['one-piece arm'],
-                       options=[dict(option, name=k, kind=k) for k in m.ALTERNATIVES], decision='standard_hardware',
-                       reason='A screw removes the bending root')
-        for broken in (dict(rethink, options=rethink['options'][:2]), dict(rethink, fixed=[]), dict(rethink, must_do='unknown'),
-                       dict(rethink, decision='something else'), dict(rethink, options=[dict(o, access='') for o in rethink['options']])):
-            self.assertTrue(self.run_gate(lambda d, r: r.update(rethink=broken), job=third, stage='preflight')[0].startswith(pause))
-        self.assertEqual(self.run_gate(lambda d, r: r.update(rethink=rethink), job=third, stage='preflight'), [])
-        # Well below the failed strain the conditions differ and nothing repeats. Strain needs the measured spans.
-        self.assertEqual(self.run_gate(lambda d, r: (r.pop('rethink'), r.pop('prior_failures'),
+            self.assertEqual(self.run_gate(lambda d, r: (r.update(prior_failures=cited), r['approach'].update(doubts=[dict(CRITIQUE)])),
+                                           job=job, stage='preflight'), reopen)
+        unanswered = self.run_gate(lambda d, r: r['approach'].update(doubts=[dict(failure=1, doubt='An arm like this cracked')]),
+                                   job=third, stage='preflight')
+        self.assertEqual(len(unanswered), 2)
+        self.assertEqual(self.run_gate(lambda d, r: r['approach']['doubts'][0].update(response='Compared a screw. Kept the arm, longer bend'),
+                                       job=third, stage='preflight'), [])
+        # Well below the failed strain the conditions differ and nothing is reopened. Strain needs the measured spans.
+        self.assertEqual(self.run_gate(lambda d, r: (r['approach'].update(doubts=[dict(CRITIQUE)]), r.pop('prior_failures'),
                                                      r['features'][0]['motion'].update(hook_span_mm=9.6)), job=third, stage='design'), [])
         with self.assertRaises(ValueError):
             m.record_failure(self.root, 'door-latch', 'arm-9', ['Observed'])
