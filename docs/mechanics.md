@@ -29,7 +29,7 @@ Record these in the job brief and in the `mechanics` record. Ask only for inform
 
 ### Question the approach
 
-A design that is reviewed only after it breaks has already cost the prints. The first plan therefore compares ways to meet the need, and then someone tries to find the flaw in the chosen one. Record both in `approach`.
+The first plan compares ways to meet the need. Then someone tries to find the flaw in the chosen one. Record both in `approach`.
 
 | Field | Content |
 |---|---|
@@ -40,7 +40,7 @@ A design that is reviewed only after it breaks has already cost the prints. The 
 | `decision` and `reason` | The name of the chosen option and why |
 | `doubts` | Objections to the chosen approach. Each has the `doubt`, a `response` and `settled_by` of `evidence`, `change` or `test`. Add `favours` with the name of the option the objection argues for, and the `failure` id when an earlier failure raised it |
 
-`eliminate` asks whether the feature is needed at all. The critique is deliberate opposition in good faith. Where the client offers a separate reviewer or subagent, give it the brief and the chosen option and ask for the strongest reasons the idea is wrong, unnecessary or more complex than it needs to be. Otherwise make a separate pass with that single purpose. Answer each objection with evidence, a design change or a test that would settle it.
+`eliminate` asks whether the feature is needed at all. Where the client offers a separate reviewer or subagent, give it the brief and the chosen option. Otherwise make a separate pass with that single purpose. Ask for the strongest reasons the idea is wrong, unnecessary or too complex.
 
 - An approach without any recorded objection is held as not yet critiqued.
 - At least one objection must favour a compared option other than the chosen one. A critique that never speaks for an alternative has not tested the choice.
@@ -92,6 +92,8 @@ Run `python3 -m dtp mechanics report JOB` to save `mechanics/table.md` and `mech
 **Selected pose** — side. **Controlling load** — arm-1-insert. **Weakest region** — arm-1 root. **Mitigation** — 0.5 mm root blend and four walls through the root. **Next physical check** — full-scale coupon in this pose for insertion, spring-back, retention and removal.
 
 Rejected upright because root tension crosses layers at 1.00 despite the best bed face. Rejected tilt because of partial alignment and support scars under the hook.
+
+The [orientation study](improve.md) reads this record and reports tensile alignment for every candidate pose.
 
 State which values are measured, which are CAD assumptions, which are geometric predictions, which come from sliced paths and which were observed physically.
 
@@ -175,11 +177,7 @@ An earlier failure under similar conditions also reopens the [approach](#questio
 
 When the governing instructions allow the user to accept a risk, record it in `exceptions` with the exact `revision`, `plate` and slice `sha256`, a reason and an evidence file. The check prints it as a note. The missing or failed evidence stays listed and the result stays incomplete. An exception for another revision, plate or slice is an error. Nothing here dispatches a print.
 
-## Orientation studies
-
-`dtp_improve` in orientation mode still compares six axis directions by bed contact and exposure. When the source job has a functional record it also reports tensile alignment for every candidate and adds 45° tilts about X and Y as analysis rows that need supports. If the geometrically favoured pose puts critical tension across layers, the study ends with status `conflict` and no preferred pose. Jobs without a record behave as before. See [correction studies](improve.md).
-
-## Offline verification
+## Try it offline
 
 No printer, CAD or private data is needed.
 
