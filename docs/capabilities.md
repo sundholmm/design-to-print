@@ -8,6 +8,7 @@
 | [Removable guide](slot.md) | python -m dtp.slot | Full-scale blade and guide, automatic clearance trials with matched Studio slices, and a checked shared plate for several guides. Demonstration joint only |
 | [Automatic revision](redesign.md) | dtp_redesign and SolidCraft CLI | Measured correction and restart for symmetric trays. Round and square cups support build and parameter trial. Measured CAD cuts, STL sections, reversible trial, infeasible stop and revision evidence checks. No generic CAD repair |
 | [Correction studies](improve.md) | dtp_improve | Rigid reorientation and adjacent section checks for single-shell meshes. Fillet and brace trials for the fixed bracket example only. No generic reinforcement or strength certification |
+| [Force and orientation](mechanics.md) | dtp_mechanics, dtp_review and workflow.py | Load and pose record, tensile alignment flags, snap travel, per-object pose check on Studio archives, matched trial bookkeeping and failure history. Synthetic fixtures only. No strength calculation |
 | Photo or sketch intake | Codex + brief | Manual provenance. No automatic scale recovery |
 | Parametric modeling | SolidCraft | Live copy opened, measured, varied and restored. Native copy and STEP exported or retained |
 | Feature geometry | SolidCraft measure, body_topology | Closed bodies and cylinder data observed. Manufacturing tolerances and fit unproven |

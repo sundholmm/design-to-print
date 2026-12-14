@@ -1,5 +1,5 @@
 """Offline design advice. The assistant resolves intent, the reviewer supplies evidence."""
-from . import drying
+from . import drying, mechanics
 import math
 import re
 
@@ -96,11 +96,14 @@ EXTRA = {
         'Compare mesh silhouette, sliced contours and time. Inspect transitions on a sample.',
         'adaptive geometry'),
     'load': rule(
-        'Trace the force from contact to restraint. Compare orientation, a blended root, a gusset '
-        'and continuous shells before increasing bulk infill. Protect fastener access.',
-        'A thick body can still split across layers at a narrow root. Sustained loads may cause creep.',
+        'Trace the force from contact to restraint. Find the likely fracture and its local tensile '
+        'direction before choosing a bed face. Compare the current pose, a tilt near 45° and a side pose, '
+        'then a blended root, a gusset and continuous shells before increasing bulk infill. Protect fastener access.',
+        'A thick body can still split across layers at a narrow root. A sideways push on an arm '
+        'pulls along the arm at its root. Sustained loads may cause creep.',
         'Establish load, lever arm, duration, temperature and acceptable movement. Inspect root paths '
-        'and test the actual material and direction. Escalate critical or unsupported load cases.',
+        'and test the actual material and direction. Record loads and poses in the mechanics record '
+        'and run workflow.py preflight. Escalate critical or unsupported load cases.',
         'design layers bambu'),
     'stand': rule(
         'Compare a low broad base with a compact weighted option only if extra parts are acceptable. '
@@ -117,9 +120,11 @@ EXTRA = {
         'measure history bambu'),
     'flex': rule(
         'For replacement snaps measure root and hook width and thickness on named sections before CAD. Compare a longer compliant arm with a separate replaceable latch. Blend the root and '
-        'limit overtravel. Choose layer direction for bending.',
+        'limit overtravel. Choose layer direction from the root tension along each arm, not from the push direction. '
+        'Derive inward travel per side from the opening and hook span.',
         'A first snap can succeed yet lose retention after repeated use or warm storage.',
         'Check forced opening, strain, release access and retention over the required cycles. '
+        'Room to deflect does not show the arm recovers. '
         'Read fdm_flexures and test a representative coupon.',
         'bambu design'),
     'detail': rule(
@@ -222,7 +227,7 @@ def plan(brief, topics=None):
     return dict(status='advisory', instructions='Confirm relevance against the brief. Ask only for '
                 'missing facts that change the outcome. Treat diagnostics as hypotheses. '
                 'No CAD, slice or physical results have been verified.',
-                ams2_pro=drying.hints(brief), checks=checks, diagnostics=symptoms, sources={s: SOURCES[s] for s in sorted(refs)})
+                ams2_pro=drying.hints(brief), mechanics=mechanics.hints(selected), checks=checks, diagnostics=symptoms, sources={s: SOURCES[s] for s in sorted(refs)})
 
 
 def compare(required, priorities, candidates):

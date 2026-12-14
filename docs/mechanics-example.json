@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "classification": "functional",
+  "status": "provisional",
+  "lineage": "example-clip",
+  "function": {
+    "purpose": "Hold a removable panel in a housing",
+    "contact": "hook on the panel edge",
+    "restraint": "flange on the housing",
+    "motion": "arms deflect inward during insertion",
+    "assembly": "push in before the screw",
+    "environment": "Indoor, room temperature, no sustained heat"
+  },
+  "features": [
+    {
+      "id": "arm-1",
+      "kind": "snap",
+      "critical": true,
+      "where": "Four arms rise from the flange. This entry is the arm on the +X side",
+      "location_mm": [
+        4,
+        0,
+        2
+      ],
+      "loads": [
+        {
+          "id": "arm-1-insert",
+          "case": "installation",
+          "region": "Sloped lead-in on the hook tip",
+          "restraint": "Root at the flange",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "magnitude": {
+            "value": 0.9,
+            "unit": "mm"
+          },
+          "source": "derived",
+          "confidence": "medium",
+          "repetition": "About ten insertions over the part life",
+          "consequence": "Arm cracks and the panel is not retained",
+          "critical": true
+        },
+        {
+          "id": "arm-1-hold",
+          "case": "retention",
+          "region": "Flat underside of the hook",
+          "restraint": "Root at the flange",
+          "direction": [
+            0,
+            0,
+            -1
+          ],
+          "magnitude": {
+            "range": [
+              2,
+              8
+            ],
+            "unit": "N",
+            "basis": "Estimated panel weight and handling"
+          },
+          "source": "estimated",
+          "confidence": "low",
+          "repetition": "Sustained while installed",
+          "consequence": "Panel drops out",
+          "critical": true
+        }
+      ],
+      "failure": {
+        "mode": "tension",
+        "location": "Inner corner where the arm meets the flange",
+        "tensile_axis": [
+          0,
+          0,
+          1
+        ],
+        "interface": "Layer plane flush with the flange top"
+      },
+      "section": {
+        "root_thickness_mm": 1.6,
+        "root_width_mm": 4,
+        "bend_length_mm": 12,
+        "root_radius_mm": 0.5
+      },
+      "motion": {
+        "opening_mm": 9,
+        "hook_span_mm": 10.8,
+        "seated_span_mm": 9,
+        "clearance_mm": 1
+      }
+    }
+  ],
+  "poses": [
+    {
+      "id": "upright",
+      "datum": "Flange face on the bed with the arm axis along +Z, rotated about +X",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "angle_deg": 0,
+      "feasible": true,
+      "support": "none",
+      "support_where": "outside of the flange",
+      "convenience": {
+        "stability": "Largest flat face on the bed",
+        "first_layer": "Describe for this pose",
+        "supports": "None",
+        "accuracy": "Describe for this pose",
+        "bridging": "Describe for this pose",
+        "seam": "Describe for this pose",
+        "scars": "Describe for this pose",
+        "warping": "Describe for this pose",
+        "finish": "Describe for this pose",
+        "cost": "Describe for this pose"
+      },
+      "role": "current"
+    },
+    {
+      "id": "tilt",
+      "datum": "Flange face on the bed with the arm axis along +Z, rotated about +X",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "angle_deg": 45,
+      "feasible": true,
+      "support": "removable",
+      "support_where": "outside of the flange",
+      "convenience": {
+        "stability": "Describe for this pose",
+        "first_layer": "Describe for this pose",
+        "supports": "Describe for this pose",
+        "accuracy": "Describe for this pose",
+        "bridging": "Describe for this pose",
+        "seam": "Describe for this pose",
+        "scars": "Describe for this pose",
+        "warping": "Describe for this pose",
+        "finish": "Describe for this pose",
+        "cost": "Describe for this pose"
+      }
+    },
+    {
+      "id": "side",
+      "datum": "Flange face on the bed with the arm axis along +Z, rotated about +X",
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "angle_deg": 90,
+      "feasible": true,
+      "support": "removable",
+      "support_where": "outside of the flange",
+      "convenience": {
+        "stability": "Describe for this pose",
+        "first_layer": "Describe for this pose",
+        "supports": "Describe for this pose",
+        "accuracy": "Describe for this pose",
+        "bridging": "Describe for this pose",
+        "seam": "Describe for this pose",
+        "scars": "Describe for this pose",
+        "warping": "Describe for this pose",
+        "finish": "Describe for this pose",
+        "cost": "Describe for this pose"
+      }
+    }
+  ],
+  "selected": {
+    "pose": "side",
+    "rationale": "Root tension stays within the layers and the flange outside takes removable support",
+    "controlling_load": "arm-1-insert",
+    "weakest": "arm-1",
+    "mitigation": "0.5 mm root blend and four walls through the root",
+    "next_check": "Full-scale coupon in this pose: insertion, spring-back, retention and removal",
+    "rejected": {
+      "upright": "Root tension crosses layers at alignment 1.00 despite the best bed face",
+      "tilt": "Partial alignment 0.71 and support scars on the hook underside"
+    }
+  }
+}

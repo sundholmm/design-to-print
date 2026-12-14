@@ -4,6 +4,7 @@
 
 - `python3 workflow.py init radio-v1` creates a fresh job and a local profile if absent. Verify local/profile.json against your hardware. Use a new job name per revision and plate.
 - Keep CAD, photos, exports, screenshots, settings, physical results and review evidence under jobs/radio-v1/. Record plate as the sliced plate identifier. Store evidence paths relative to that directory.
+- `python3 workflow.py preflight radio-v1` checks the [force and orientation record](mechanics.md) before a mesh exists. `python3 workflow.py design radio-v1` repeats it with meshes and sections before slicing.
 - `python3 workflow.py hash jobs/radio-v1/part.gcode.3mf` prints the SHA-256 for review.json after inspection.
 - `python3 workflow.py check radio-v1` checks recorded statuses, nonempty evidence files and slice identity. Review the evidence yourself. A changed design requires fresh verification even if the old slice still matches.
 
@@ -50,7 +51,7 @@ On a copy, save a JSON object with three keys. Use the complete SolidCraft measu
 
 ## Interface review for new jobs
 
-Schema 2 starts with an undecided fit plan. Use `{"kind":"standalone","interfaces":[]}` only when there are no mating features. For a full part with even one mating interface, set fit_plan in review.json as in this example. Add one entry for every joint.
+New jobs use schema 3, which adds a `mechanics` record that must be classified as functional or decorative. Schema 2 reviews stay readable. See the [migration notes](mechanics.md#schema-and-migration). Every schema starts with an undecided fit plan. Use `{"kind":"standalone","interfaces":[]}` only when there are no mating features. For a full part with even one mating interface, set fit_plan in review.json as in this example. Add one entry for every joint.
 
 ```json
 {
@@ -84,4 +85,5 @@ Use an interface named for the snap and add a `snap` object to it. Names contain
 ```
 
 - Replacement dimensions must be measured. A new design may use `specified`. Record positive `travel_mm` and `available_mm` for one arm in the same direction. Document interference through motion including any fastener, free length, layer orientation, stress concentrations, insertion force and recovery checks. Compare with the last failure. Mark the interface `result` as `failed` if a trial fails.
+- Link the snap to a feature in the [mechanics record](mechanics.md) through the feature's `interface` name. The feature's opening and hook span give the inward travel per side. A declared `travel_mm` below that value is an error, and root sections must agree. A file named `flex_review` and free space do not demonstrate strength. A full part needs a matching physical trial with measured recovery and retention.
 - The checker compares declared dimensions and travel. It cannot infer an undeclared mechanism, measure the STL for you, validate an assertion about a reference, or prove that a clip will survive. An unresolved replacement can be explored in separate CAD and analysis slices. Hold printing until the evidence is reconciled.

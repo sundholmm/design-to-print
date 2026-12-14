@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="254" font-family="Arial, Helvetica, sans-serif" font-size="12" role="img">
+<title>Load path, layer planes and possible crack for each pose</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="tip" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="#1b2631"/></marker></defs>
+<text x="175.0" y="20" text-anchor="middle" font-weight="bold">upright</text>
+<text x="8" y="109.0">arm-1</text>
+<rect x="96" y="34" width="158" height="116" fill="#f6f8f8" stroke="#99a3a4"/>
+<line x1="96" y1="48.5" x2="254" y2="48.5" stroke="#d5dbdb"/>
+<line x1="96" y1="63.0" x2="254" y2="63.0" stroke="#d5dbdb"/>
+<line x1="96" y1="77.5" x2="254" y2="77.5" stroke="#d5dbdb"/>
+<line x1="96" y1="92.0" x2="254" y2="92.0" stroke="#d5dbdb"/>
+<line x1="96" y1="106.5" x2="254" y2="106.5" stroke="#d5dbdb"/>
+<line x1="96" y1="121.0" x2="254" y2="121.0" stroke="#d5dbdb"/>
+<line x1="96" y1="135.5" x2="254" y2="135.5" stroke="#d5dbdb"/>
+<line x1="175.0" y1="138.0" x2="175.0" y2="76.0" stroke="#c0392b" stroke-width="7" stroke-linecap="round"/>
+<line x1="149.0" y1="138.0" x2="201.0" y2="138.0" stroke="#c0392b" stroke-width="2" stroke-dasharray="5 3"/>
+<line x1="151.0" y1="76.0" x2="167.0" y2="76.0" stroke="#1b2631" stroke-width="2" marker-end="url(#tip)"/>
+<circle cx="175.0" cy="138.0" r="4" fill="#1b2631"/>
+<text x="175.0" y="166" text-anchor="middle" fill="#c0392b">1.00 high</text>
+<text x="345.0" y="20" text-anchor="middle" font-weight="bold">tilt</text>
+<rect x="266" y="34" width="158" height="116" fill="#f6f8f8" stroke="#99a3a4"/>
+<line x1="266" y1="48.5" x2="424" y2="48.5" stroke="#d5dbdb"/>
+<line x1="266" y1="63.0" x2="424" y2="63.0" stroke="#d5dbdb"/>
+<line x1="266" y1="77.5" x2="424" y2="77.5" stroke="#d5dbdb"/>
+<line x1="266" y1="92.0" x2="424" y2="92.0" stroke="#d5dbdb"/>
+<line x1="266" y1="106.5" x2="424" y2="106.5" stroke="#d5dbdb"/>
+<line x1="266" y1="121.0" x2="424" y2="121.0" stroke="#d5dbdb"/>
+<line x1="266" y1="135.5" x2="424" y2="135.5" stroke="#d5dbdb"/>
+<line x1="328.0" y1="138.0" x2="371.9" y2="94.2" stroke="#b9770e" stroke-width="7" stroke-linecap="round"/>
+<line x1="302.0" y1="138.0" x2="354.0" y2="138.0" stroke="#b9770e" stroke-width="2" stroke-dasharray="5 3"/>
+<line x1="354.9" y1="77.2" x2="366.2" y2="88.5" stroke="#1b2631" stroke-width="2" marker-end="url(#tip)"/>
+<circle cx="328.0" cy="138.0" r="4" fill="#1b2631"/>
+<text x="345.0" y="166" text-anchor="middle" fill="#b9770e">0.71 partial</text>
+<text x="515.0" y="20" text-anchor="middle" font-weight="bold">side</text>
+<rect x="436" y="34" width="158" height="116" fill="#f6f8f8" stroke="#99a3a4"/>
+<line x1="436" y1="48.5" x2="594" y2="48.5" stroke="#d5dbdb"/>
+<line x1="436" y1="63.0" x2="594" y2="63.0" stroke="#d5dbdb"/>
+<line x1="436" y1="77.5" x2="594" y2="77.5" stroke="#d5dbdb"/>
+<line x1="436" y1="92.0" x2="594" y2="92.0" stroke="#d5dbdb"/>
+<line x1="436" y1="106.5" x2="594" y2="106.5" stroke="#d5dbdb"/>
+<line x1="436" y1="121.0" x2="594" y2="121.0" stroke="#d5dbdb"/>
+<line x1="436" y1="135.5" x2="594" y2="135.5" stroke="#d5dbdb"/>
+<line x1="491.0" y1="138.0" x2="553.0" y2="138.0" stroke="#1e8449" stroke-width="7" stroke-linecap="round"/>
+<line x1="465.0" y1="138.0" x2="517.0" y2="138.0" stroke="#1e8449" stroke-width="2" stroke-dasharray="5 3"/>
+<line x1="553.0" y1="114.0" x2="553.0" y2="130.0" stroke="#1b2631" stroke-width="2" marker-end="url(#tip)"/>
+<circle cx="491.0" cy="138.0" r="4" fill="#1b2631"/>
+<text x="515.0" y="166" text-anchor="middle" fill="#1e8449">0.00 low</text>
+<text x="8" y="206">Grey lines: layer planes. Bar: local tensile axis from the root dot.</text>
+<text x="8" y="222">Arrow: push. Dashed: layer plane a crack could follow.</text>
+<text x="8" y="238">Number: alignment flag for review, not strength.</text>
+</svg>

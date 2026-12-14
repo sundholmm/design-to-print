@@ -34,7 +34,7 @@ def problems(plan, artifact):
 def snap_problems(plan, artifact):
     """Check declared snap sections before slicing and again at final review."""
     import hashlib
-    import re
+    from .mechanics import snap_like
 
     def number(x):
         return type(x) in (float, int) and 0 < x < 1e9
@@ -46,7 +46,7 @@ def snap_problems(plan, artifact):
         if not isinstance(item, dict):
             continue
         name = str(item.get('name', ''))
-        if 'snap' not in item and not re.search(r'\b(?:snap(?:s|fit|ping)?|clips?|latch(?:es)?)\b', name, re.I):
+        if not snap_like(item):
             continue
         row = item.get('snap')
         if not isinstance(row, dict):

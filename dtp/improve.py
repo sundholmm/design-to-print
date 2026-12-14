@@ -8,7 +8,7 @@ import subprocess
 from shapely.errors import GEOSException
 
 import workflow
-from . import bracket, mesh, quality, screen
+from . import bracket, mechanics, mesh, quality, screen
 from .paths import ROOT
 from .redesign import write
 from .support import oriented, stack, triangles
@@ -175,6 +175,37 @@ def reorient(summary, result, source, file, layer, minimum):
         result['comparison'] = 'comparison.png'
 
 
+def mechanical(result, source, file):
+    """Add force alignment when the source job records loaded features. Geometry-only studies are unchanged."""
+    try:
+        _, record = mechanics.functional(ROOT/'jobs'/source)
+    except (OSError, ValueError):
+        return
+    turned = mechanics.IDENTITY
+    for item in record.get('objects') or []:
+        if isinstance(item,dict) and item.get('export')==file and item.get('mesh')!=file:
+            turned = mechanics.proper(item['export_rotation'])
+    rotations = {}
+    for row in result['candidates']:
+        path = ROOT/'jobs'/row['job']/'transform.json'
+        matrix = json.loads(path.read_text())['rotation'] if path.is_file() else mechanics.IDENTITY
+        rotations[row['job']] = mechanics.compose(matrix,turned)
+    table = mechanics.study(record,rotations)
+    result['mechanics'] = table
+    blocked = {job:entry['conflicts'] for job,entry in table['candidates'].items()
+               if entry['exported'] and entry['conflicts']}
+    keep = [job for job in result.get('preferred',[]) if job not in blocked]
+    favoured = result.get('preferred') or [result['candidates'][0]['job']]
+    if result['status'] in ('compared','unchanged') and not [job for job in favoured if job not in blocked]:
+        result.pop('preferred',None)
+        result.pop('comparison',None)
+        detail = ' | '.join(f"{job}: {'; '.join(blocked[job])}" for job in favoured)
+        result.update(status='conflict',reason='The geometrically favoured pose puts critical tension across layers — '
+                      +detail+'. Compare the tilted candidates with supports, a side pose or a split per docs/mechanics.md.')
+    elif 'preferred' in result:
+        result['preferred'] = keep
+
+
 def run(name, *, source=None, file='model.stl', layer=.2, minimum=None, limits=None):
     if (source is None)==(limits is None):
         raise ValueError('Choose a source job or the bundled bracket exercise')
@@ -193,6 +224,7 @@ def run(name, *, source=None, file='model.stl', layer=.2, minimum=None, limits=N
     try:
         if source is not None:
             reorient(summary,result,source,file,layer,minimum)
+            mechanical(result,source,file)
         else:
             bracket_study(summary,result,limits,layer)
     except (OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError,GEOSException,KeyboardInterrupt) as exc:
@@ -209,6 +241,13 @@ def run(name, *, source=None, file='model.stl', layer=.2, minimum=None, limits=N
     for candidate, reasons in result.get('ranking',{}).get('excluded',{}).items():
         lines.append('')
         lines.append(f"Excluded {candidate} — {', '.join(reasons)}.")
+    if result.get('mechanics'):
+        lines.extend(['','| Candidate | Critical tensile alignment | Mechanical conflicts |','|---|---|---|'])
+        for label,entry in result['mechanics']['candidates'].items():
+            shares = ', '.join(f"{k} {v['alignment']:.2f} {v['flag']}" for k,v in entry['features'].items())
+            note = ' (needs supports, not exported)' if entry['needs_support'] else ''
+            lines.append(f"| {label}{note} | {shares or 'unknown'} | {'; '.join(entry['conflicts']) or 'none flagged'} |")
+        lines.extend(['',mechanics.LIMITS])
     if result.get('preferred'):
         lines.extend(['','First for review — '+', '.join(result['preferred'])])
     if result.get('comparison'):

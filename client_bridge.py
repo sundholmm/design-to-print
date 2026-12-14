@@ -13,7 +13,8 @@ from dtp.paths import ROOT, find_jobs
 from dtp.integrations import preview_python
 from dtp.organizer import Brief, DividerBrief
 
-from dtp import studio, intent, demo, local, onboard, quality, drying, choices, patterns, engineering
+from dtp import studio, intent, demo, local, onboard, quality, drying, choices, patterns, engineering, mechanics
+import workflow
 
 def offline_tool(name,description,required,properties):
     return dict(name=name,description=description,
@@ -25,6 +26,18 @@ STRING = {'type':'string'}
 NUMBER = {'type':'number'}
 PARAMETERS = dict(name=STRING,length=NUMBER,wall=NUMBER,gap=NUMBER,build={'type':'boolean'})
 TOOLS = [
+    offline_tool('dtp_review','Run the same evidence gate as workflow.py for a local job. Stage preflight works before a mesh exists, '
+                 'design before slicing, check after slice review. Returns errors and displayed unknowns. Never grants print permission.',
+                 ['job','stage'],dict(job=STRING,stage={'type':'string','enum':list(workflow.MESSAGES)})),
+    offline_tool('dtp_mechanics','Force and print orientation review per docs/mechanics.md. preflight and poses take a record object. '
+                 'snap takes opening and span in mm. report saves the table and load diagram in a job. '
+                 'fail records observed facts and unverified hypotheses and holds that revision. failures lists history. '
+                 'Alignment is a review cue, not strength. No CAD, slicing or printing.',
+                 ['action'],dict(action={'type':'string','enum':['preflight','poses','snap','report','fail','failures']},
+                                 record={'type':'object'},job=STRING,feature=STRING,lineage=STRING,
+                                 facts={'type':'array','items':STRING},hypotheses={'type':'array','items':STRING},
+                                 sides={'type':'integer','enum':[1,2]},
+                                 **{k:NUMBER for k in ('opening','span','seated','clearance')})),
     offline_tool('dtp_patterns','Study synthetic parts in mm. Build saves fresh headless CAD copies. No real fit claims.',
                  ['name','family'],dict(PARAMETERS,family={'type':'string','enum':list(patterns.FAMILIES)},radius=NUMBER)),
     offline_tool('dtp_forms','Compare enclosure radii with a centred rectangular payload including allowances. '
@@ -449,7 +462,45 @@ def pattern_study(name,family=None,build=False,**options):
     return offline_review(cmd,False)
 
 
+def mechanics_tool(action, record=None, job=None, feature=None, lineage=None, facts=None, hypotheses=None, **numbers):
+    def only(*allowed):
+        given = dict(record=record,job=job,feature=feature,lineage=lineage,facts=facts,hypotheses=hypotheses,**numbers)
+        if any(v is not None and k not in allowed for k,v in given.items()):
+            raise ValueError
+    if action in ('preflight','poses'):
+        only('record')
+        if not isinstance(record,dict):
+            raise ValueError
+        data = record if 'mechanics' in record else dict(schema=3,mechanics=record)
+        if action == 'poses':
+            return mechanics.compare(data['mechanics'])
+        errors,notices,table = mechanics.review(data,lambda name: None,'preflight',ROOT)
+        return dict(stage='preflight',complete=not errors,errors=errors,notices=notices,table=table,print_ready=False)
+    if action == 'snap':
+        only('opening','span','seated','clearance','sides')
+        return mechanics.snap_motion(numbers.get('opening'),numbers.get('span'),numbers.get('seated'),
+                                     numbers.get('clearance'),numbers.get('sides',2))
+    if action == 'report':
+        only('job')
+        return mechanics.write_report(ROOT,job)
+    if action == 'fail':
+        only('job','feature','facts','hypotheses')
+        if not isinstance(facts,list) or not isinstance(hypotheses or [],list):
+            raise ValueError
+        return mechanics.record_failure(ROOT,job,feature,facts,hypotheses or [])
+    if action == 'failures':
+        only('lineage')
+        return mechanics.history(ROOT,lineage=lineage)
+    raise ValueError
+
+
 def call(name, args):
+    if name == 'dtp_review':
+        if set(args) != {'job','stage'} or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',args['job']):
+            raise ValueError
+        return [text(json.dumps(workflow.report(ROOT/'jobs'/args['job'],args['stage'])))]
+    if name == 'dtp_mechanics':
+        return [text(json.dumps(mechanics_tool(**args),allow_nan=False))]
     if name in ('dtp_patterns','dtp_forms'):
         if (name=='dtp_patterns')!=('family' in args):
             raise ValueError
@@ -519,7 +570,7 @@ def call(name, args):
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
-        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/experiments.md', 'docs/quality.md', 'docs/repair.md', 'docs/offline.md')]
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/experiments.md', 'docs/quality.md', 'docs/repair.md', 'docs/offline.md')]
     if name == 'dtp_demo':
         result = demo.run(ROOT, args.get('name', 'organizer'))
         job = ROOT / 'jobs' / result['job']

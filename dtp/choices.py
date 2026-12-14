@@ -8,6 +8,9 @@ INSTRUCTIONS = (
     "Only independent authorized work may continue. Dismissal leaves dependent work on hold. "
     "Before presenting a design choice, flag likely failures during printing, installation and use. "
     "Explain the evidence, mitigation and remaining test. "
+    "For any loaded feature, run the force and orientation preflight before CAD. Show the pose table and load diagram "
+    "before a design decision. A convenient bed face or clean slice never offsets tension across layers at a critical root. "
+    "Geometric clearance never stands in for measured recovery or retention. "
     "Before every measurement request show a matching inline picture with lettered arrows, including on follow-up. "
     "Start with millimetres. Number related groups and use clear views. Continue letters across groups. "
     "Directly below each picture add a Letter / What to measure table explaining every arrow in plain language. "
@@ -23,6 +26,9 @@ PROMPTS = {
               'Enter the missing measurements', 'Mark them on a scaled photo', 'Keep a concept study only'),
     'design': ('Which design should we explore next?',
                'Build and verify the recommended concept', 'Compare alternatives', 'Revise the dimensions'),
+    'mechanics': ('How should we handle the load and print orientation?',
+                  'Compare upright, tilted and side poses', 'Compare a split or separate clip',
+                  'Plan an exploratory coupon', 'Record a decorative exemption'),
     'geometry': ('What would you like to check next?',
                  'Slice a separate local copy', 'Compare orientations', 'Review the CAD dimensions'),
     'plate': ('How should we compare these parts?',

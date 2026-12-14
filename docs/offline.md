@@ -4,9 +4,9 @@ These tools work without a printer connection. Use a fresh name for each job and
 
 ## Conversation
 
-The assistant continues agreed work after a short acknowledgment. At decisions and handoffs it should show a native question with the recommended option first. The client owns the buttons. The bridge advertises this behavior at initialization and offers `dtp_choices` for brief, design, geometry, plate, conditioning, review and delivery. A client without a question UI can show the returned numbered list. Explicit authorization is separate for actions on hardware. Reconnect existing clients after an update.
+The assistant continues agreed work after a short acknowledgment. At decisions and handoffs it should show a native question with the recommended option first. The client owns the buttons. The bridge advertises this behavior at initialization and offers `dtp_choices` for brief, design, mechanics, geometry, plate, conditioning, review and delivery. A client without a question UI can show the returned numbered list. Explicit authorization is separate for actions on hardware. Reconnect existing clients after an update.
 
-The client bridge exposes the same studies through `dtp_reference`, `dtp_patterns`, `dtp_forms`, `dtp_engineering`, `dtp_path_view` and the planning-only `dtp_benchmark`. CLI build flags correspond to the bridge's build boolean.
+`dtp_review` runs the same preflight, design and check gate as `workflow.py`. `dtp_mechanics` covers the [force and orientation review](mechanics.md). The client bridge exposes the same studies through `dtp_reference`, `dtp_patterns`, `dtp_forms`, `dtp_engineering`, `dtp_path_view` and the planning-only `dtp_benchmark`. CLI build flags correspond to the bridge's build boolean.
 
 ## Photo measurements
 

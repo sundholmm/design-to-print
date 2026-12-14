@@ -23,7 +23,15 @@ class TestGate(unittest.TestCase):
             for item in data['checks'].values():
                 item.update(status='pass', evidence='brief.md')
             report.write_text(json.dumps(data))
+            # A new job cannot pass while its function is unclassified.
+            pending = ['classify the part as functional or decorative before CAD (function pending)']
+            self.assertEqual(w.check(job), pending)
+            self.assertEqual(w.check(job, stage='preflight'), pending)
+            self.assertIn('Function, loads and print orientation', (job / 'brief.md').read_text())
+            data['mechanics'] = dict(version=1, classification='decorative', exemption='Synthetic ornament without loads')
+            report.write_text(json.dumps(data))
             self.assertEqual(w.check(job), [])
+            self.assertEqual(w.report(job, 'check')['scope'], 'full part')
             part.write_text('; changed')
             self.assertIn('missing or changed slice', w.check(job))
             (job / 'brief.md').unlink()

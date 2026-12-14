@@ -6,14 +6,18 @@ Codex or Claude coordinates two external MCP servers. Python is an offline evide
 
 For a declared snap interface, the design and final checks share the section and travel checks in `dtp.fit`. A mesh digest ties the record to the reviewed STL. The reviewer supplies the measured sections, checks the measurement planes and assesses bending and material. A failed trial holds that revision. See [snap interfaces](reference.md#snap-interfaces).
 
+The [force and orientation review](mechanics.md) in `dtp.mechanics` is one function behind `workflow.py preflight`, `design` and `check`, the `dtp_review` client tool and the standalone preflight. The record lives in review.json at schema 3. It carries loads, local tensile axes, compared poses, the selected pose, printed objects, material and process binding and physical trials. Preflight needs no mesh. Design binds mesh digests, sections and snap travel. Check reads each object's rotation from the sliced archive and compares it with the selected pose. Tension across layers at a critical feature holds a full part until a matching physical trial passes. Geometric clearance and elastic capacity are reported separately. A recorded failure invalidates approval of that revision and is stored in the private history by design lineage. Later jobs in the lineage must compare against it.
+
 | Producer | Output | Consumer and invariant |
 |---|---|---|
+| Force and orientation record | Loads, tensile axes, pose table and load diagram bound to the record digest | Reviewer selects a pose or marks the design exploratory. No pose is chosen automatically and no risk is averaged |
 | Brief and references | Numbered pictures with letter tables and one reply template. Answers are mapped to a feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |
 | Replacement clip brief | Original tooth width and thickness at the root and hook, with measurement locations | Compare corresponding exported sections before slicing. Track fracture observations separately |
 | SolidCraft | Native copy, measured solids, topology and views, STEP, per-body STL | Independent verifier compares in the same orientation and declared mm. Unknown geometry stays pending |
 | Geometry screen | Horizontal undersides by height, wall checks, proposals and optional earlier STL snapshot | Each decision references evidence. The design and final checks verify the screen digest, findings and mesh identity |
 | Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings, selected plate metadata | Inspector and reviewer use the exact sliced bytes |
 | Reviewer | review.json, relative reports, screenshots and digest | workflow.py check tests bookkeeping only. Manual review still owns interpretation |
+| Sliced plate | Per-object rotation, overrides, material and process names | Each object's layer normal must match its selected pose. Unknown transforms stay pending |
 | Operator | Approved trial observations | Local database records context and signed deviation. No automatic changes to presets |
 
 ## Integration boundaries
@@ -52,7 +56,7 @@ Layer reports retain the raw bed-face comparison alongside an optional compensat
 
 ## Invalidation
 
-A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.
+A changed datum, model or export requires new downstream measurement, slice and review. A changed profile or orientation requires new slicing and layer inspection. A changed load, pose or feature makes the saved pose table stale. A changed mesh, pose, material, process or slice invalidates physical evidence that depended on it. A changed plate or revision starts a new job. Preserve prior reports and recalculate digests only after review. Evidence is local and editable, not a signature. Do not equate an executable on disk with an active MCP connection.
 
 ## Failure handling
 
@@ -60,7 +64,7 @@ Keep pending or failed results with reasons. A missing preset stops slicing. A m
 
 ## Client adapters
 
-Codex and Claude Code can run the Python utilities in the daily workspace. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers fixed demos, the shared guide, a redacted doctor, [geometry checks](screen.md), [correction studies](improve.md), a job-specific section comparison and controlled [Studio experiments](experiments.md). These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
+Codex and Claude Code can run the Python utilities in the daily workspace. Claude Code imports AGENTS.md through CLAUDE.md. The optional design-to-print stdio MCP offers the same review gate as the command line, the force and orientation tools, fixed demos, the shared guide, a redacted doctor, [geometry checks](screen.md), [correction studies](improve.md), a job-specific section comparison and controlled [Studio experiments](experiments.md). These tools cannot dispatch a print. This small adapter lets a desktop client without shell access use the repository. The separate SolidCraft and Bambu servers retain their own permissions and capabilities.
 
 The optional Bambu launcher reads private LAN settings only when starting the vendor server, checks file permissions and compares the saved model to the active profile. It passes settings through the child process environment. Never share local/, jobs/ or generated client configuration. The setup wizard writes only missing entries and leaves existing server definitions unchanged.
 

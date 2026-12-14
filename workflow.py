@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 from dtp.local import setup
 from dtp.fit import problems, snap_problems
+from dtp import mechanics
 from dtp.slice import plate_payload
 
 from dtp.paths import ROOT
@@ -31,10 +32,24 @@ Required outcomes, ordered preferences, alternatives, decision and trial needed
 Classify each source as measured, derived or estimated.
 For snap interfaces record root and hook sections, travel and bending direction per docs/reference.md.
 
+## Function, loads and print orientation
+
+Classify the part as functional or decorative in review.json before CAD. Unknown function stays pending.
+Record intended function, contact and restraint, permitted motion, assembly order and service environment.
+
+| Feature | Load case | Applied at | Restrained at | Direction (part axes) | Magnitude or travel | Source | Confidence | Consequence |
+|---|---|---|---|---|---|---|---|---|
+
+Likely fracture location, local tensile axis and the layer interface that could open or shear, per feature.
+Sketch the force path with arrows, layer planes, root and possible crack.
+Compare the current pose, a tilt near 45° and a side pose near 90° from a named datum per docs/mechanics.md.
+Provisional pose and reasons, or exploratory status and the experiment needed.
+
 | Feature | mm | Tolerance | Source | Confidence |
 |---|---|---|---|---|
 """)
-    review = dict(schema=2, fit_plan=dict(kind='pending', interfaces=[]),
+    review = dict(schema=3, fit_plan=dict(kind='pending', interfaces=[]),
+                  mechanics=dict(version=mechanics.VERSION, classification='pending'),
                   revision='', plate='', sliced_file='', sha256='', limitations=[],
                   checks={k: dict(status='pending', evidence='') for k in CHECKS})
     (job / 'review.json').write_text(json.dumps(review, indent=2) + '\n')
@@ -106,7 +121,9 @@ def design_review(job, data, artifact):
     return errors
 
 
-def check(job, design_only=False):
+def check(job, design_only=False, stage=None, notices=None):
+    """Stage is preflight, design or check. Notices collect displayed unknowns without passing them."""
+    stage = stage or ('design' if design_only else 'check')
     if job.is_symlink() or job.parent.is_symlink():
         return ['invalid job directory']
     try:
@@ -125,15 +142,23 @@ def check(job, design_only=False):
             return None
         return path if path.is_relative_to(job.resolve()) and path.is_file() and path.stat().st_size else None
 
-    if design_only:
+    # One shared force and orientation review for every stage and entry point.
+    above = job.resolve().parents
+    found, notes, _ = mechanics.review(data, artifact, stage, above[1] if len(above) > 1 else None, job.name)
+    if notices is not None:
+        notices.extend(notes)
+    if stage == 'preflight':
+        return found
+    if stage == 'design':
         if not any(p.suffix.lower()=='.stl' for p in job.iterdir()):
             return ['missing job STL']
-        return design_review(job,data,artifact) + snap_problems(data.get('fit_plan'), artifact)
+        return design_review(job,data,artifact) + snap_problems(data.get('fit_plan'), artifact) + found
     errors = [k for k in ('revision', 'plate') if not str(data.get(k) or '').strip()]
     if 'schema' in data or 'fit_plan' in data:
-        if data.get('schema') != 2:
+        if data.get('schema') not in (2, 3):
             errors.append('unsupported review schema')
         errors.extend(problems(data.get('fit_plan'), artifact))
+    errors.extend(found)
     errors.extend(design_review(job, data, artifact))
     if 'correction_record' in data:
         record = data['correction_record']
@@ -235,9 +260,32 @@ def check(job, design_only=False):
     return errors
 
 
+MESSAGES = dict(
+    preflight='Force and orientation record is consistent so far. CAD, slicing, physical trials and approval remain separate.',
+    design='Design findings recorded. Sliced paths, physical trials and approval remain separate.',
+    check='Evidence recorded and slice hash matches. Physical validation and dispatch approval remain separate.')
+
+
+def report(job, stage='check'):
+    """One result for the CLI and the client bridge. Never grants print permission."""
+    if stage not in MESSAGES:
+        raise ValueError('Use preflight, design or check')
+    notices = []
+    errors = check(job, stage=stage, notices=notices)
+    kind = None
+    try:
+        kind = json.loads((job / 'review.json').read_text())['fit_plan']['kind']
+    except (ValueError, OSError, KeyError, TypeError):
+        pass
+    return dict(job=job.name, stage=stage, complete=not errors, errors=errors, notices=notices,
+                scope='coupon trial only' if kind == 'coupon' else 'full part',
+                message=MESSAGES[stage] if not errors else 'Incomplete. Resolve each item or keep the job on hold.',
+                print_ready=False, authorization=False)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['init', 'hash', 'design', 'check'])
+    parser.add_argument('action', choices=['init', 'hash', 'preflight', 'design', 'check'])
     parser.add_argument('target')
     args = parser.parse_args()
     if args.action == 'hash':
@@ -250,12 +298,13 @@ if __name__ == '__main__':
             init(job)
             print(job)
         else:
-            missing = check(job,design_only=args.action=='design')
-            if missing:
-                raise SystemExit('Incomplete: ' + ', '.join(missing))
-            if args.action=='design':
-                print('Design findings recorded. Sliced paths, physical trials and approval remain separate.')
-                raise SystemExit(0)
-            if 'schema' not in json.loads((job / 'review.json').read_text()):
+            result = report(job, args.action)
+            for note in result['notices']:
+                print('Note: ' + note)
+            if result['errors']:
+                raise SystemExit('Incomplete: ' + ', '.join(result['errors']))
+            if args.action == 'check' and 'schema' not in json.loads((job / 'review.json').read_text()):
                 print('Legacy review lacks interface checks. Reassess fit before proposing a full part.')
-            print('Evidence recorded and slice hash matches. Physical validation and dispatch approval remain separate.')
+            if result['scope'] == 'coupon trial only' and args.action == 'check':
+                print('Coupon trial only. A full part still needs matching physical evidence.')
+            print(result['message'])

@@ -21,7 +21,8 @@ class SliceTests(unittest.TestCase):
         self.path = self.job / 'sample.3mf'
         self.review = self.job / 'review.json'
         self.data = json.loads(self.review.read_text())
-        self.data.update(fit_plan=dict(kind='standalone', interfaces=[]), revision='a', plate='2', sliced_file=self.path.name)
+        self.data.update(fit_plan=dict(kind='standalone', interfaces=[]), revision='a', plate='2', sliced_file=self.path.name,
+                         mechanics=dict(version=1, classification='decorative', exemption='Synthetic fixture without loads'))
         for check in self.data['checks'].values():
             check.update(status='pass', evidence='brief.md')
 
@@ -46,9 +47,15 @@ class SliceTests(unittest.TestCase):
             dict(name='Panel snap', scale=1, spec='brief.md'),
             dict(name='Pilot', scale=1, spec='brief.md')])
         self.review.write_text(json.dumps(self.data))
+        self.assertIn('decorative exemption conflicts with a declared loaded feature', workflow.check(self.job, design_only=True))
+        # A schema 2 review stays readable, but a snap still needs force and orientation evidence.
+        del self.data['mechanics']
+        self.data['schema'] = 2
+        self.review.write_text(json.dumps(self.data))
         errors = workflow.check(self.job, design_only=True)
-        self.assertEqual(len(errors), 1)
+        self.assertEqual(len(errors), 2)
         self.assertIn('Panel snap needs snap section evidence', errors[0])
+        self.assertEqual(errors[1], 'Panel snap needs a force and orientation record per docs/mechanics.md')
         with zipfile.ZipFile(self.path, 'w') as archive:
             archive.writestr('Metadata/plate_2.gcode', 'G1 X1 E1')
         self.assertEqual(self.check(), errors)

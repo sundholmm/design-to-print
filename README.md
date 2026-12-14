@@ -8,6 +8,8 @@ Use Codex or Claude to turn a description, sketch, or photo into an editable 3D 
 
 For [snap fits](docs/reference.md#snap-interfaces), compare the width and thickness at the root and hook with the original on the same measurement planes. Both design and final checks flag missing evidence, out-of-tolerance sections and insufficient travel clearance, including on first coupons. A passing geometry check cannot establish strength.
 
+For any [loaded feature](docs/mechanics.md), your assistant records the forces and compares upright, tilted and sideways print orientations before modeling. A sideways push on a snap arm pulls along the arm at its root, so an upright arm can split along a layer even on the most convenient bed face. The checks hold a full part until the sliced orientation matches the chosen one and a matching physical trial shows insertion, recovery and retention. A decorative part needs only a one-line exemption.
+
 1. **Define the design.** Describe what the part should do and where it needs to fit. Your assistant groups measurements into [numbered pictures with a table below each](docs/studies.md#measurement-pictures). Copy the single reply template into chat and fill in the missing sizes in millimetres. Use `?` for unknowns.
 2. **Build and compare.** Create an editable model in SolidCraft. Compare design alternatives and keep earlier revisions so you can revisit them.
 3. **Check the model.** Your assistant checks how each ledge will build, proposes changes such as a tapered flange and [compares revisions](docs/screen.md#acting-on-findings). Each screen finding needs a decision and evidence before review can pass.
@@ -33,8 +35,8 @@ cd design-to-print
 
 The installer creates a separate workspace at `~/DesignToPrint` and guides you through setup. Open that workspace in Codex or Claude Code, or follow the [setup guide](QUICKSTART.md) to connect Claude Desktop.
 
-To [find earlier revisions](docs/workspace.md), run `python3 -m dtp find-job NAME` with part of the job name. Use `python3 -m dtp doctor` to check Studio installation and session restrictions without starting Studio. You can run `python3 workflow.py design NAME` before slicing to check for unresolved design findings.
+To [find earlier revisions](docs/workspace.md), run `python3 -m dtp find-job NAME` with part of the job name. Use `python3 -m dtp doctor` to check Studio installation and session restrictions without starting Studio. Run `python3 workflow.py preflight NAME` before modeling to check loads and print orientation, and `python3 workflow.py design NAME` before slicing to check for unresolved design findings.
 
 ## Documentation
 
-[Offline tools](docs/offline.md) · [Workspace and privacy](docs/workspace.md) · [Technical reference](docs/reference.md) · [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md)
+[Force and orientation review](docs/mechanics.md) · [Offline tools](docs/offline.md) · [Workspace and privacy](docs/workspace.md) · [Technical reference](docs/reference.md) · [Architecture](docs/architecture.md) · [Roadmap](ROADMAP.md)
