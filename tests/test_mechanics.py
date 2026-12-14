@@ -77,6 +77,80 @@ def snap_record(selected='side'):
                               rejected={p['id']: 'Synthetic reason' for p in poses if p['id'] != selected}))
 
 
+def options(keep):
+    return lambda r: r['approach'].update(options=[o for o in r['approach']['options'] if keep(o['kind'])])
+
+
+def doubts(*rows):
+    return lambda r: r['approach'].update(doubts=list(rows))
+
+
+def field(**fields):
+    return lambda r: r['approach'].update(fields)
+
+
+def cited(*rows):
+    """An earlier failure compared in the usual way, with any doubts that answer it."""
+    return lambda r: (r.update(prior_failures=[dict(failure=1, changed=['geometry'], explanation='Longer bend and blended root')]),
+                      r['approach']['doubts'].extend(rows))
+
+
+EXTRA = dict(name='friction fit', kind='simpler_mechanism', access='push in', maintenance='loosens with wear', consequence='panel works loose')
+FAILED = dict(kind='clip', mode='tension', alignment=0., strain=.02, travel_mm=1., section={}, material='Synthetic', process='Synthetic',
+              facts=['Arm cracked at its root on removal'], hypotheses=[], source='elsewhere')
+MISSING = 'compare ways to meet the need before CAD (approach record). Missing — '
+OPEN = 'open doubt about the approach'
+ARGUE = 'the critique never argues for an alternative'
+# What was planned, the change to a complete record, the reasons it is held and whether an earlier failure of this feature type exists.
+APPROACHES = [
+    ('alternatives compared, one objection settled by evidence', None, []),
+    ('standard hardware chosen, critique speaks for the first idea',
+     field(decision='standard_hardware', doubts=[dict(CRITIQUE, favours='current')]), []),
+    ('first idea dropped from the table, simpler mechanism chosen',
+     lambda r: (options(lambda k: k != 'current')(r), field(decision='simpler_mechanism')(r)), []),
+    ('the feature turns out not to be needed', field(decision='eliminate'), []),
+    ('two simpler mechanisms compared', lambda r: r['approach']['options'].append(dict(EXTRA)), []),
+    ('objection settled by a planned test', doubts(dict(CRITIQUE, settled_by='test')), []),
+    ('objection settled by a design change', doubts(dict(CRITIQUE, settled_by='change')), []),
+    ('several objections, one speaks for an alternative',
+     doubts(dict(CRITIQUE), dict(doubt='Part count keeps growing', response='Counted against the screw option', settled_by='evidence')), []),
+    ('exploratory work defers the comparison', lambda r: (r.pop('approach'), r.update(status='exploratory', experiment='Insertion coupon')), []),
+    ('earlier failure compared and answered as a doubt',
+     cited(dict(failure=1, doubt='An arm like this cracked at its root', response='Kept the arm with a longer bend', settled_by='change')), [], True),
+
+    ('straight to the mechanism, nothing compared', lambda r: r.pop('approach'), ['Restate what the assembly must do']),
+    ('the comparison is one confident sentence', lambda r: r.update(approach='A snap is obviously best'), ['Restate what the assembly must do']),
+    ('only the first idea is on the table', options(lambda k: k == 'current'),
+     [MISSING+'doing without the feature as an option of kind eliminate; a simpler mechanism as an option of kind simpler_mechanism; standard hardware']),
+    ('never asked whether the feature is needed', options(lambda k: k != 'eliminate'), [MISSING+'doing without the feature as an option of kind eliminate']),
+    ('standard hardware never considered', options(lambda k: k != 'standard_hardware'), [MISSING+'standard hardware as an option of kind standard_hardware']),
+    ('assembly order never considered', options(lambda k: k != 'assembly_sequence'), [MISSING+'a different assembly sequence as an option']),
+    ('the need is still a placeholder', field(must_do='tbd'), [MISSING+'what the assembly must do']),
+    ('no constraint is known to be fixed', field(fixed=[]), [MISSING+'at least one fixed constraint']),
+    ('an alternative without its consequence of failure', lambda r: r['approach']['options'][2].pop('consequence'), [MISSING+'standard_hardware lacks consequence']),
+    ('an alternative of no known kind', lambda r: r['approach']['options'].append(dict(EXTRA, name='magnets', kind='magic')), [MISSING+'magnets lacks a kind among']),
+    ('the choice was never compared', field(decision='magnets'), [MISSING+'a decision naming one of the complete options']),
+    ('the chosen option lacks installation access', lambda r: r['approach']['options'][-1].pop('access'),
+     [MISSING+'current lacks access; a decision naming one of the complete options']),
+    ('a choice without a reason', field(reason=''), [MISSING+'the reason for the decision']),
+    ('nobody argued against the choice', doubts(), ['the chosen approach has no recorded critique']),
+    ('the critique only agrees with the choice', doubts(dict(CRITIQUE, favours='current')), [ARGUE]),
+    ('the critique favours something never compared', doubts(dict(CRITIQUE, favours='a rivet')), [ARGUE]),
+    ('an objection nobody answered', doubts(dict(CRITIQUE), dict(doubt='Each fix has added a part')), [OPEN+' — Each fix has added a part']),
+    ('an answer that does not say what settles it', doubts(dict(CRITIQUE), dict(doubt='The arm does two jobs', response='It will be fine')),
+     [OPEN+' — The arm does two jobs']),
+    ('a doubt jotted down as a bare remark', doubts(dict(CRITIQUE), 'too complex'), [OPEN+' — too complex. Answer it']),
+    ('earlier failure compared but the approach never reopened', cited(), ['earlier clip failure 1 under similar conditions reopens the approach'], True),
+]
+
+
+def approach_case(change, root=None):
+    record = snap_record()
+    if change:
+        change(record)
+    return preflight(record, root)[:2]
+
+
 def preflight(record, root=None):
     return m.review(dict(schema=3, mechanics=record), lambda name: None, 'preflight', root)
 
@@ -385,61 +459,22 @@ class Preflight(unittest.TestCase):
         record['features'][0]['critical'] = False
         self.assertTrue(any('needs at least one critical feature' in e for e in preflight(record)[0]))
 
-    def test_approach_is_questioned_before_cad(self):
-        pause = 'compare ways to meet the need before CAD (approach record). '
-        record = snap_record()
-        del record['approach']
-        self.assertTrue(preflight(record)[0][0].startswith(pause+'Restate what the assembly must do'))
-        whole = approach()
-        # Each gap is named, so the reader knows what to add.
-        for broken, missing in (
-                (dict(whole, options=whole['options'][1:]), 'doing without the feature as an option of kind eliminate'),
-                (dict(whole, options=whole['options'][:2]+whole['options'][3:]), 'standard hardware as an option of kind standard_hardware'),
-                (dict(whole, fixed=[]), 'at least one fixed constraint, and the inherited ones as a list'),
-                (dict(whole, must_do='unknown'), 'what the assembly must do'),
-                (dict(whole, decision='something else'), 'a decision naming one of the complete options'),
-                (dict(whole, reason=''), 'the reason for the decision'),
-                (dict(whole, options=whole['options'][:-1]+[dict(whole['options'][-1], access='')]),
-                 'current lacks access; a decision naming one of the complete options'),
-                (dict(whole, options=whole['options']+[dict(name='magnets', kind='magic')]),
-                 'magnets lacks a kind among eliminate, simpler_mechanism, standard_hardware, assembly_sequence, current, '
-                 'access, maintenance, consequence')):
-            record['approach'] = broken
-            self.assertEqual(preflight(record)[0], [pause+'Missing — '+missing])
-        # The current idea need not be listed. Every kind of alternative must be.
-        record['approach'] = dict(whole, options=whole['options'][:-1], decision='simpler_mechanism')
-        self.assertEqual(preflight(record)[0], [])
-        # Nobody has tried to find a flaw yet. An idea that only seems good is held.
-        for none in ([], None):
-            record['approach'] = approach(doubts=none)
-            self.assertEqual(preflight(record)[0], ['the chosen approach has no recorded critique. Argue against it as a reviewer '
-                                                    'looking for flaws would and record each objection as a doubt with its answer'])
-        # A critique that never speaks for another option, or only for the chosen one, has not tested the choice.
-        argue = ['the critique never argues for an alternative. Record at least one objection that favours a compared option '
-                 'other than the chosen one']
-        for favours in (None, 'current', 'a rivet'):
-            record['approach'] = approach(doubts=[dict(CRITIQUE, favours=favours)])
-            self.assertEqual(preflight(record)[0], argue)
-        # A doubt holds the design like a failure until it is answered and settled, exploratory work included.
-        still = 'Answer it and say whether evidence, a change or a test settles it before the next revision'
-        record['approach'] = approach(doubts=[dict(CRITIQUE), dict(doubt='Each fix has added a part')])
-        record.update(status='exploratory', experiment='Insertion coupon')
-        self.assertEqual(preflight(record)[0], ['open doubt about the approach — Each fix has added a part. '+still])
-        record['approach']['doubts'][1]['response'] = 'yes'
-        self.assertEqual(preflight(record)[0], ['open doubt about the approach — Each fix has added a part. '+still])
-        record['approach']['doubts'][1].update(response='Count parts on the coupon against the screw option', settled_by='test')
-        self.assertEqual(preflight(record)[0], [])
-        # A doubt in any shape is kept open, never dropped.
-        for loose in (record['approach']['doubts']+['is the arm needed'], 'too complex', [dict(response='fine', settled_by='evidence')],
-                      [dict(CRITIQUE, settled_by='opinion')]):
-            record['approach']['doubts'] = loose
-            self.assertEqual(len(preflight(record)[0]), 1)
-            self.assertTrue(preflight(record)[0][0].startswith('open doubt about the approach'))
-        # Exploratory work may defer the comparison. It is shown, never dropped.
-        del record['approach']
-        errors, notices, _ = preflight(record)
-        self.assertEqual(errors, [])
-        self.assertTrue(any(n.startswith(pause) for n in notices))
+    def test_thirty_approaches(self):
+        self.assertEqual(len(APPROACHES), 30)
+        with tempfile.TemporaryDirectory() as tmp:
+            m.history(Path(tmp), dict(FAILED))
+            for label, change, held, *earlier in APPROACHES:
+                with self.subTest(label):
+                    errors, notices = approach_case(change, Path(tmp) if earlier else None)
+                    self.assertEqual(len(errors), len(held), errors)
+                    for error, reason in zip(errors, held):
+                        self.assertIn(reason, error)
+        # Deferred work is shown, never dropped. An open doubt still holds it.
+        defer = APPROACHES[8][1]
+        self.assertTrue(any(n.startswith('compare ways to meet the need') for n in approach_case(defer)[1]))
+        errors, _ = approach_case(lambda r: (defer(r), r.update(approach=dict(doubts=[dict(doubt='A screw may replace the arm')]))))
+        self.assertEqual(errors, [OPEN+' — A screw may replace the arm. Answer it and say whether evidence, a change or a test '
+                                  'settles it before the next revision'])
 
     def test_roles_show_conflicting_jobs(self):
         record = snap_record()

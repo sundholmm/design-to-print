@@ -563,7 +563,8 @@ def inspect(data, artifact, stage, root, job):
                 and doubt.get('settled_by') in SETTLED):
             answered.add(doubt.get('failure'))
         else:
-            named = f" — {doubt['doubt'].strip()}" if isinstance(doubt, dict) and said(doubt.get('doubt')) else ''
+            text = doubt.get('doubt') if isinstance(doubt, dict) else doubt
+            named = f' — {text.strip()}' if said(text) else ''
             errors.append(f'open doubt about the approach{named}. Answer it and say whether evidence, a change or a test '
                           'settles it before the next revision')
     if critical and not lacking:
