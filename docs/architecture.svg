@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1040" height="264" viewBox="0 0 1040 264" role="img" aria-labelledby="title description">
   <title id="title">From an idea to a reviewed design</title>
-  <desc id="description">The assistant flags print and assembly risks before design choices and waits for your answer or dismissal. Numbered diagrams with plain-language tables lead to one reply template for missing sizes. Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. Geometry findings require decisions and evidence. Compare ledges across revisions before slicing. Missing tray paths and measured guide clearances can trigger bounded CAD revisions, fresh slices and further layer checks. Compatible parts can use different object settings on one plate. Review drying separately. Intent constrains the design. Saved Orca replay remains experimental. Matched trials can inform new coupons. You review the final plate before printing.</desc>
+  <desc id="description">The assistant flags print and assembly risks before design choices and waits for your answer or dismissal. Numbered diagrams with plain-language tables lead to one reply template for missing sizes. Codex or Claude works with SolidCraft, independent Python checks and Bambu Studio. Snap sections and motion clearance are checked before release. Geometry findings require decisions and evidence. Compare ledges across revisions before slicing. Missing tray paths and measured guide clearances can trigger bounded CAD revisions, fresh slices and further layer checks. Compatible parts can use different object settings on one plate. Review drying separately. Intent constrains the design. Saved Orca replay remains experimental. Matched trials can inform new coupons. You review the final plate before printing.</desc>
   <rect width="1040" height="264" rx="20" fill="#102c36"/>
   <g fill="none" stroke="#70969b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M197 110h40m-7-7 7 7-7 7M395 110h40m-7-7 7 7-7 7M600 110h40m-7-7 7 7-7 7M810 110h40m-7-7 7 7-7 7"/>
@@ -26,7 +26,7 @@
     <g fill="#bedaDC" font-size="18">
       <text x="110" y="148">Brief &amp; diagrams</text>
       <text x="315" y="148">Editable parts</text>
-      <text x="520" y="148">Fit &amp; ledges</text>
+      <text x="520" y="148">Snaps, fit &amp; ledges</text>
       <text x="725" y="148">Paths &amp; warnings</text>
       <text x="931" y="148">Plate &amp; drying</text>
     </g>

@@ -6,6 +6,8 @@ Use Codex or Claude to turn a description, sketch, or photo into an editable 3D 
 
 ## How it works
 
+For [snap fits](docs/reference.md#snap-interfaces), compare the width and thickness at the root and hook with the original on the same measurement planes. Both design and final checks flag missing evidence, out-of-tolerance sections and insufficient travel clearance, including on first coupons. A passing geometry check cannot establish strength.
+
 1. **Define the design.** Describe what the part should do and where it needs to fit. Your assistant groups measurements into [numbered pictures with a table below each](docs/studies.md#measurement-pictures). Copy the single reply template into chat and fill in the missing sizes in millimetres. Use `?` for unknowns.
 2. **Build and compare.** Create an editable model in SolidCraft. Compare design alternatives and keep earlier revisions so you can revisit them.
 3. **Check the model.** Your assistant checks how each ledge will build, proposes changes such as a tapered flange and [compares revisions](docs/screen.md#acting-on-findings). Each screen finding needs a decision and evidence before review can pass.

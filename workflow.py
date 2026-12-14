@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 from dtp.local import setup
-from dtp.fit import problems
+from dtp.fit import problems, snap_problems
 from dtp.slice import plate_payload
 
 from dtp.paths import ROOT
@@ -29,6 +29,7 @@ Viewing direction, visible faces, touch surfaces and protected features
 Required outcomes, ordered preferences, alternatives, decision and trial needed
 
 Classify each source as measured, derived or estimated.
+For snap interfaces record root and hook sections, travel and bending direction per docs/reference.md.
 
 | Feature | mm | Tolerance | Source | Confidence |
 |---|---|---|---|---|
@@ -127,7 +128,7 @@ def check(job, design_only=False):
     if design_only:
         if not any(p.suffix.lower()=='.stl' for p in job.iterdir()):
             return ['missing job STL']
-        return design_review(job,data,artifact)
+        return design_review(job,data,artifact) + snap_problems(data.get('fit_plan'), artifact)
     errors = [k for k in ('revision', 'plate') if not str(data.get(k) or '').strip()]
     if 'schema' in data or 'fit_plan' in data:
         if data.get('schema') != 2:

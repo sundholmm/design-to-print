@@ -116,7 +116,7 @@ EXTRA = {
         'the same orientation and process. Record physical observations separately.',
         'measure history bambu'),
     'flex': rule(
-        'Compare a longer compliant arm with a separate replaceable latch. Blend the root and '
+        'For replacement snaps measure root and hook width and thickness on named sections before CAD. Compare a longer compliant arm with a separate replaceable latch. Blend the root and '
         'limit overtravel. Choose layer direction for bending.',
         'A first snap can succeed yet lose retention after repeated use or warm storage.',
         'Check forced opening, strain, release access and retention over the required cycles. '

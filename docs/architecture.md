@@ -4,6 +4,8 @@
 
 Codex or Claude coordinates two external MCP servers. Python is an offline evidence layer with no print transport. The checkout contains the operating procedure, skills, tests and engineering guidance. The daily workspace has no Git metadata. Each jobs/NAME directory owns one plate and revision. The private local/ directory holds machine configuration and calibration history. Never include a raw status response, access code, serial or host in a report.
 
+For a declared snap interface, the design and final checks share the section and travel checks in `dtp.fit`. A mesh digest ties the record to the reviewed STL. The reviewer supplies the measured sections, checks the measurement planes and assesses bending and material. A failed trial holds that revision. See [snap interfaces](reference.md#snap-interfaces).
+
 | Producer | Output | Consumer and invariant |
 |---|---|---|
 | Brief and references | Numbered pictures with letter tables and one reply template. Answers are mapped to a feature table with datum, units, tolerance, source and confidence | Designer distinguishes measured inputs from derived values and estimates |

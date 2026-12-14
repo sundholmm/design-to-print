@@ -36,3 +36,54 @@ class FitTests(unittest.TestCase):
         self.assertTrue(self.check())
         self.plan.update(kind='pending', interfaces=[])
         self.assertTrue(self.check())
+
+
+class SnapTests(unittest.TestCase):
+    def setUp(self):
+        import hashlib
+        import tempfile
+        from pathlib import Path
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.mesh = Path(folder.name)/'part.stl'
+        self.mesh.write_bytes(b'current revision')
+        self.record = dict(basis='replacement', mesh='part.stl',
+                           sha256=hashlib.sha256(self.mesh.read_bytes()).hexdigest(),
+                           sections='sections.md', reference='original.md', flex_review='motion.md',
+                           travel_mm=.2, available_mm=.3)
+        for key in ('root_width', 'root_thickness', 'hook_width', 'hook_thickness'):
+            self.record[key] = dict(target_mm=2, cad_mm=2, tolerance_mm=.05, datum='midpoint',
+                                    source='original.md', basis='measured')
+        self.item = dict(name='Panel snap', scale=1, spec='brief.md', snap=self.record)
+        self.plan = dict(kind='coupon', interfaces=[self.item])
+
+    def check(self):
+        files = dict.fromkeys(['brief.md', 'original.md', 'motion.md', 'sections.md'], True)
+        files['part.stl'] = self.mesh
+        return problems(self.plan, files.get)
+
+    def test_scale_and_brief_alone_insufficient(self):
+        del self.item['snap']
+        self.assertIn('snap section evidence', self.check()[0])
+
+    def test_match_and_physical_failure(self):
+        self.assertEqual(self.check(), [])
+        self.item['result'] = 'failed'
+        self.assertIn('Panel snap failed physical trial', self.check())
+
+    def test_missing_inferred_and_mismatched(self):
+        for key, value in [('datum', ''), ('basis', 'estimated'), ('cad_mm', 1.1),
+                           ('source', 'missing'), ('tolerance_mm', float('nan')), ('target_mm', True)]:
+            with self.subTest(key=key):
+                row = self.record['root_thickness']
+                old = row[key]
+                row[key] = value
+                self.assertTrue(self.check())
+                row[key] = old
+
+    def test_clearance_and_stale_mesh(self):
+        self.record['available_mm'] = .1
+        self.assertTrue(self.check())
+        self.record['available_mm'] = .3
+        self.mesh.write_bytes(b'revision two')
+        self.assertTrue(self.check())

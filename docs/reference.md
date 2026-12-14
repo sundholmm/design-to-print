@@ -70,4 +70,18 @@ Schema 2 starts with an undecided fit plan. Use `{"kind":"standalone","interface
 
 For the first test use kind `coupon` with name, scale and spec. The fit check for that job covers faithful reproduction of the intended test geometry. No prior trial is required. Keep every other review and permission step. For a full part, mark dimensions resolved only after verifying all fit-critical inputs. Mark passed only after a physical trial matching the interface and process. Copy its evidence into the current private job. A failed trial, guess or absent observation keeps the full review incomplete. Explicit user acceptance of risk can be documented in limitations, never converted into a passed trial or implicit dispatch approval.
 
-The checker validates declarations and file presence. Reviewers must check coverage, source quality and correspondence to the actual print. Earlier reviews without schema or fit_plan retain legacy checks. Add schema 2 and fit_plan to reassess them on a new revision. CAD trial snapshots now require positive integer face counts for every body. Any change during a sweep needs investigation even if the body later restores.
+The checker also validates numerical snap declarations and the referenced mesh digest as described below. Reviewers must check coverage, source quality and correspondence to the actual print. Earlier reviews without schema or fit_plan retain legacy checks. Add schema 2 and fit_plan to reassess them on a new revision. CAD trial snapshots now require positive integer face counts for every body. Any change during a sweep needs investigation even if the body later restores.
+
+## Snap interfaces
+
+Use an interface named for the snap and add a `snap` object to it. Names containing the words snap, snapfit, clip or latch also trigger this check. Use the explicit object for other names and languages. Run `workflow.py design NAME` before slicing and `workflow.py check NAME` after review. The first coupon needs no earlier print. It does need a defensible target.
+
+- Use `basis` of `replacement` with a job-relative `reference` file for an existing part. Use `new` only for an original design. Record `mesh` (job-relative STL), `sha256` of that STL, `sections` and `flex_review` (job-relative evidence files).
+- Provide four records called `root_width`, `root_thickness`, `hook_width` and `hook_thickness`. Each follows this illustrative format. Use a documented comparison tolerance and leave unsupported values pending.
+
+```json
+{"target_mm": 3.2, "cad_mm": 3.19, "tolerance_mm": 0.03, "basis": "measured", "source": "measurements.md", "datum": "Across the outer flat immediately above the root blend"}
+```
+
+- Replacement dimensions must be measured. A new design may use `specified`. Record positive `travel_mm` and `available_mm` for one arm in the same direction. Document interference through motion including any fastener, free length, layer orientation, stress concentrations, insertion force and recovery checks. Compare with the last failure. Mark the interface `result` as `failed` if a trial fails.
+- The checker compares declared dimensions and travel. It cannot infer an undeclared mechanism, measure the STL for you, validate an assertion about a reference, or prove that a clip will survive. An unresolved replacement can be explored in separate CAD and analysis slices. Hold printing until the evidence is reconciled.
