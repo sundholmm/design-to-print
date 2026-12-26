@@ -1,6 +1,6 @@
 # Design to print
 
-Keep README.md current with every user-facing change. Write it for a person who wants to print a part: what the system does, setup, how a job goes, updates and help. Leave out commands and documents only the assistant or a developer uses. Review docs/architecture.svg and docs/architecture.md whenever the workflow changes, and update them in the same commit when affected.
+Keep README.md current with every user-facing change. Write it for a hobbyist who wants to print a part: what it is, how it works, how to try it and answers to common questions. Leave out commands and documents only the assistant or a developer uses. Review docs/overview.svg, docs/architecture.svg and docs/architecture.md whenever the workflow changes, and update them in the same commit when affected.
 
 In the development checkout, check `git config --local --bool dtp.autoPushMain`. When enabled, automatically commit completed task changes after verification and push them to `origin/main` unless the user directs otherwise. Exclude unrelated edits and private data. Fetch first, use fast-forward updates only, and report conflicts or failed checks.
 
@@ -145,4 +145,4 @@ When comparing lettering, thin details or outline changes, use the actual job me
 
 ## Setup and credentials
 
-For getting started follow .agents/skills/getting-started/SKILL.md. Use the user's client for live checks. Never read or echo local/connection.json or request credentials in chat. Leave LAN Only, Developer Mode and SolidCraft's Let agents connect permission to the user.
+For getting started follow .agents/skills/getting-started/SKILL.md. Use the user's client for live checks. Never read or echo local/connection.json or request credentials in chat. Leave LAN Only, Developer Mode and SolidCraft's Let AI agents connect permission to the user.

@@ -200,7 +200,7 @@ def probe(port):
                     return 'app connected'
     except (OSError, ValueError, subprocess.SubprocessError, KeyError, TypeError, IndexError):
         pass
-    return 'unconfirmed — open SolidCraft, enable Let agents connect and check the port'
+    return 'unconfirmed — open SolidCraft, enable Let AI agents connect and check the port'
 
 
 def diagnostics(root):
@@ -213,7 +213,7 @@ def diagnostics(root):
             states[client] = 'unreadable'
     return dict(preview_environment=preview_python(root).is_file(),
                 node_recommendation='Node 24 for Bambu MCP',
-                solidcraft_live_hint='Open SolidCraft, enable Let agents connect and run doctor --solidcraft-port PORT',
+                solidcraft_live_hint='Open SolidCraft, enable Let AI agents connect and run doctor --solidcraft-port PORT',
                 codex=bool(shutil.which('codex') or Path('/Applications/Codex.app').exists()),
                 claude_code=bool(shutil.which('claude')),
                 claude_desktop=Path('/Applications/Claude.app').exists(),
@@ -242,7 +242,7 @@ def wizard(root):
                 continue
             port = None
             if server == 'solidcraft':
-                print('For the open app, enable Let agents connect in SolidCraft.')
+                print('For the open app, enable Let AI agents connect in SolidCraft.')
                 answer = input('Port shown by SolidCraft (blank for headless) ').strip()
                 if answer:
                     port = int(answer)

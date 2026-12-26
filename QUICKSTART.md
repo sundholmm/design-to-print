@@ -72,7 +72,7 @@ Restart the client, then check it.
 
 ### SolidCraft
 
-To let a client work with the open app, enable **Let agents connect** manually in SolidCraft. Enter the port shown by your app when the wizard asks. A blank port selects headless mode. Test the live connection with `python3 -m dtp doctor --solidcraft-port PORT`, replacing PORT with that number. Look for **app connected**. If unconfirmed, check permissions, the port and whether the app is running. After client restart ask for SolidCraft version and documents. Confirm the intended copy before editing. The new server entry allows the jobs folder for exports.
+To let a client work with the open app, enable **Let AI agents connect** manually in SolidCraft, under Preferences → Assistant → Agents through MCP. Enter the port shown by your app when the wizard asks. A blank port selects headless mode. Test the live connection with `python3 -m dtp doctor --solidcraft-port PORT`, replacing PORT with that number. Look for **app connected**. If unconfirmed, check permissions, the port and whether the app is running. After client restart ask for SolidCraft version and documents. Confirm the intended copy before editing. The new server entry allows the jobs folder for exports.
 
 ### Bambu server
 

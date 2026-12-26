@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="270" viewBox="0 0 1260 270" role="img" aria-labelledby="title description">
+  <title id="title">From an idea to a printed part in five steps</title>
+  <desc id="description">One. Describe your idea with words, photos or a sketch. Two. Measure: the assistant shows you what to measure. Three. Watch the part being modeled live in SolidCraft. Four. Say yes after the part is checked and sliced for you. Five. Beep beep, your printer starts. Afterwards you tell the assistant how the print went, and the next part gets better.</desc>
+  <rect width="1260" height="270" rx="20" fill="#102c36"/>
+  <g fill="none" stroke="#70969b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M212 62h80m-7-7 7 7-7 7M464 62h80m-7-7 7 7-7 7M716 62h80m-7-7 7 7-7 7M968 62h80m-7-7 7 7-7 7"/>
+    <path stroke="#f1bc64" d="M1134 186v12q0 12-12 12H138q-12 0-12-12v-12m-7 7 7-7 7 7"/>
+  </g>
+  <g fill="none" stroke="#77e0ce" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(126 62) scale(1.25) translate(-110 -55)">
+      <path d="M91 32h38a7 7 0 0 1 7 7v21a7 7 0 0 1-7 7h-17l-15 11V67h-6a7 7 0 0 1-7-7V39a7 7 0 0 1 7-7zM97 46h25M97 55h15"/>
+    </g>
+    <g transform="translate(378 62)">
+      <rect x="-36" y="2" width="72" height="30" rx="5"/>
+      <circle cx="-18" cy="17" r="5"/>
+      <circle cx="18" cy="17" r="5"/>
+      <path d="M-36 -32v20M36 -32v20M-36 -22h20M36 -22h-20M-28 -28l-8 6 8 6M28 -28l8 6-8 6"/>
+    </g>
+    <g transform="translate(630 62) scale(1.25) translate(-315 -53)">
+      <path d="M315 27l24 13v26l-24 13-24-13V40zM291 40l24 13 24-13m-24 13v26M303 34l24 13v12"/>
+    </g>
+    <circle cx="882" cy="62" r="31" fill="#77e0ce"/>
+    <path stroke="#102c36" stroke-width="5" d="M867 62l10 10 20-21"/>
+    <g transform="translate(1134 62) scale(1.25) translate(-1135 -53)">
+      <path d="M1109 78V29h52v49M1109 40h52M1127 40v9h16v-9M1135 49v6M1103 78h64M1123 78V66h24v12"/>
+    </g>
+    <path stroke="#f1bc64" d="M1180 28a10 10 0 0 1 0 18M1189 20a19 19 0 0 1 0 34"/>
+  </g>
+  <circle cx="378" cy="40" r="13" fill="#f1bc64"/>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <text x="378" y="46" font-size="17" font-weight="bold" fill="#102c36">A</text>
+    <g fill="#f3f8f6" font-size="23" font-weight="bold">
+      <text x="126" y="136">1. Describe</text>
+      <text x="378" y="136">2. Measure</text>
+      <text x="630" y="136">3. Watch</text>
+      <text x="882" y="136">4. Say yes</text>
+      <text x="1134" y="136">5. Beep beep</text>
+    </g>
+    <g fill="#bedadc" font-size="17">
+      <text x="126" y="166">Words, photos or a sketch</text>
+      <text x="378" y="166">It shows you what to measure</text>
+      <text x="630" y="166">Modeled live in SolidCraft</text>
+      <text x="882" y="166">Checked and sliced for you</text>
+      <text x="1134" y="166">Your printer starts</text>
+    </g>
+    <text x="630" y="244" font-size="17" font-weight="bold" fill="#f1bc64">Tell it how the print went, and your next part gets better</text>
+  </g>
+</svg>
