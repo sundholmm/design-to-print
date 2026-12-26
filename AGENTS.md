@@ -45,7 +45,7 @@ Use this workflow for physical design jobs in this project. Keep private data in
 
 ### 1. Start the job
 
-Run python3 workflow.py init NAME for a new job. Read local/profile.json. Check live MCP availability, SolidCraft version and active document, Bambu Studio version, nozzle, plate and material. Use read-only status if authorized. If the solidcraft or bambu-printer server is missing from the session, or the design-to-print tools are reachable neither as a server nor from the shell, stop before planning. Name what is missing, point to the matching step in QUICKSTART.md and resume when the user confirms the setup. A server that is present but cannot reach its app or the printer is recorded as an uncertainty. Never substitute another machine preset.
+Run python3 workflow.py init NAME for a new job. It lists earlier prints without a saved result. Clear that list as described under Lessons before planning, then read python3 -m dtp lessons list for the feature types and material at hand. Read local/profile.json. Check live MCP availability, SolidCraft version and active document, Bambu Studio version, nozzle, plate and material. Use read-only status if authorized. If the solidcraft or bambu-printer server is missing from the session, or the design-to-print tools are reachable neither as a server nor from the shell, stop before planning. Name what is missing, point to the matching step in QUICKSTART.md and resume when the user confirms the setup. A server that is present but cannot reach its app or the printer is recorded as an uncertainty. Never substitute another machine preset.
 
 ### 2. Plan before CAD
 
@@ -121,7 +121,17 @@ Fill review.json with relative evidence paths inside the job, using real reports
 
 ### 7. Deliver
 
-Stop at delivery by default. Before any dispatch require explicit approval for that revision, plate, material and printer. Recheck digest, the workflow.py check result, live readiness, empty bed and filament. Never dispatch a full functional part with missing, stale, failed or mismatched mechanical evidence as a normal release. The review tools never dispatch. Never interrupt another job. Monitor only on request. Record observations, measured fit and corrections in the job and local calibration history. Share only explicitly selected, sanitized examples.
+Stop at delivery by default. Before any dispatch require explicit approval for that revision, plate, material and printer. Recheck digest, the workflow.py check result, live readiness, empty bed and filament. Never dispatch a full functional part with missing, stale, failed or mismatched mechanical evidence as a normal release. The review tools never dispatch. Never interrupt another job. Monitor only on request. When the printer accepts a job run python3 -m dtp lessons save JOB sent with the printed slice. Record observations, measured fit and corrections in the job and save the result as described under Lessons. Share only explicitly selected, sanitized examples.
+
+## Lessons
+
+Saving what a print taught is the assistant's work. Never ask the user to do it or to approve it.
+
+- When the user says how a print went, even in passing, save it in the same turn with python3 -m dtp lessons save or dtp_lessons, good or bad. A part that works but needed a change is `partial` or `failed` for the first revision and `worked` for the next.
+- Take feature type, governing sizes, material and process from the job. Leave unknowns empty. Write facts as conditions and an outcome, without part names. State what was not tested. One result per feature type.
+- For a broken or failed loaded feature also run mechanics fail, which holds the revision. See Snap fits.
+- For earlier prints without a result, read the job notes first. Save a result they state. Mark a slice that was never printed `not_printed`. If a print has no stated result ask one short question that can be skipped, and save `skipped` if the user passes. Never ask again.
+- A saved result informs later parts. It is never a passed trial.
 
 ## Snap fits
 

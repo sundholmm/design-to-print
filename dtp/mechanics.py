@@ -764,6 +764,12 @@ def inspect(data, artifact, stage, root, job):
                 errors.append(f'{fid} needs insertion force, recovery and retention checked separately in a matching trial{reason}')
 
     if root is not None and critical:
+        from . import lessons
+        try:
+            notices.extend(lessons.notices(root, [f.get('kind') for f in critical], bool(interfaces) or any(
+                {'locate', 'retain'} & set(f['roles']) for f in critical if isinstance(f.get('roles'), list))))
+        except (OSError, ValueError, TypeError, sqlite3.Error):
+            notices.append('Earlier print results unreadable')
         try:
             earlier = history(root)
         except (OSError, ValueError, sqlite3.Error):

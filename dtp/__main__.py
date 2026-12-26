@@ -19,6 +19,9 @@ def main():
     if sys.argv[1:2] == ['mechanics']:
         from . import mechanics
         return mechanics.main(sys.argv[2:])
+    if sys.argv[1:2] == ['lessons']:
+        from . import lessons
+        return lessons.main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
     for name in ('setup', 'history', 'setup-printer', 'setup-lan', 'wizard'):
@@ -30,6 +33,7 @@ def main():
     rank = commands.add_parser('rank', help='Compare reviewer observations in a JSON file')
     rank.add_argument('file', type=Path)
     commands.add_parser('mechanics', help='Force and print orientation review. See python3 -m dtp mechanics --help')
+    commands.add_parser('lessons', help='What earlier prints taught. See python3 -m dtp lessons --help')
     lookup = commands.add_parser('find-job', help='Find job names in daily and development workspaces')
     lookup.add_argument('query')
     lookup.add_argument('--workspace', type=Path)

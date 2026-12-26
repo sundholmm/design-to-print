@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT, find_jobs
 from dtp.integrations import preview_python
 
-from dtp import studio, local, onboard, quality, drying, choices, engineering, mechanics
+from dtp import studio, local, onboard, quality, drying, choices, engineering, mechanics, lessons
 import workflow
 
 def offline_tool(name,description,required,properties):
@@ -36,6 +36,13 @@ TOOLS = [
                                  facts={'type':'array','items':STRING},hypotheses={'type':'array','items':STRING},
                                  sides={'type':'integer','enum':[1,2]},
                                  **{k:NUMBER for k in ('opening','span','seated','clearance','contact','tip','tip_clearance')})),
+    offline_tool('dtp_lessons','What earlier prints taught, by feature type and conditions. save stores a result as soon as the user reports it, '
+                 'or sent when a print starts. Leave out part names. Material and process come from the slice when left out. '
+                 'list finds results by kind and material. pending lists prints without a saved result. Never a pass, never prints.',
+                 ['action'],dict(action={'type':'string','enum':['save','list','pending']},job=STRING,
+                                 result={'type':'string','enum':list(lessons.RESULTS)},kind={'type':'string','enum':list(lessons.TYPES)},
+                                 facts={'type':'array','items':STRING},sizes={'type':'object','additionalProperties':NUMBER},
+                                 slice_file=STRING,feature=STRING,material=STRING,process=STRING)),
     offline_tool('dtp_engineering','Calculate clearance stacks, beam estimates, alternative costs or archive estimates. '
                  'Supply inputs per docs/offline.md. No strength or fit certification.',
                  ['action','inputs'],dict(action={'type':'string','enum':['fit','beam','compare','archives']},
@@ -337,6 +344,16 @@ def mechanics_tool(action, record=None, job=None, feature=None, kind=None, facts
     raise ValueError
 
 
+def lessons_tool(action, **given):
+    allowed = dict(save={'job','result','kind','facts','sizes','slice_file','feature','material','process'},
+                   list={'kind','material'},pending=set())[action]
+    if set(given)-allowed:
+        raise ValueError
+    if action == 'save':
+        return lessons.save(ROOT,given.pop('job'),given.pop('result'),**given)
+    return lessons.listed(ROOT,**given) if action == 'list' else lessons.pending(ROOT)
+
+
 def call(name, args):
     if name == 'dtp_review':
         if set(args) != {'job','stage'} or not re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*',args['job']):
@@ -344,6 +361,8 @@ def call(name, args):
         return [text(json.dumps(workflow.report(ROOT/'jobs'/args['job'],args['stage'])))]
     if name == 'dtp_mechanics':
         return [text(json.dumps(mechanics_tool(**args),allow_nan=False))]
+    if name == 'dtp_lessons':
+        return [text(json.dumps(lessons_tool(**args),allow_nan=False))]
     if name=='dtp_engineering':
         operations = dict(beam=engineering.beam,fit=engineering.fit,compare=engineering.compare,
                           archives=engineering.archive_cost)

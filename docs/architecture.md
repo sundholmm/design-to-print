@@ -32,6 +32,8 @@ Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCr
 
 Failures are stored in the private history by feature type, layer alignment and strain. No lookup reads a job name.
 
+`dtp.lessons` stores every other print result in the same private database, good or bad, with its feature type, sizes, material and process. Preflight shows matching results as notes. They never pass or hold a review. A new job lists prints that still lack a result.
+
 ## Boundaries
 
 - `dtp.integrations` locates the CAD CLI, the Studio executable, the preset catalogue and the preview interpreter. A path on disk says nothing about an active MCP connection.

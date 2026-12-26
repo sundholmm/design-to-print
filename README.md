@@ -27,7 +27,7 @@ Design to Print gives the assistant a procedure to follow and tools to check its
 - **It measures before it models.** The assistant asks for the sizes it needs with lettered pictures and one reply template. It does not guess mating dimensions from a photo.
 - **It plans the print before the shape.** Forces, bed face and print orientation are decided before CAD, because a part can slice cleanly and still split along its layers the first time it is used.
 - **It shows evidence.** A check passes only with a measured model, a screened mesh or the actual sliced toolpaths behind it. Everything else stays pending and visible.
-- **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part.
+- **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part. Say how a print went and the assistant saves it. You have nothing to fill in.
 - **It argues against its own idea first.** Before modeling, the assistant asks whether the feature is needed at all, compares simpler alternatives and answers the objections to the idea it chose.
 - **You stay in control.** Nothing prints, heats or changes an open design without your explicit approval. Your files stay on your computer.
 
@@ -118,6 +118,7 @@ Each job keeps its brief, native CAD, STEP and STL files, slicer project, sliced
 | `python3 workflow.py preflight NAME` | Checks loads and print orientation before modeling |
 | `python3 workflow.py design NAME` | Lists unresolved design findings before slicing |
 | `python3 workflow.py check NAME` | Runs the final review before you approve a print |
+| `python3 -m dtp lessons list` | Shows what earlier prints taught |
 | `python3 -m dtp find-job FRAGMENT` | Finds earlier jobs by part of their name |
 
 Your assistant runs the same checks through its tools, so you rarely need to type these yourself.

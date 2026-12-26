@@ -173,6 +173,31 @@ A fracture flush along a layer is consistent with root bending opening a layer i
 
 An earlier failure under similar conditions also reopens the [approach](#question-the-approach). After the comparison is cited, the failure must be answered there as a doubt with its `failure` id. This applies from the first failure and to coupons.
 
+## After every print
+
+Good results teach as much as failures. The assistant saves both when the user says how a print went.
+
+```sh
+python3 -m dtp lessons save lid-r2 worked --kind fit \
+  --fact "Plain bore seats and lifts off by hand" \
+  --size bore=40.4 --size rim=40.0 --slice lid-r2.gcode.3mf
+python3 -m dtp lessons list --kind fit --material ABS
+python3 -m dtp lessons pending
+```
+
+| Result | Meaning |
+|---|---|
+| `sent` | The printer accepted the job. It stays pending until a result follows |
+| `worked`, `partial`, `failed` | What was observed. At least one fact is required |
+| `not_printed` | The slice was never printed |
+| `skipped` | The user chose not to say |
+
+Kinds are the feature types above plus `fit`, `seal`, `surface` and `whole`. Material and process are read from the slice when it names a single filament. With `--feature` the layer alignment comes from the selected pose.
+
+Preflight shows up to five earlier results for the same feature types. Fit and seal results also appear for any part with a mating interface, or a feature that locates or retains. They inform only. They never pass a trial or hold a job. Use `mechanics fail` for a failure that must hold later parts.
+
+`workflow.py init` lists prints marked `sent` without a result, and jobs sliced in the last 14 days with nothing saved since. A slice does not show that a part was printed, so the assistant reads the job notes before asking. The client equivalent is `dtp_lessons`.
+
 ## Exceptions
 
 When the governing instructions allow the user to accept a risk, record it in `exceptions` with the exact `revision`, `plate` and slice `sha256`, a reason and an evidence file. The check prints it as a note. The missing or failed evidence stays listed and the result stays incomplete. An exception for another revision, plate or slice is an error. Nothing here dispatches a print.

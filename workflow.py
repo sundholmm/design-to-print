@@ -260,6 +260,10 @@ if __name__ == '__main__':
         if args.action == 'init':
             init(job)
             print(job)
+            from dtp import lessons
+            waiting = lessons.pending(ROOT)
+            if waiting['printed'] or waiting['sliced']:
+                print('Prints or slices without a saved result: ' + json.dumps(waiting))
         else:
             result = report(job, args.action)
             for note in result['notices']:
