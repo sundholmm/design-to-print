@@ -10,61 +10,36 @@
 
 Design to Print lets Codex or Claude take a part from a description, sketch or photo to an editable CAD model and a reviewed slice. It is for people who 3D print parts that have to fit and work, and who would rather find the problem on screen than in a failed print.
 
-You talk to your assistant in plain language.
-
-> I want to make a part that mounts on existing hardware. Here are two photos. Ask me for the measurements you need, show me a measured model and a small test piece, and stop before printing.
-
 ![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision](docs/architecture.svg)
 
-[What it feels like](#what-it-feels-like) · [Why](#why) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Updates and backup](#updates-and-backup)
+## How it works
 
-## What it feels like
+1. **Describe your idea.** Write in plain language and add photos or a sketch.
 
-### Send photos, get a picture that shows what to measure
+   > I want to make a part that mounts on existing hardware. Here are two photos. Ask me for the measurements you need, show me a measured model and a small test piece, and stop before printing.
 
-You do not have to work out which sizes matter. Send photos of your idea or the place it has to fit. The assistant answers with a picture that has a lettered arrow for each size it needs.
+2. **Measure what the picture shows.** The assistant sends back a picture with a lettered arrow for each size it needs, and explains every letter.
 
-![Example with a wall plate from the front and the side. Arrow A marks the overall width, B the distance between the hole centres, C the hole diameter and D the plate thickness](docs/measure-example.svg)
+   ![Example with a wall plate from the front and the side. Arrow A marks the overall width, B the distance between the hole centres, C the hole diameter and D the plate thickness](docs/measure-example.svg)
 
-| Letter | What to measure |
-|---|---|
-| A | Full width of the plate, from outer edge to outer edge |
-| B | Centre of the left hole to the centre of the right hole |
-| C | Width of one hole, from edge to edge |
-| D | Thickness of the plate, from front to back |
+   Copy the template, fill in the millimetres and send it back. Use `?` for anything you cannot measure.
 
-It also gives you a template. Copy it, fill in the millimetres and send it back. Use `?` for anything you cannot measure.
+   ```text
+   A =
 
-```text
-A =
+   B =
 
-B =
+   C =
 
-C =
+   D =
+   ```
 
-D =
-```
+3. **Watch it being modeled.** Keep SolidCraft open and see the part appear step by step. Say what you want changed. The assistant first questions its own idea, compares simpler ones and works out which way to print the part so it does not split along its layers.
+4. **See the checks.** The assistant looks for thin walls, overhangs and weak spots, chooses the print settings and checks the sliced result in Bambu Studio. You see the preview, print time, material use and any concerns. If a fit is uncertain, it offers a small test piece first.
+5. **Say yes and it prints.** Nothing prints or heats until you approve.
+6. **Tell it how the print went.** The assistant remembers what worked and what did not, and uses it for your next parts.
 
-### Watch your idea being modeled
-
-Keep SolidCraft open and watch the part appear step by step while the assistant builds it. Say what you want changed in plain language. To turn on the live view, see [SolidCraft in the setup guide](QUICKSTART.md#solidcraft).
-
-### Say yes and it prints
-
-The assistant chooses the print direction, layer height, walls, infill and supports for your part, printer and filament, then checks the result in Bambu Studio. You see the preview, the print time and any concerns. The printer starts only after you approve.
-
-## Why
-
-An AI assistant can draw a plausible part in minutes. Whether that part fits, prints cleanly and survives use is a different question, and every wrong answer costs hours of printing and a spool of filament.
-
-Design to Print gives the assistant a procedure to follow and tools to check its own work.
-
-- **It measures before it models.** It asks you for the sizes that matter and does not guess mating dimensions from a photo.
-- **It plans the print before the shape.** Forces, bed face and print orientation are decided before CAD, because a part can slice cleanly and still split along its layers the first time it is used.
-- **It shows evidence.** A check passes only with a measured model, a screened mesh or the actual sliced toolpaths behind it. Everything else stays pending and visible.
-- **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part. Say how a print went and the assistant saves it. You have nothing to fill in.
-- **It argues against its own idea first.** Before modeling, the assistant asks whether the feature is needed at all, compares simpler alternatives and answers the objections to the idea it chose.
-- **You stay in control.** Nothing prints, heats or changes an open design without your explicit approval. Your files stay on your computer.
+Every job is saved on your computer in `~/DesignToPrint/jobs/`, with the CAD model, print files and notes.
 
 ## Quick start
 
