@@ -44,7 +44,13 @@ It is for hobbyists who want a part that works, without learning CAD and slicing
    D =
    ```
 
-3. **Watch it being modeled.** Keep SolidCraft open and the part appears step by step. Ask for changes in plain language. Before it models, the assistant argues against its own idea, compares simpler ones and decides which way the part should lie on the printer bed, so it does not split along its layers in use. You end up with a real CAD model that you can edit.
+3. **Watch it being modeled.** Keep SolidCraft open and the part appears step by step. Ask for changes in plain language and the model follows.
+
+   <img width="800" src="docs/modeling-example.gif" alt="Animation of a part being modeled. Four measurements become a plate with rounded corners. A hook is drawn from the side, pulled into a solid and blended into the plate, and two screw holes are added. Then the hook grows longer and a second hook appears on request, and the finished part turns around">
+
+   *Example, shown faster than real time: a wall hook built from the four measurements above, then changed by asking.*
+
+   Before it models, the assistant argues against its own idea, compares simpler ones and decides which way the part should lie on the printer bed, so it does not split along its layers in use. You end up with a real CAD model that you can edit.
 
 4. **Say yes.** The assistant picks the print settings for your printer and filament and slices the part in Bambu Studio. It checks the model and the sliced result for thin walls, overhangs, weak spots, and seams or supports on visible faces. You see the preview, the print time, the material use and anything it is unsure about. If a fit is uncertain, it offers a small test piece first.
 
