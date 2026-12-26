@@ -14,9 +14,9 @@ You talk to your assistant in plain language.
 
 The assistant asks for the measurements, builds the model in SolidCraft, checks it, slices it in Bambu Studio and shows you what it found. Nothing prints until you approve.
 
-[![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision](docs/architecture.svg)](docs/architecture.md)
+![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision](docs/architecture.svg)
 
-[Why](#why) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Documentation](#documentation)
+[Why](#why) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Updates and backup](#updates-and-backup)
 
 ## Why
 
@@ -65,23 +65,17 @@ cd ~/DesignToPrint
 
 ### Connect the tools
 
-The assistant reaches CAD, the slicer and the printer through three MCP servers. The installer shows each entry before it adds it to your client. Say yes to all three.
+The installer offers to connect your assistant to three tools. Say yes to all three.
 
-| Server | What the assistant does with it | Where it comes from |
-|---|---|---|
-| `solidcraft` | Builds, measures and exports the model | The command-line tool inside the SolidCraft app |
-| `bambu-printer` | Slices, inspects the sliced file and reads printer status | [bambu-printer-mcp](https://github.com/DMontgomery40/bambu-printer-mcp), a third-party package the installer pins and starts with npx |
-| `design-to-print` | Runs the review gate, the geometry screen and the other checks in this repository | `client_bridge.py` in your workspace |
+| Tool | What the assistant does with it |
+|---|---|
+| `solidcraft` | Builds, measures and exports the model |
+| `bambu-printer` | Slices, inspects the sliced file and reads printer status |
+| `design-to-print` | Checks the design and the slice before you approve a print |
 
-To add a server later, preview the entry from your workspace and repeat the command with `--apply`. Clients are `codex`, `claude-code` and `claude-desktop`.
+Restart your assistant afterwards. To add a tool you skipped, run `./install.sh` in `~/DesignToPrint` again. If one is missing when you start a job, the assistant stops and tells you which.
 
-```sh
-python3 -m dtp configure claude-code solidcraft
-```
-
-Restart your client afterwards. `python3 -m dtp doctor` lists the servers each client has under `configured_entries`. If a server is missing when you start a job, the assistant stops and points you to the setup step.
-
-The printer server can control hardware. Read [its source](https://github.com/DMontgomery40/bambu-printer-mcp) before you enable it and keep tool approvals on in your client.
+`bambu-printer` is a [third-party package](https://github.com/DMontgomery40/bambu-printer-mcp) that can control your printer. Review it before you connect it and keep tool approvals on in your assistant.
 
 ### Start your first part
 
@@ -109,55 +103,20 @@ Printing happens only when you approve that exact revision, plate, material and 
 
 Each job keeps its brief, native CAD, STEP and STL files, slicer project, sliced file and review notes in `jobs/NAME/` in your workspace.
 
-### Commands you will use
+## Updates and backup
 
-| Command | What it does |
-|---|---|
-| `python3 -m dtp doctor` | Shows what is installed, which servers each client has and whether Studio can export in this session |
-| `python3 workflow.py init NAME` | Starts a new job |
-| `python3 workflow.py preflight NAME` | Checks loads and print orientation before modeling |
-| `python3 workflow.py design NAME` | Lists unresolved design findings before slicing |
-| `python3 workflow.py check NAME` | Runs the final review before you approve a print |
-| `python3 -m dtp lessons list` | Shows what earlier prints taught |
-| `python3 -m dtp find-job FRAGMENT` | Finds earlier jobs by part of their name |
+Close your assistant, then run this in the `design-to-print` folder you cloned.
 
-Your assistant runs the same checks through its tools, so you rarely need to type these yourself.
+```sh
+git pull
+./install.sh --update
+```
 
-## Documentation
+Your parts and settings are not touched. They live only on your computer, so back up `jobs/` and `local/` in `~/DesignToPrint` yourself. Keep the backup private, because `local/` can hold your printer's access code.
 
-| Topic | Read |
-|---|---|
-| Apps, client setup and printer connection | [Setup guide](QUICKSTART.md) |
-| How the assistant designs for a good print | [Print quality](docs/quality.md) |
-| Loads, layer direction and print orientation | [Force and orientation review](docs/mechanics.md) |
-| Six lessons for functional parts and where each is checked | [Engineering lessons](docs/lessons.md) |
-| Thin walls, overhangs and build directions | [Geometry screen](docs/screen.md) |
-| Photo measurements, tolerances, costs and shared plates | [Design and plate studies](docs/offline.md) |
-| Workspace, updates, rollback and private files | [Workspace and privacy](docs/workspace.md) |
-| Records, fit plans and snap interfaces | [Technical reference](docs/reference.md) |
-| Components and trust boundaries | [Architecture](docs/architecture.md) |
-| What comes next | [Roadmap](ROADMAP.md) |
-
-The full procedure your assistant follows is in [AGENTS.md](AGENTS.md).
-
-## Contributing and help
+## Help
 
 Report a problem or ask a question in [GitHub issues](https://github.com/sundholmm/design-to-print/issues). Leave out photos, measurements and printer details you want to keep private.
-
-To work on the code, clone the repository and run the tests from its root.
-
-```sh
-python3 -m unittest -v
-```
-
-For the full suite including the visual comparisons, install the preview environment once.
-
-```sh
-./install.sh --previews
-local/preview-env/bin/python -m unittest -v
-```
-
-Keep changes generic. A check or a stored learning describes a feature type and its conditions, never a named part. See [development checks](docs/workspace.md#development-checks).
 
 ## License
 

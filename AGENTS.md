@@ -1,6 +1,6 @@
 # Design to print
 
-Keep README.md current with every user-facing change. Review docs/architecture.svg and docs/architecture.md whenever the workflow changes, and update them in the same commit when affected.
+Keep README.md current with every user-facing change. Write it for a person who wants to print a part: what the system does, setup, how a job goes, updates and help. Leave out commands and documents only the assistant or a developer uses. Review docs/architecture.svg and docs/architecture.md whenever the workflow changes, and update them in the same commit when affected.
 
 In the development checkout, check `git config --local --bool dtp.autoPushMain`. When enabled, automatically commit completed task changes after verification and push them to `origin/main` unless the user directs otherwise. Exclude unrelated edits and private data. Fetch first, use fast-forward updates only, and report conflicts or failed checks.
 

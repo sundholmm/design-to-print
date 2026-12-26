@@ -80,16 +80,10 @@ Review [the server](https://github.com/DMontgomery40/bambu-printer-mcp) before e
 
 After client restart ask “List the Bambu tools and read status only. Report nozzle and material types without identifiers. Do not upload, change settings or print.” If unreachable, retry once, check macOS Local Network permission and confirm the computer and printer share the intended network. Never infer dispatch readiness from connectivity.
 
-### Design to Print
-
-The design-to-print server offers dtp_guide, dtp_doctor, [dtp_quality and dtp_rank](docs/quality.md), [dtp_screen](docs/screen.md), [dtp_improve](docs/improve.md), dtp_compare and [dtp_experiment](docs/experiments.md). The last tool can run local Studio slices when explicitly requested. It does not expose a shell or print commands. Only approve sharing outputs you intend the client to see.
-
-For a visual comparison follow [Compare details](docs/previews.md). Try asking “Compare 0.42 and 0.32 mm lines on my part at a height through the thin detail. Show the PNG.”
-
 ## 5. Start your own project
 
 The system ships no sample parts, so the first job is your own.
 
 > Start a fresh revision for this part. Use the attached photos, ask for missing fit measurements, and show a measured model and a full-scale test coupon. Prepare a slice only with confirmed settings. Stop before printing.
 
-Keep personal jobs and calibration history in jobs/ and local/. See the [review procedure](AGENTS.md). Explicit approval is required for every physical print.
+Keep personal jobs and calibration history in jobs/ and local/. Explicit approval is required for every physical print.

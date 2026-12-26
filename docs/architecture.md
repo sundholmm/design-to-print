@@ -40,7 +40,7 @@ Failures are stored in the private history by feature type, layer alignment and 
 - `dtp.studio` is the only way Studio is started. On macOS it refuses to launch under the Codex sandbox before a process is created. Reading existing archives needs no Studio.
 - Only the separate Bambu server talks to the printer. The launcher in `client_bridge.py` reads the private LAN settings when it starts that server, checks file permissions, compares the saved model with the active profile and passes the settings through the child process environment.
 - Job lookup reads the daily root and the current root. It never redirects writes.
-- The [Orca reader](orcaslicer.md) reads saved archives and returns pending evidence.
+- The experimental Orca reader, `dtp.orca`, reads saved archives and returns pending evidence.
 - The drying planner reads a four-slot snapshot and reports blockers. It never starts hardware.
 - The path viewer writes a local HTML projection of commanded lines.
 
