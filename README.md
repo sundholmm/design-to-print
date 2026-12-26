@@ -6,17 +6,52 @@
   <a href="https://github.com/sundholmm/design-to-print/actions/workflows/offline.yml"><img src="https://github.com/sundholmm/design-to-print/actions/workflows/offline.yml/badge.svg" alt="Tests"></a>
 </p>
 
+**Describe your idea, watch it take shape in SolidCraft, say yes, and *beep beep*, your printer starts.** No CAD skills needed and no print settings to learn.
+
 Design to Print lets Codex or Claude take a part from a description, sketch or photo to an editable CAD model and a reviewed slice. It is for people who 3D print parts that have to fit and work, and who would rather find the problem on screen than in a failed print.
 
 You talk to your assistant in plain language.
 
 > I want to make a part that mounts on existing hardware. Here are two photos. Ask me for the measurements you need, show me a measured model and a small test piece, and stop before printing.
 
-The assistant asks for the measurements, builds the model in SolidCraft, checks it, slices it in Bambu Studio and shows you what it found. Nothing prints until you approve.
-
 ![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision](docs/architecture.svg)
 
-[Why](#why) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Updates and backup](#updates-and-backup)
+[What it feels like](#what-it-feels-like) · [Why](#why) · [Quick start](#quick-start) · [How a job goes](#how-a-job-goes) · [Updates and backup](#updates-and-backup)
+
+## What it feels like
+
+### Send photos, get a picture that shows what to measure
+
+You do not have to work out which sizes matter. Send photos of your idea or the place it has to fit. The assistant answers with a picture that has a lettered arrow for each size it needs.
+
+![Example with a wall plate from the front and the side. Arrow A marks the overall width, B the distance between the hole centres, C the hole diameter and D the plate thickness](docs/measure-example.svg)
+
+| Letter | What to measure |
+|---|---|
+| A | Full width of the plate, from outer edge to outer edge |
+| B | Centre of the left hole to the centre of the right hole |
+| C | Width of one hole, from edge to edge |
+| D | Thickness of the plate, from front to back |
+
+It also gives you a template. Copy it, fill in the millimetres and send it back. Use `?` for anything you cannot measure.
+
+```text
+A =
+
+B =
+
+C =
+
+D =
+```
+
+### Watch your idea being modeled
+
+Keep SolidCraft open and watch the part appear step by step while the assistant builds it. Say what you want changed in plain language. To turn on the live view, see [SolidCraft in the setup guide](QUICKSTART.md#solidcraft).
+
+### Say yes and it prints
+
+The assistant chooses the print direction, layer height, walls, infill and supports for your part, printer and filament, then checks the result in Bambu Studio. You see the preview, the print time and any concerns. The printer starts only after you approve.
 
 ## Why
 
@@ -24,7 +59,7 @@ An AI assistant can draw a plausible part in minutes. Whether that part fits, pr
 
 Design to Print gives the assistant a procedure to follow and tools to check its own work.
 
-- **It measures before it models.** The assistant asks for the sizes it needs with lettered pictures and one reply template. It does not guess mating dimensions from a photo.
+- **It measures before it models.** It asks you for the sizes that matter and does not guess mating dimensions from a photo.
 - **It plans the print before the shape.** Forces, bed face and print orientation are decided before CAD, because a part can slice cleanly and still split along its layers the first time it is used.
 - **It shows evidence.** A check passes only with a measured model, a screened mesh or the actual sliced toolpaths behind it. Everything else stays pending and visible.
 - **It learns across parts.** What a print teaches is stored by feature type, material and conditions, so a result from one part informs the next unrelated part. Say how a print went and the assistant saves it. You have nothing to fill in.

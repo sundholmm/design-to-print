@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" font-family="Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Example of a measurement picture</title>
+<desc id="d">Front and side view of a wall plate with two screw holes. A is the overall width, B the distance between hole centres, C the hole diameter and D the plate thickness.</desc>
+<defs>
+<marker id="ra" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#d92020"/></marker>
+<marker id="rb" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0b6bd8"/></marker>
+<marker id="rc" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0b873b"/></marker>
+<marker id="rd" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#a800a8"/></marker>
+</defs>
+<rect width="900" height="400" rx="12" fill="#f6f7f9"/>
+<g fill="#57606a" font-size="17" text-anchor="middle"><text x="310" y="380">Front view</text><text x="755" y="380">Side view</text></g>
+<g fill="#cfd5dc" stroke="#57606a" stroke-width="2"><rect x="80" y="120" width="460" height="150" rx="16"/><rect x="735" y="120" width="40" height="150" rx="3"/></g>
+<g fill="#f6f7f9" stroke="#57606a" stroke-width="2"><circle cx="170" cy="195" r="28"/><circle cx="450" cy="195" r="28"/></g>
+<g stroke="#57606a" stroke-width="1.5" stroke-dasharray="5 4"><path d="M735 167h40M735 223h40"/></g>
+<g fill="none" stroke-width="3">
+<g stroke="#d92020"><path stroke-width="2" d="M80 112V48M540 112V48"/><path d="M80 60H540" marker-start="url(#ra)" marker-end="url(#ra)"/></g>
+<g stroke="#0b6bd8"><path stroke-width="2" d="M170 195V332M450 195V332"/><path d="M170 320H450" marker-start="url(#rb)" marker-end="url(#rb)"/></g>
+<g stroke="#0b873b"><path stroke-width="2" d="M450 167H612M450 223H612"/><path d="M600 167V223" marker-start="url(#rc)" marker-end="url(#rc)"/></g>
+<g stroke="#a800a8"><path stroke-width="2" d="M735 112V48M775 112V48"/><path d="M695 60H735" marker-end="url(#rd)"/><path d="M815 60H775" marker-end="url(#rd)"/></g>
+</g>
+<g font-size="22" font-weight="bold" text-anchor="middle">
+<circle cx="310" cy="60" r="19" fill="#d92020"/><circle cx="310" cy="320" r="19" fill="#0b6bd8"/><circle cx="632" cy="195" r="19" fill="#0b873b"/><circle cx="836" cy="60" r="19" fill="#a800a8"/>
+<g fill="#fff"><text x="310" y="68">A</text><text x="310" y="328">B</text><text x="632" y="203">C</text><text x="836" y="68">D</text></g></g>
+</svg>
