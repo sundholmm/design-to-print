@@ -1,6 +1,6 @@
 # Architecture and trust boundaries
 
-![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision](architecture.svg)
+![From the brief through SolidCraft, the Python checks, Bambu Studio and your review to the printer, with findings and trials leading back to a new revision. Sheet metal goes from the checks past Bambu Studio to your review and then to an online shop](architecture.svg)
 
 Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCraft for CAD and the Bambu server for slicing, inspection and the printer. All of them are part of a working setup, and the assistant stops at the start of a job when one is missing. The Python code in this repository is an evidence layer without device access. It reads files, checks records and writes reports. It has no print transport.
 
@@ -22,6 +22,7 @@ Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCr
 | SolidCraft | Native copy, measured solids, topology, views, STEP and one STL per body | The mesh verifier compares the export in the same orientation in mm |
 | Geometry screen | Wall checks, undersides by height, orientation comparison and proposals | Each finding needs a decision with evidence. The design and final checks verify the screen digest and mesh identity |
 | Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings and plate metadata | Review uses the exact sliced bytes |
+| Sheet metal check | Pass, fail or unknown per supplier limit, from the flat pattern, bend table, holes and body measurement | The gate repeats the check from the bound files. Missing data is never a pass |
 | Sliced plate | Rotation, overrides, material and process per object | Each object's layer normal must match its selected pose. Unknown transforms stay pending |
 | Reviewer | review.json, reports, screenshots and the slice digest | `workflow.py check` tests bookkeeping only. The reviewer owns interpretation |
 | Operator | Trial observations | The local database records context and signed deviation. Presets never change automatically |
@@ -34,6 +35,19 @@ Failures are stored in the private history by feature type, layer alignment and 
 
 `dtp.lessons` stores every other print result in the same private database, good or bad, with its feature type, sizes, material and process. Preflight shows matching results as notes. They never pass or hold a review. A new job lists prints that still lack a result.
 
+## Two processes, one gate
+
+`job_type` in review.json chooses the process. Without it the job is a 3D print.
+
+| | 3D print | Sheet metal |
+|---|---|---|
+| Shared | Brief, function and loads, approach critique, dimensions, fit | The same |
+| Geometry | Mesh screen and print pose | `dtp.sheet` compares SolidCraft's measurements with a supplier profile |
+| Bound file | The slice | The STEP file |
+| Ends with | Approval to print | Approval to order. The shop reviews the file and sets the price |
+
+Supplier limits live in `dtp/suppliers/`, one data file per supplier, each limit with its source, date and status. The code holds rules by feature and no supplier numbers. See [sheet metal parts](sheet-metal.md).
+
 ## Boundaries
 
 - `dtp.integrations` locates the CAD CLI, the Studio executable, the preset catalogue and the preview interpreter. A path on disk says nothing about an active MCP connection.
@@ -42,13 +56,14 @@ Failures are stored in the private history by feature type, layer alignment and 
 - Job lookup reads the daily root and the current root. It never redirects writes.
 - The experimental Orca reader, `dtp.orca`, reads saved archives and returns pending evidence.
 - The drying planner reads a four-slot snapshot and reports blockers. It never starts hardware.
+- The sheet metal checker reads local files. It never uploads, requests a quote or orders.
 - The path viewer writes a local HTML projection of commanded lines.
 
 ## Client adapters
 
 Codex and Claude Code run the Python utilities directly. Claude Code imports AGENTS.md through CLAUDE.md.
 
-`client_bridge.py` is a stdio MCP server that gives every client the same checks as tools. It offers the review gate, the force and orientation tools, the guide, a redacted doctor, [geometry checks](screen.md), [orientation studies](improve.md), section comparison and [Studio experiments](experiments.md). It cannot dispatch a print. The setup wizard adds only missing client entries and leaves existing server definitions unchanged.
+`client_bridge.py` is a stdio MCP server that gives every client the same checks as tools. It offers the review gate, the force and orientation tools, the sheet metal check, the guide, a redacted doctor, [geometry checks](screen.md), [orientation studies](improve.md), section comparison and [Studio experiments](experiments.md). It cannot dispatch a print. The setup wizard adds only missing client entries and leaves existing server definitions unchanged.
 
 ## Shared plates and experiments
 
@@ -64,6 +79,7 @@ For an [experiment](experiments.md), a summary job references separate plate job
 | Profile or orientation | Slice and layer inspection |
 | Load, pose or feature | Pose table |
 | Mesh, pose, material, process or slice | Physical evidence that depended on it |
+| Sheet metal model, material or supplier | Measurements, sheet check, accepted findings and STEP file |
 | Plate or revision | Start a new job |
 
 Earlier reports are kept. Evidence is local and editable. It is not a signature.

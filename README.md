@@ -149,6 +149,15 @@ Parts that have to fit and work: things that mount on something you already have
 </details>
 
 <details>
+<summary><b>Can it make sheet metal parts too?</b></summary>
+
+Yes, for parts that an online shop cuts and bends from flat sheet. You describe and measure the part in the same way, and it is modeled in SolidCraft. Instead of slicing, the assistant checks the bends, holes and flanges against the shop's published limits and tells you what passes, what fails and what the shop does not say. You get a STEP file to send to the shop.
+
+It knows the limits of one shop so far, JLCCNC. It does not check how much load the bent part can carry. It never uploads or orders anything unless you approve it, and the shop's own file review and price are final.
+
+</details>
+
+<details>
 <summary><b>What if the part does not fit or breaks?</b></summary>
 
 Tell the assistant what happened. It records the facts, fixes the design in a new revision and keeps the lesson for later parts, so a similar feature on a different part gets checked against it. It cannot promise a perfect first print. That is why it offers small test pieces for fits it is unsure about.

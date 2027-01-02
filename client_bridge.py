@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dtp.paths import ROOT, find_jobs
 from dtp.integrations import preview_python
 
-from dtp import studio, local, onboard, quality, drying, choices, engineering, mechanics, lessons
+from dtp import studio, local, onboard, quality, drying, choices, engineering, mechanics, lessons, sheet
 import workflow
 
 def offline_tool(name,description,required,properties):
@@ -25,7 +25,7 @@ STRING = {'type':'string'}
 NUMBER = {'type':'number'}
 TOOLS = [
     offline_tool('dtp_review','Run the same evidence gate as workflow.py for a local job. Stage preflight works before a mesh exists, '
-                 'design before slicing, check after slice review. Returns errors and displayed unknowns. Never grants print permission.',
+                 'design before slicing, check after slice review. Sheet metal jobs are checked without a slice. Returns errors and displayed unknowns. Never grants print permission.',
                  ['job','stage'],dict(job=STRING,stage={'type':'string','enum':list(workflow.MESSAGES)})),
     offline_tool('dtp_mechanics','Force and print orientation review per docs/mechanics.md. preflight and poses take a record object. '
                  'snap takes opening and span in mm, plus contact and tip distances from the root to follow the whole arm. report saves the table and load diagram in a job. '
@@ -36,6 +36,11 @@ TOOLS = [
                                  facts={'type':'array','items':STRING},hypotheses={'type':'array','items':STRING},
                                  sides={'type':'integer','enum':[1,2]},
                                  **{k:NUMBER for k in ('opening','span','seated','clearance','contact','tip','tip_clearance')})),
+    offline_tool('dtp_sheet','Check SolidCraft sheet metal measurements in a sheet metal job against a supplier profile per docs/sheet-metal.md. '
+                 'files are job-relative JSON replies or the results of a headless build. Binds them to the review. '
+                 'Each limit returns pass, fail or unknown with its source. Never uploads, quotes or orders.',
+                 ['job','files','material','supplier'],dict(job=STRING,files={'type':'array','items':STRING,'minItems':1},
+                                                 material=STRING,supplier=STRING)),
     offline_tool('dtp_lessons','What earlier prints taught, by feature type and conditions. save stores a result as soon as the user reports it, '
                  'or sent when a print starts. Leave out part names. Material and process come from the slice when left out. '
                  'list finds results by kind and material. pending lists prints without a saved result. Never a pass, never prints.',
@@ -361,6 +366,11 @@ def call(name, args):
         return [text(json.dumps(workflow.report(ROOT/'jobs'/args['job'],args['stage'])))]
     if name == 'dtp_mechanics':
         return [text(json.dumps(mechanics_tool(**args),allow_nan=False))]
+    if name == 'dtp_sheet':
+        if not re.fullmatch(sheet.JOB,args['job']):
+            raise ValueError
+        return [text(json.dumps(sheet.record(ROOT/'jobs'/args['job'],args['files'],args['supplier'],
+                                             args['material']),allow_nan=False))]
     if name == 'dtp_lessons':
         return [text(json.dumps(lessons_tool(**args),allow_nan=False))]
     if name=='dtp_engineering':
@@ -418,7 +428,7 @@ def call(name, args):
     if name == 'dtp_doctor':
         return [text(json.dumps(local.doctor(ROOT) | onboard.diagnostics(ROOT)))]
     if name == 'dtp_guide':
-        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/lessons.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/experiments.md', 'docs/quality.md', 'docs/offline.md')]
+        return [text((ROOT / doc).read_text()) for doc in ('AGENTS.md', 'docs/lessons.md', 'docs/engineering-v1.md', 'docs/mechanics.md', 'docs/sheet-metal.md', 'docs/experiments.md', 'docs/quality.md', 'docs/offline.md')]
     raise ValueError
 
 

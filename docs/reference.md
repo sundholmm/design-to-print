@@ -3,6 +3,7 @@
 ## Manual commands
 
 - `python3 workflow.py init NAME` creates a fresh job and a local profile if absent. Verify local/profile.json against your hardware. Use a new job name per revision and plate.
+- `python3 workflow.py init NAME --type sheet_metal` creates a job for a [sheet metal part](sheet-metal.md), which needs no slice.
 - Keep CAD, photos, exports, screenshots, settings, physical results and review evidence under jobs/NAME/. Record plate as the sliced plate identifier. Store evidence paths relative to that directory.
 - `python3 workflow.py preflight NAME` checks the [force and orientation record](mechanics.md) before a mesh exists. `python3 workflow.py design NAME` repeats it with meshes and sections before slicing.
 - `python3 workflow.py hash jobs/NAME/part.gcode.3mf` prints the SHA-256 for review.json after inspection.

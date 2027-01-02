@@ -6,6 +6,8 @@ In the development checkout, check `git config --local --bool dtp.autoPushMain`.
 
 ## Keep the system and its learnings generic
 
+There is no limit to the objects a user can ask for, so never write instructions per object, such as "for part X do this". Write best practices for designing, testing, print settings, sheet metal and ordering that apply to any part. State each one by condition: function, load, feature type, material, process, size or supplier limit. If a rule only makes sense for one object, find the general principle behind it or leave it out. Use this test for every change to instructions, docs, code and tests. The published limits of a machine, material or supplier are a limited set, so save them in full in data files with their source and date. Official supplier limits must be obeyed. Keep the numbers out of the instructions.
+
 The same part is rarely printed twice. Record what a print teaches as conditions and an outcome: feature type, direction to the layers, material, process, the governing sizes and the result. Never record or apply a rule about a named part. Lookups match on conditions only. The source job is kept for audit. Free-text notes stay in the job. Keep part names and part-specific tools, templates and fixtures out of the code, docs and tests. Test against closed-form values and general properties.
 
 ## Keep the conversation moving
@@ -44,6 +46,8 @@ Use a free-text native question for values and reserve choices for decisions. Ma
 Use this workflow for physical design jobs in this project. Keep private data inside jobs/ and local/. In a daily workspace never initialize Git or edit system/ or its linked entry points. Run software updates from the separate development checkout. Never copy credentials into prompts, reports or Git. Never change an open design without authorization. Work on a separate revision. Check the working document path before each edit batch.
 
 ### 1. Start the job
+
+Choose the process first. 3D printing is the default. For a part cut and bent from sheet by an online shop run python3 workflow.py init NAME --type sheet_metal and follow docs/sheet-metal.md. Such a job keeps the brief, approach critique, dimensions and fit. It skips printer and Studio checks, print pose, mesh screen, filament and slicing. Judge the part with python3 -m dtp sheet or dtp_sheet. Treat unknown as open, never as a pass. Never upload files, request a quote or place an order without explicit approval for that exact STEP file, supplier, material, quantity and price.
 
 Run python3 workflow.py init NAME for a new job. It lists earlier prints without a saved result. Clear that list as described under Lessons before planning, then read python3 -m dtp lessons list for the feature types and material at hand. Read local/profile.json. Check live MCP availability, SolidCraft version and active document, Bambu Studio version, nozzle, plate and material. Use read-only status if authorized. If the solidcraft or bambu-printer server is missing from the session, or the design-to-print tools are reachable neither as a server nor from the shell, stop before planning. Name what is missing, point to the matching step in QUICKSTART.md and resume when the user confirms the setup. A server that is present but cannot reach its app or the printer is recorded as an uncertainty. Never substitute another machine preset.
 

@@ -410,6 +410,8 @@ def review(data, artifact, stage, root=None, job=None):
 
 def inspect(data, artifact, stage, root, job):
     errors, notices = [], []
+    # Sheet metal has no layers, print pose or slice. Function, loads and the approach critique still apply.
+    sheet = data.get('job_type') == 'sheet_metal'
     plan = data.get('fit_plan') if isinstance(data.get('fit_plan'), dict) else {}
     interfaces = [i for i in plan.get('interfaces') or [] if isinstance(i, dict)] if isinstance(plan.get('interfaces'), list) else []
     snaps = [str(i.get('name')) for i in interfaces if snap_like(i)]
@@ -518,10 +520,15 @@ def inspect(data, artifact, stage, root, job):
         if mode not in MODES:
             errors.append(f'{fid} needs a failure mode')
             continue
-        if not said(failure.get('location')) or not said(failure.get('interface')):
+        if sheet:
+            if not said(failure.get('location')):
+                gap(f'{fid} needs the likely location of failure')
+        elif not said(failure.get('location')) or not said(failure.get('interface')):
             gap(f'{fid} needs the likely fracture location and the interface that could open or shear')
         if mode == 'unknown':
             gap(f'{fid} failure mode unknown')
+        if sheet:
+            continue
         axis = None
         if mode in ('tension', 'combined'):
             try:
@@ -578,6 +585,10 @@ def inspect(data, artifact, stage, root, job):
         elif not any(isinstance(d, dict) and d.get('favours') in names and d.get('favours') != approach['decision'] for d in doubts):
             errors.append('the critique never argues for an alternative. Record at least one objection that favours a compared option '
                 'other than the chosen one')
+    if sheet:
+        if critical:
+            notices.append('Strength and stiffness of the bent part are not checked. Assess the critical loads separately')
+        return errors, notices, None
     poses = record.get('poses')
     table, by_id = None, {}
     if not isinstance(poses, list) or not poses or not all(isinstance(p, dict) for p in poses):

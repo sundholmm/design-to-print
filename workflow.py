@@ -6,11 +6,14 @@ from pathlib import Path
 import re
 from dtp.local import setup
 from dtp.fit import problems, snap_problems
-from dtp import mechanics
+from dtp import mechanics, sheet
 from dtp.slice import plate_payload
 
 from dtp.paths import ROOT
 CHECKS = 'dimensions reference fit mesh manufacturing settings slicer toolpaths'.split()
+SHEET_CHECKS = 'dimensions reference fit manufacturing export'.split()
+# A review without a job type is a 3D print.
+JOB_TYPES = ('3d_print', 'sheet_metal')
 
 
 def digest(path):
@@ -18,9 +21,50 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
-def init(job):
+SHEET_BRIEF = """# Design brief, sheet metal
+
+Purpose, loads, environment and references
+
+Required outcomes, ordered preferences, alternatives, decision and trial needed
+
+Supplier, material, thickness, inside bend radius, finish and quantity.
+Note the K-factor in the model and whether the supplier confirmed it.
+
+Classify each source as measured, derived or estimated.
+
+## Function and loads
+
+Classify the part as functional or decorative in review.json before CAD. Unknown function stays pending.
+Record intended function, contact and restraint, permitted motion, assembly order and service environment.
+
+| Feature | Load case | Applied at | Restrained at | Direction (part axes) | Magnitude or travel | Source | Confidence | Consequence |
+|---|---|---|---|---|---|---|---|---|
+
+Compare ways to meet the need and argue against the chosen one.
+
+## Dimensions
+
+State whether each size is an inside or outside size across the bends.
+
+| Feature | mm | Tolerance | Source | Confidence |
+|---|---|---|---|---|
+"""
+
+
+def init(job, job_type='3d_print'):
+    if job_type not in JOB_TYPES:
+        raise ValueError('Unknown job type')
     setup(ROOT)
     job.mkdir(parents=True, exist_ok=False)
+    if job_type == 'sheet_metal':
+        (job / 'brief.md').write_text(SHEET_BRIEF)
+        review = dict(schema=3, job_type=job_type, fit_plan=dict(kind='pending', interfaces=[]),
+                      mechanics=dict(version=mechanics.VERSION, classification='pending'),
+                      sheet=dict(supplier='', material='', inputs=[], accepted={}),
+                      revision='', step_file='', sha256='', limitations=[],
+                      checks={k: dict(status='pending', evidence='') for k in SHEET_CHECKS})
+        (job / 'review.json').write_text(json.dumps(review, indent=2) + '\n')
+        return
     (job / 'brief.md').write_text("""# Design brief
 
 Purpose, loads, environment, material and references
@@ -48,7 +92,7 @@ Provisional pose and reasons, or exploratory status and the experiment needed.
 | Feature | mm | Tolerance | Source | Confidence |
 |---|---|---|---|---|
 """)
-    review = dict(schema=3, fit_plan=dict(kind='pending', interfaces=[]),
+    review = dict(schema=3, job_type=job_type, fit_plan=dict(kind='pending', interfaces=[]),
                   mechanics=dict(version=mechanics.VERSION, classification='pending'),
                   revision='', plate='', sliced_file='', sha256='', limitations=[],
                   checks={k: dict(status='pending', evidence='') for k in CHECKS})
@@ -121,6 +165,35 @@ def design_review(job, data, artifact):
     return errors
 
 
+def pending(data, names, artifact):
+    checks = [(k, data['checks'].get(k)) for k in names]
+    return [k for k, item in checks if not isinstance(item, dict) or item.get('status') != 'pass'
+            or not artifact(item.get('evidence', ''))]
+
+
+def sheet_review(data, artifact, stage, notices):
+    """Design and final check of a sheet metal part. There is no slice, so the exact STEP file is bound instead."""
+    errors, notes = sheet.problems(data.get('sheet'), artifact)
+    if notices is not None:
+        notices.extend(notes)
+    if stage == 'design':
+        return errors + snap_problems(data.get('fit_plan'), artifact)
+    if not str(data.get('revision') or '').strip():
+        errors.append('revision')
+    if data.get('schema') != 3:
+        errors.append('unsupported review schema')
+    errors.extend(problems(data.get('fit_plan'), artifact))
+    errors.extend(pending(data, SHEET_CHECKS, artifact))
+    path = artifact(data.get('step_file', ''))
+    if not path or path.suffix.lower() not in ('.step', '.stp') or digest(path) != data.get('sha256'):
+        errors.append('missing or changed STEP file')
+    else:
+        with path.open('rb') as stream:
+            if not stream.read(64).lstrip().startswith(b'ISO-10303-21'):
+                errors.append('the STEP file is not a STEP export')
+    return errors
+
+
 def check(job, design_only=False, stage=None, notices=None):
     """Stage is preflight, design or check. Notices collect displayed unknowns without passing them."""
     stage = stage or ('design' if design_only else 'check')
@@ -132,6 +205,8 @@ def check(job, design_only=False, stage=None, notices=None):
         return ['missing or invalid review.json']
     if not isinstance(data, dict) or not isinstance(data.get('checks'), dict):
         return ['invalid review structure']
+    if data.get('job_type', '3d_print') not in JOB_TYPES:
+        return ['unknown job type. Use ' + ' or '.join(JOB_TYPES)]
 
     def artifact(name):
         if not isinstance(name, str) or not name.strip() or Path(name).is_absolute() or '..' in Path(name).parts:
@@ -149,6 +224,8 @@ def check(job, design_only=False, stage=None, notices=None):
         notices.extend(notes)
     if stage == 'preflight':
         return found
+    if data.get('job_type') == 'sheet_metal':
+        return sheet_review(data, artifact, stage, notices) + found
     if stage == 'design':
         if not any(p.suffix.lower()=='.stl' for p in job.iterdir()):
             return ['missing job STL']
@@ -211,10 +288,7 @@ def check(job, design_only=False, stage=None, notices=None):
                 errors.append('unresolved layer review')
         except (ValueError,TypeError,KeyError,OSError,AttributeError):
             errors.append('missing, mismatched or changed layer evidence')
-    for key in CHECKS:
-        item = data.get('checks', {}).get(key, {})
-        if not isinstance(item, dict) or item.get('status') != 'pass' or not artifact(item.get('evidence', '')):
-            errors.append(key)
+    errors.extend(pending(data, CHECKS, artifact))
     path = artifact(data.get('sliced_file', ''))
     if not path or path.suffix.lower() not in ('.3mf', '.gcode') or digest(path) != data.get('sha256'):
         errors.append('missing or changed slice')
@@ -227,6 +301,10 @@ MESSAGES = dict(
     preflight='Force and orientation record is consistent so far. CAD, slicing, physical trials and approval remain separate.',
     design='Design findings recorded. Sliced paths, physical trials and approval remain separate.',
     check='Evidence recorded and slice hash matches. Physical validation and dispatch approval remain separate.')
+SHEET_MESSAGES = dict(
+    preflight='Function and approach record is consistent so far. CAD, the supplier check and approval remain separate.',
+    design='Sheet metal findings recorded. The STEP export, fit and approval remain separate.',
+    check='Evidence recorded and STEP hash matches. The supplier\'s file review, the price and your order approval remain separate.')
 
 
 def report(job, stage='check'):
@@ -235,14 +313,16 @@ def report(job, stage='check'):
         raise ValueError('Use preflight, design or check')
     notices = []
     errors = check(job, stage=stage, notices=notices)
-    kind = None
+    kind, messages = None, MESSAGES
     try:
-        kind = json.loads((job / 'review.json').read_text())['fit_plan']['kind']
-    except (ValueError, OSError, KeyError, TypeError):
+        data = json.loads((job / 'review.json').read_text())
+        messages = SHEET_MESSAGES if data.get('job_type') == 'sheet_metal' else MESSAGES
+        kind = data['fit_plan']['kind']
+    except (ValueError, OSError, KeyError, TypeError, AttributeError):
         pass
     return dict(job=job.name, stage=stage, complete=not errors, errors=errors, notices=notices,
                 scope='coupon trial only' if kind == 'coupon' else 'full part',
-                message=MESSAGES[stage] if not errors else 'Incomplete. Resolve each item or keep the job on hold.',
+                message=messages[stage] if not errors else 'Incomplete. Resolve each item or keep the job on hold.',
                 print_ready=False, authorization=False)
 
 
@@ -250,6 +330,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['init', 'hash', 'preflight', 'design', 'check'])
     parser.add_argument('target')
+    parser.add_argument('--type', choices=JOB_TYPES, default='3d_print', help='What init prepares the job for')
     args = parser.parse_args()
     if args.action == 'hash':
         print(digest(Path(args.target)))
@@ -258,7 +339,7 @@ if __name__ == '__main__':
             parser.error('Use a simple job name')
         job = ROOT / 'jobs' / args.target
         if args.action == 'init':
-            init(job)
+            init(job, args.type)
             print(job)
             from dtp import lessons
             waiting = lessons.pending(ROOT)
