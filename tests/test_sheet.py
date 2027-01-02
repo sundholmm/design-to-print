@@ -43,6 +43,15 @@ def body(t=2., *radii):
     return dict(thickness_mm=t, bend_radii_mm=list(radii), surface=[0, 0, 0])
 
 
+def step(flat, extra=0., **changes):
+    """Reopened STEP file of a channel: flat panels and two bends with their middle layer at full length, less the holes."""
+    t, (length, depth, _) = flat['thickness'], flat['flat_size_mm']
+    volume = (length-sum(b['allowance'] for b in flat['bends']))*depth*t
+    volume += sum(math.pi/2*(b['radius']+t/2)*depth*t for b in flat['bends'])
+    volume -= sum(math.pi*c['circle']['radius']**2*t for c in flat['cutout_shapes'])
+    return dict(bodies=[dict(name='Part', closed=True, volume_mm3=volume+extra) | changes], timeline=[dict(type='BaseFeature')])
+
+
 def results(*documents, material='Al 5052', rules=None):
     report = sheet.evaluate(rules or sheet.profile('jlccnc'), sheet.read(documents), material)
     return {r['id']: r for r in report['results']}, report
@@ -65,7 +74,7 @@ class TestProfile(unittest.TestCase):
 
 class TestRules(unittest.TestCase):
     def test_clean_part_passes_every_rule(self):
-        found, report = results(channel(), holes(), body(2., 1.7, 1.7))
+        found, report = results(channel(), holes(), body(2., 1.7, 1.7), step(channel()))
         self.assertEqual({r['result'] for r in found.values()}, {'pass'})
         self.assertTrue(report['complete'])
         self.assertFalse(report['authorization'])
@@ -75,18 +84,26 @@ class TestRules(unittest.TestCase):
         for thickness, outside in rule['by_thickness'].items():
             t = float(thickness)
             self.assertEqual(results(channel(t, outside))[0]['bend_radius']['result'], 'pass')
-            for wrong in (outside+.3, outside-.1):
+            tools = rule['other_tooling']
+            for wrong in (outside+.3, outside-.1, tools['at_most']+t+.1):
+                # Other listed tools leave the question open. They never turn a miss into a pass.
+                listed = any(tools['at_least'] <= r <= tools['at_most'] for r in (wrong, wrong-t))
                 row = results(channel(t, wrong))[0]['bend_radius']
-                self.assertEqual(row['result'], 'fail')
+                self.assertEqual(row['result'], 'unknown' if listed else 'fail', (t, wrong))
                 self.assertIn(f'inside radius of {outside-t:g} mm', row['detail'])
+                plain = copy.deepcopy(sheet.profile('jlccnc'))
+                for limit in plain['limits']:
+                    limit.pop('other_tooling', None)
+                self.assertEqual(results(channel(t, wrong), rules=plain)[0]['bend_radius']['result'], 'fail')
         # A stocked thickness without a table row has no verdict.
         found = results(channel(.8, 1.5))[0]
         self.assertEqual((found['thickness']['result'], found['bend_radius']['result']), ('pass', 'unknown'))
 
     def test_missing_data_is_unknown(self):
-        full = dict(flat=channel(cuts=[circle(30, 25, 5)]), holes=holes(5.), body=body(2., 1.7))
-        for absent, expected in (('holes', {'hole_diameter', 'hole_diameter_advice', 'metric_threads', 'drawing', 'other_features'}),
-                                 ('body', {'one_thickness'})):
+        flat = channel(cuts=[circle(30, 25, 5)])
+        full = dict(flat=flat, holes=holes(5.), body=body(2., 1.7), step=step(flat))
+        for absent, expected in (('holes', {'hole_diameter', 'hole_diameter_advice', 'metric_threads', 'drawing', 'other_features', 'finished_shape'}),
+                                 ('body', {'one_thickness'}), ('step', {'finished_shape'})):
             found = results(*(v for k, v in full.items() if k != absent))[0]
             self.assertEqual({k for k, r in found.items() if r['result'] != 'pass'}, expected)
             self.assertEqual({found[k]['result'] for k in expected}, {'unknown'})
@@ -157,6 +174,29 @@ class TestRules(unittest.TestCase):
         self.assertEqual(found['other_features']['result'], 'unknown')
         found = results(flat | dict(rolls=1), holes(5.))[0]
         self.assertEqual((found['bend_radius']['result'], found['other_features']['result']), ('unknown', 'unknown'))
+
+    def test_shape_added_after_the_flat_pattern_never_passes(self):
+        cut = circle(30, 25, 5)
+        for k in (.3, .5):                      # The comparison must not depend on the K-factor.
+            flat = channel(k=k, cuts=[cut])
+            common = (flat, holes(5.), body(2., 1.7))
+            self.assertEqual(results(*common, step(flat))[0]['finished_shape']['result'], 'pass')
+            # A shallow press of constant thickness gains little volume. A missing cut-out gains more.
+            for extra in (5., -5., math.pi*2.5**2*2):
+                found, report = results(*common, step(flat, extra))
+                self.assertEqual(found['finished_shape']['result'], 'unknown')
+                self.assertIn('stamp', found['finished_shape']['detail'])
+                self.assertFalse(report['complete'])
+        # Bodies that cannot be compared give no verdict.
+        for changes in (dict(closed=False), dict(volume_mm3=None)):
+            self.assertEqual(results(*common, step(flat, **changes))[0]['finished_shape']['result'], 'unknown')
+        # Fasteners modelled as solids are left out. The sheet is found by name.
+        both = step(flat)
+        both['bodies'].append(dict(name='Nut', closed=True, volume_mm3=50.))
+        self.assertEqual(results(*common, both)[0]['finished_shape']['result'], 'pass')
+        # A design with its own features, or a plain measurement, is not the exported file.
+        for other in (step(flat) | dict(timeline=[dict(type='Flange')]), dict(bodies=step(flat)['bodies'])):
+            self.assertIn('STEP', results(*common, other)[0]['finished_shape']['detail'])
 
     def test_geometry(self):
         quarter = [{'arc': dict(center=[c, 0], radius=2., start_deg=a, sweep_deg=180)} for c, a in ((10, -90), (0, 90))]
@@ -246,7 +286,7 @@ class TestJob(unittest.TestCase):
         self.assertTrue(w.check(self.job))
         self.ready()
         self.assertIn('measure the sheet', w.check(self.job)[0])
-        self.measure(channel(), holes(), body(2., 1.7))
+        self.measure(channel(), holes(), body(2., 1.7), step(channel()))
         for stage in ('preflight', 'design', 'check'):
             self.assertEqual(w.check(self.job, stage=stage), [])
         report = w.report(self.job)
@@ -261,7 +301,8 @@ class TestJob(unittest.TestCase):
 
     def test_findings_hold_the_job_until_answered(self):
         self.ready()
-        self.measure(channel(outside=4., cuts=[circle(40, 25, 1.5)]), holes(1.5), body(2., 2.))
+        flat = channel(outside=2.9, cuts=[circle(40, 25, 1.5)])
+        self.measure(flat, holes(1.5), body(2., .9), step(flat))
         errors = w.check(self.job)
         self.assertEqual([e.split()[0] for e in errors], ['bend_radius', 'hole_diameter_advice'])
         data = json.loads((self.job/'review.json').read_text())
@@ -275,7 +316,7 @@ class TestJob(unittest.TestCase):
         self.assertEqual(sum('Accepted, not passed' in n for n in notes), 1)
 
         # Where the official table is silent, the supplier's answer must be on file.
-        self.measure(channel(.8, 1.5), holes(), body(.8, .7))
+        self.measure(channel(.8, 1.5), holes(), body(.8, .7), step(channel(.8, 1.5)))
         data = json.loads((self.job/'review.json').read_text())
         self.assertEqual(data['sheet']['accepted'], {})
         silent = {'bend_radius', 'u_width'}
@@ -284,9 +325,19 @@ class TestJob(unittest.TestCase):
             self.edit(sheet=data['sheet'])
             self.assertEqual({e.split()[0] for e in w.check(self.job)}, expected)
 
+    def test_formed_shape_needs_the_suppliers_answer(self):
+        self.ready()
+        for flat, extra, expected in ((channel(), 50., {'finished_shape'}), (channel() | dict(beads=[{}]), 50., {'finished_shape', 'other_features'})):
+            self.measure(flat, holes(), body(2., 1.7), step(flat, extra))
+            data = json.loads((self.job/'review.json').read_text())
+            for evidence, left in (({}, expected), (dict(evidence='brief.md'), set())):
+                data['sheet']['accepted'] = {k: dict(reason='Supplier confirmed', **evidence) for k in expected}
+                self.edit(sheet=data['sheet'])
+                self.assertEqual({e.split()[0] for e in w.check(self.job)}, left)
+
     def test_functional_part_keeps_the_critique_without_poses(self):
         self.ready()
-        self.measure(channel(), holes(), body(2., 1.7))
+        self.measure(channel(), holes(), body(2., 1.7), step(channel()))
         load = dict(id='pull', case='operation', critical=True, confidence='medium', region='flange', restraint='base',
                     repetition='static', consequence='falls', direction=[0, 0, 1], magnitude=dict(value=20, unit='N'), source='estimated')
         option = dict(access='open', maintenance='none', consequence='minor')

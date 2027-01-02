@@ -22,7 +22,7 @@ Codex or Claude runs the workflow. It talks to two external MCP servers: SolidCr
 | SolidCraft | Native copy, measured solids, topology, views, STEP and one STL per body | The mesh verifier compares the export in the same orientation in mm |
 | Geometry screen | Wall checks, undersides by height, orientation comparison and proposals | Each finding needs a decision with evidence. The design and final checks verify the screen digest and mesh identity |
 | Studio and Bambu MCP | Editable project, separate sliced archive, settings, warnings and plate metadata | Review uses the exact sliced bytes |
-| Sheet metal check | Pass, fail or unknown per supplier limit, from the flat pattern, bend table, holes and body measurement | The gate repeats the check from the bound files. Missing data is never a pass |
+| Sheet metal check | Pass, fail or unknown per supplier limit, from the flat pattern, bend table, holes, body measurement and the volume of the exported STEP file | The gate repeats the check from the bound files. Missing data is never a pass |
 | Sliced plate | Rotation, overrides, material and process per object | Each object's layer normal must match its selected pose. Unknown transforms stay pending |
 | Reviewer | review.json, reports, screenshots and the slice digest | `workflow.py check` tests bookkeeping only. The reviewer owns interpretation |
 | Operator | Trial observations | The local database records context and signed deviation. Presets never change automatically |

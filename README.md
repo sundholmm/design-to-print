@@ -153,6 +153,8 @@ Parts that have to fit and work: things that mount on something you already have
 
 Yes, for parts that an online shop cuts and bends from flat sheet. You describe and measure the part in the same way, and it is modeled in SolidCraft. Instead of slicing, the assistant checks the bends, holes and flanges against the shop's published limits and tells you what passes, what fails and what the shop does not say. You get a STEP file to send to the shop.
 
+Stamped ribs and other pressed shapes can be modeled too, but the shop has to confirm that it can press them. The assistant marks them as unknown until it does. An instant price on the shop's website is not a confirmation.
+
 It knows the limits of one shop so far, JLCCNC. It does not check how much load the bent part can carry. It never uploads or orders anything unless you approve it, and the shop's own file review and price are final.
 
 </details>

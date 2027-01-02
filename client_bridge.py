@@ -37,7 +37,7 @@ TOOLS = [
                                  sides={'type':'integer','enum':[1,2]},
                                  **{k:NUMBER for k in ('opening','span','seated','clearance','contact','tip','tip_clearance')})),
     offline_tool('dtp_sheet','Check SolidCraft sheet metal measurements in a sheet metal job against a supplier profile per docs/sheet-metal.md. '
-                 'files are job-relative JSON replies or the results of a headless build. Binds them to the review. '
+                 'files are job-relative JSON replies or the results of a headless build, plus solidcraft-cli eval of the exported STEP file. Binds them to the review. '
                  'Each limit returns pass, fail or unknown with its source. Never uploads, quotes or orders.',
                  ['job','files','material','supplier'],dict(job=STRING,files={'type':'array','items':STRING,'minItems':1},
                                                  material=STRING,supplier=STRING)),

@@ -56,6 +56,15 @@
       "unit": "mm",
       "by_thickness": {"0.5": 1.2, "1": 1.8, "1.2": 2, "1.5": 2.75, "2": 3.7, "2.5": 5, "3": 6, "4": 8, "5": 10, "6": 12},
       "note": "The table gives the outside radius. Inside radius is derived as outside less thickness. The 0.05 mm match allowance is ours, not the supplier's. 0.8 mm is not listed.",
+      "other_tooling": {
+        "at_least": 3,
+        "at_most": 20,
+        "unit": "mm",
+        "note": "The supplier also lists full arc dies from R3 to R20 without a thickness, or whether the radius is inside or outside.",
+        "status": "official",
+        "source": "https://jlccnc.com/help/article/materials-supported-in-sheet-metal-fabrication",
+        "read": "2027-01-02"
+      },
       "status": "official",
       "source": "https://jlccnc.com/help/article/sheet-metal-fabrication-guidelines",
       "read": "2027-01-02"
@@ -231,6 +240,20 @@
       "text": "The instant price is a reference. Submit, wait for the file review, then pay.",
       "status": "official",
       "source": "https://jlccnc.com/help/article/how-to-place-a-sheet-metal-order",
+      "read": "2027-01-02"
+    }
+  ],
+  "forming": [
+    {
+      "text": "The materials page lists a CNC punching machine with louver, dome, countersink and rolling rib tools, but also says stamping will launch in the near future.",
+      "status": "official",
+      "source": "https://jlccnc.com/help/article/materials-supported-in-sheet-metal-fabrication",
+      "read": "2027-01-02"
+    },
+    {
+      "text": "The stamping article says stamping is not currently offered. No size limits are published for formed shapes, so the supplier must confirm each one in writing.",
+      "status": "blog",
+      "source": "https://jlccnc.com/blog/sheet-metal-stamping",
       "read": "2027-01-02"
     }
   ],

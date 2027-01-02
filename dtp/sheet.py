@@ -15,7 +15,7 @@ JOB = '[a-zA-Z0-9][a-zA-Z0-9_-]*'
 EPS = .002          # Covers CAD rounding and the sampling of arcs, in mm.
 RANK = dict(**{'pass': 0}, unknown=1, fail=2)
 NOT_CHECKED = ['strength and stiffness', 'notches and other open cuts beside a bend', 'tool access when bending a closed shape',
-               'whether the STEP file matches these measurements']
+               'differences between the STEP file and the flat pattern that keep the same volume']
 
 
 class Missing(Exception):
@@ -42,7 +42,8 @@ def verify_profile(data):
     ids = [r.get('id') if isinstance(r, dict) else None for r in limits]
     if len(set(ids)) != len(ids) or not all(isinstance(i, str) and i for i in ids):
         raise ValueError('Each supplier limit needs its own id')
-    for row in [*limits, data['drawing'], *data.get('tolerances', []), *data.get('order', [])]:
+    for row in [*limits, data['drawing'], *data.get('tolerances', []), *data.get('order', []), *data.get('forming', []),
+                *(r['other_tooling'] for r in limits if 'other_tooling' in r)]:
         if (row.get('status') not in STATUSES or not str(row.get('source', '')).startswith('https://')
                 or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(row.get('read', '')))):
             raise ValueError(f"{row.get('id', 'entry')} needs a source URL, the date read and a status")
@@ -53,7 +54,8 @@ def verify_profile(data):
         if (test not in TESTS or row.get('measure') not in MEASURES
                 or (test == 'one_of' and not (isinstance(row.get('values'), list) and row['values']))
                 or (test in ('at_least', 'at_most', 'matches') and not bounded)
-                or (test == 'matches' and not number(row.get('within')))):
+                or (test == 'matches' and not number(row.get('within')))
+                or ('other_tooling' in row and not all(number(row['other_tooling'].get(k)) for k in ('at_least', 'at_most')))):
             raise ValueError(f"{row['id']} is not a usable limit")
     return data
 
@@ -78,6 +80,10 @@ def kind_of(item):
         return 'holes'
     if 'thickness_mm' in item and isinstance(item.get('bend_radii_mm'), list):
         return 'body'
+    # A reopened STEP file has bodies and imported features only. A design that still has its own timeline is not the export.
+    if isinstance(item.get('bodies'), list) and isinstance(item.get('timeline'), list) and item['timeline'] and all(
+            isinstance(f, dict) and f.get('type') == 'BaseFeature' for f in item['timeline']):
+        return 'step'
     return None
 
 
@@ -110,7 +116,7 @@ def read(documents):
         raise ValueError('The flat pattern has no thickness')
     if flat and body and abs(flat['thickness']-body['thickness_mm']) > EPS:
         raise ValueError('The body and the flat pattern have different thicknesses. Measure one revision again')
-    return dict(flat=flat, holes=found.get('holes'), body=body)
+    return dict(flat=flat, holes=found.get('holes'), body=body, step=found.get('step'))
 
 
 # Plane geometry. Circles stay exact and other curves become short lines.
@@ -147,6 +153,14 @@ def loop(points):
     if len(clean) < 3:
         raise ValueError('A cut-out or outline is not a closed shape')
     return clean
+
+
+def area(s):
+    return math.pi*s[1]**2 if is_circle(s) else abs(sum(cross(a, b) for a, b in sides(s)))/2
+
+
+def perimeter(s):
+    return 2*math.pi*s[1] if is_circle(s) else sum(math.dist(a, b) for a, b in sides(s))
 
 
 def is_circle(s):
@@ -228,6 +242,8 @@ class Bend:
         self.across = -self.along[1], self.along[0]
         # From the tangent, where the bend starts, to the sharp outer corner. Past 90 degrees to the outermost face.
         angle = math.radians(row['angle_deg'])
+        # A folded bend keeps the length of its middle layer, whatever K-factor the flat pattern uses.
+        self.extra = (angle*(self.radius+thickness/2)-row['allowance'])*self.length*thickness
         self.setback = (self.radius+thickness)*(math.tan(angle/2) if angle < math.pi/2 else 1.)
 
     def at(self, along, across):
@@ -268,7 +284,8 @@ class Part:
             self.thickness = data['body']['thickness_mm']
 
     def need(self, *kinds):
-        names = dict(flat='sheet.flat_pattern', holes='inspect.holes', body='sheet.measure_body')
+        names = dict(flat='sheet.flat_pattern', holes='inspect.holes', body='sheet.measure_body',
+                     step='the exported STEP file, measured with solidcraft-cli eval')
         absent = [names[k] for k in kinds if not self.data[k]]
         if absent:
             raise Missing('needs '+' and '.join(absent))
@@ -407,6 +424,21 @@ class Part:
             items += self.perforations(lambda p: p['margin'])
         return items
 
+    def volumes(self):
+        """Volume of the exported part, of the flat pattern cut and folded, and how far they may differ."""
+        self.need('flat', 'step')
+        if not self.outlines or self.flat.get('perforations'):
+            raise Missing('the flat pattern has no volume to compare with the STEP file')
+        solids = self.data['step']['bodies']
+        own = [b for b in solids if b.get('name') == self.flat.get('body')] if len(solids) > 1 else solids
+        if len(own) != 1 or not own[0].get('closed') or not number(own[0].get('volume_mm3')):
+            raise Missing('the STEP file has no single closed body for this sheet')
+        folded = (sum(map(area, self.outlines))-sum(map(area, self.cutouts)))*self.thickness+sum(b.extra for b in self.bends)
+        # An edge may be off by EPS. A cut-out through a bend also removes part of that bend's difference.
+        slack = EPS*self.thickness*sum(map(perimeter, self.outlines+self.cutouts))
+        slack += sum(abs(b.extra) for b in self.bends if any(gap(c, b.zone) == 0 for c in self.cutouts))
+        return own[0]['volume_mm3'], folded, slack
+
     def threads(self):
         return [(f'hole {i}', h['thread']['designation'], None) for i, h in enumerate(self.own_holes(), 1) if h.get('thread')]
 
@@ -502,6 +534,11 @@ def apply(rule, part):
     if rule['measure'] == 'outside_bend_radius' and worst == 'fail':
         target = limit-part.thickness
         row['detail'] = (f'Model an inside radius of {target:g} mm, derived as outside {limit:g} less thickness {part.thickness:g}')
+        tools = rule.get('other_tooling')
+        # The supplier may not say whether its tool radius is inside or outside, so either reading keeps the question open.
+        if tools and all(any(tools['at_least']-EPS <= r <= tools['at_most']+EPS for r in (low, low-part.thickness))
+                         for result, _, low, _ in judged if result == 'fail'):
+            row.update(result='unknown', detail=f"{tools['note']} Ask the supplier, or: {row['detail']}")
     if 'note' in rule and worst != 'pass':
         row['note'] = rule['note']
     return row
@@ -514,22 +551,41 @@ def extras(rules, part):
                **{k: drawing[k] for k in ('status', 'source', 'read')})
     other = dict(id='other_features', title='Features without a published limit', result='unknown', status='derived',
                  source=drawing['source'], read=drawing['read'])
+    shape_row = dict(id='finished_shape', title='Exported part is the flat pattern, cut and bent', result='unknown', status='derived',
+                     source=drawing['source'], read=drawing['read'])
     try:
         part.need('flat')
         holes = part.own_holes()
     except Missing as exc:
-        return [row | dict(detail=str(exc)), other | dict(detail=str(exc))]
+        return [row | dict(detail=str(exc)), other | dict(detail=str(exc)), shape_row | dict(detail=str(exc))]
     found = [name for name, here in (('threads', any(h.get('thread') for h in holes)), ('hardware', part.flat.get('hardware')))
              if here and name in drawing['needed_for']]
     row.update(dict(detail='needed for '+' and '.join(found), note=drawing['note']) if found
                else dict(result='pass', detail='no threads or press-in hardware in the model'))
+    forming = ' '.join(f['text'] for f in rules.get('forming', []))
+    try:
+        real, folded, slack = part.volumes()
+        if abs(real-folded) <= slack:
+            shape_row.update(result='pass', detail='the volumes agree')
+        else:
+            shape_row['detail'] = (f'the STEP file holds {real:.1f} mm3 and the flat pattern gives {folded:.1f} mm3. The part has a shape '
+                                   'these limits do not cover, such as a stamp, or the files are from different revisions')
+            shape_row['needs_answer'] = True
+            if forming:
+                shape_row['note'] = forming
+    except Missing as exc:
+        shape_row['detail'] = str(exc)
     names = dict(pockets='pockets', beads='formed beads', rolls='rolled panels', bores='holes drilled into the rim')
     odd = [label for key, label in names.items() if part.flat.get(key)]
     odd += [label for label, here in (('blind holes', any(not h.get('through') for h in holes)),
                                       ('countersinks or counterbores', any(h.get('countersink') or h.get('counterbore') for h in holes)),
                                       ('holes at an angle', any(h.get('off_normal') for h in holes))) if here]
     other.update(dict(detail=', '.join(odd)) if odd else dict(result='pass', detail='none in this part'))
-    return [row, other]
+    if part.flat.get('beads'):
+        other['needs_answer'] = True
+        if forming:
+            other['note'] = forming
+    return [row, other, shape_row]
 
 
 def load(paths):
@@ -591,7 +647,7 @@ def problems(saved, artifact):
         if official and row['result'] == 'fail':
             errors.append(text+'. Official limit, change the design')
         elif (isinstance(item, dict) and isinstance(item.get('reason'), str) and item['reason'].strip()
-                and (not official or artifact(item.get('evidence')))):
+                and (not (official or row.get('needs_answer')) or artifact(item.get('evidence')))):
             notices.append(f"{text}. Accepted, not passed — {item['reason'].strip()}")
         else:
             errors.append(text+('' if official else f" ({row['status']})"))
